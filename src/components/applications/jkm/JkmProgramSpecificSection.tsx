@@ -2,8 +2,8 @@ import { Text } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import CollapsibleSection from "../../layout/CollapsibleSection";
-import BaApplicationForm from "./forms/BaApplicationForm";
-import BatApplicationForm from "./forms/BatApplicationForm";
+import BaApplicationForm from "../jkm/forms/BaApplicationForm";
+import BatApplicationForm from "../jkm/forms/BatApplicationForm";
 
 import type {
   JkmApplicationDraftData

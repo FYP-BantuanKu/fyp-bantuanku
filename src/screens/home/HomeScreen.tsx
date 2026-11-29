@@ -482,7 +482,7 @@ export default function HomeScreen({
               </Text>
 
               <Text className="text-sm text-muted-foreground">
-                Test the BAT application workflow, including draft creation,
+                Test the BPT application workflow, including draft creation,
                 applicant information validation, submission to the JKM
                 Mock Web, and application status synchronization.
               </Text>
@@ -492,15 +492,16 @@ export default function HomeScreen({
                 onPress={() =>
                     navigation.navigate("JkmApplication", {
                       // programCode: "BA",
-                      programCode: "BAT",
+                      // programCode: "BAT",
+                      programCode: "BPT",
                     })
                 }
                 accessibilityRole="button"
-                accessibilityLabel="Test BAT application"
+                accessibilityLabel="Test BPT application"
                 className="items-center rounded-xl bg-primary px-4 py-4"
             >
               <Text className="font-semibold text-white">
-                Test BAT Application
+                Test BPT Application
               </Text>
             </Pressable>
           </View>

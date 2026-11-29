@@ -562,7 +562,7 @@ const testCases: BatTestCase[] = [
 ];
 
 // Automated eligibility tests
-describe("BantuanKu - BAT Eligibility Testing", () => {
+describe("BantuanKu - BAT Eligibility Engine", () => {
   test.each(testCases)(
       "$id - $name",
       ({

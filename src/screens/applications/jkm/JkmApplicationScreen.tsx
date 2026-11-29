@@ -266,7 +266,12 @@ function JkmApplicationContent({
           ? applicationData.programSpecificData
           : null;
 
-  // BA programme-specific validation
+  const bptData =
+      applicationData?.programCode === "BPT"
+          ? applicationData.programSpecificData
+          : null;
+
+  // BA program-specific validation
   const baDataComplete =
       !!baData &&
       typeof baData.receivesOtherJkmMonthlyAssistance === "boolean" &&
@@ -383,7 +388,7 @@ function JkmApplicationContent({
           !!batRecommendation?.recommendationDetails?.trim()
       );
 
-  // BAT programme-specific validation
+  // BAT program-specific validation
   const batDataComplete =
       !!batData &&
       batBeneficiaryComplete &&
@@ -391,13 +396,290 @@ function JkmApplicationContent({
       batEquipmentComplete &&
       batRecommendationComplete;
 
+  // BPT application pathway validation
+  const bptApplicationPathway = bptData?.applicationPathway;
+
+  const bptIsCaregiverApplication =
+      bptApplicationPathway === "caregiver";
+
+  const bptIsNonBedriddenPatientApplication =
+      bptApplicationPathway === "non_bedridden_patient";
+
+  const bptIsBedriddenPatientApplication =
+      bptApplicationPathway ===
+      "bedridden_patient_without_eligible_caregiver";
+
+  const bptIsSelfApplication =
+      bptIsNonBedriddenPatientApplication ||
+      bptIsBedriddenPatientApplication;
+
+  const bptApplicationPathwayValid =
+      bptIsCaregiverApplication ||
+      bptIsSelfApplication;
+
+  // BPT patient information validation
+  const bptPatient = bptData?.patient;
+
+  const bptPatientIdentificationNo =
+      bptPatient?.identificationNo?.trim() ?? "";
+
+  const bptPatientIdentificationNormalized =
+      bptPatientIdentificationNo
+          .replace(/[\s-]/g, "")
+          .toUpperCase();
+
+  const bptApplicantIdentificationNormalized =
+      applicant?.identificationNo
+          ?.replace(/[\s-]/g, "")
+          .toUpperCase() ?? "";
+
+  const bptPatientCitizenshipValid =
+      bptPatient?.citizenship === "Malaysian" ||
+      bptPatient?.citizenship === "Non-Malaysian";
+
+  const bptPatientResidenceValid =
+      bptPatient?.residenceCountry === "Malaysia" ||
+      bptPatient?.residenceCountry === "Other";
+
+  const bptRelationshipTypes = [
+    "spouse",
+    "child",
+    "parent",
+    "sibling",
+    "grandchild",
+    "grandparent",
+    "other",
+  ];
+
+  const bptPatientRelationshipValid =
+      bptRelationshipTypes.includes(
+          bptPatient?.relationshipToApplicant ?? ""
+      );
+
+  const bptPatientIdentificationValid =
+      !!bptPatientIdentificationNormalized &&
+      bptPatientIdentificationNormalized !==
+      bptApplicantIdentificationNormalized &&
+      (
+          bptPatient?.citizenship === "Malaysian"
+              ? /^\d{12}$/.test(
+                  bptPatientIdentificationNormalized
+              )
+              : /^[A-Z0-9]{1,30}$/.test(
+                  bptPatientIdentificationNormalized
+              )
+      );
+
+  const bptPatientInformationComplete =
+      !!bptPatient &&
+      (
+          (
+              bptIsCaregiverApplication &&
+              !!bptPatient.fullName?.trim() &&
+              bptPatientIdentificationValid &&
+              bptPatientCitizenshipValid &&
+              bptPatientResidenceValid &&
+              bptPatientRelationshipValid
+          ) ||
+          (
+              bptIsSelfApplication &&
+              bptPatient.relationshipToApplicant === "self"
+          )
+      );
+
+  // BPT patient health validation
+  const bptRequiresOkuDeclaration =
+      bptIsCaregiverApplication ||
+      bptIsBedriddenPatientApplication;
+
+  const bptOkuDeclarationComplete =
+      !bptRequiresOkuDeclaration ||
+      typeof bptPatient?.isOku === "boolean";
+
+  const bptOkuRegistrationComplete =
+      bptPatient?.isOku !== true ||
+      typeof bptPatient.okuRegistered === "boolean";
+
+  const bptChronicIllnessDeclarationComplete =
+      typeof bptPatient?.hasChronicIllness === "boolean";
+
+  const bptBedriddenDeclarationComplete =
+      typeof bptPatient?.isBedridden === "boolean";
+
+  const bptContinuousTreatmentDeclarationComplete =
+      !bptIsNonBedriddenPatientApplication ||
+      typeof bptPatient?.requiresContinuousTreatment === "boolean";
+
+  // BPT date validation
+  const bptToday = new Date();
+
+  const bptTodayDate = [
+    bptToday.getFullYear(),
+    String(bptToday.getMonth() + 1).padStart(2, "0"),
+    String(bptToday.getDate()).padStart(2, "0"),
+  ].join("-");
+
+  const isValidBptDate = (value: string): boolean =>
+      /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+      Number.isFinite(Date.parse(value)) &&
+      new Date(value)
+          .toISOString()
+          .slice(0, 10) === value &&
+      value >= "1900-01-01" &&
+      value <= bptTodayDate;
+
+  const bptTreatmentStartDate =
+      bptPatient?.treatmentStartDate?.trim() ?? "";
+
+  const bptTreatmentStartDateRequired =
+      bptIsNonBedriddenPatientApplication &&
+      bptPatient?.requiresContinuousTreatment === true;
+
+  const bptTreatmentStartDateValid =
+      bptPatient?.requiresContinuousTreatment !== true
+          ? !bptTreatmentStartDate
+          : bptTreatmentStartDate
+              ? isValidBptDate(bptTreatmentStartDate)
+              : !bptTreatmentStartDateRequired;
+
+  const bptPatientHealthComplete =
+      bptOkuDeclarationComplete &&
+      bptOkuRegistrationComplete &&
+      bptChronicIllnessDeclarationComplete &&
+      bptBedriddenDeclarationComplete &&
+      bptContinuousTreatmentDeclarationComplete &&
+      bptTreatmentStartDateValid;
+
+  // BPT caregiver validation
+  const bptCaregiver = bptData?.caregiver;
+
+  const bptCaregiverCitizenshipValid =
+      bptCaregiver?.citizenship === "Malaysian" ||
+      bptCaregiver?.citizenship === "Non-Malaysian";
+
+  const bptCaregiverRelationshipValid =
+      bptRelationshipTypes.includes(
+          bptCaregiver?.relationship ?? ""
+      );
+
+  const bptCaregiverIdentificationNo =
+      bptCaregiver?.identificationNo?.trim() ?? "";
+
+  const bptCaregiverIdentificationNormalized =
+      bptCaregiverIdentificationNo
+          .replace(/[\s-]/g, "")
+          .toUpperCase();
+
+  const bptCaregiverIdentificationValid =
+      !bptCaregiverIdentificationNo ||
+      (
+          !!bptCaregiverIdentificationNormalized &&
+          bptCaregiverIdentificationNormalized !==
+          bptApplicantIdentificationNormalized &&
+          (
+              bptCaregiver?.citizenship === "Malaysian"
+                  ? /^\d{12}$/.test(
+                      bptCaregiverIdentificationNormalized
+                  )
+                  : /^[A-Z0-9]{1,30}$/.test(
+                      bptCaregiverIdentificationNormalized
+                  )
+          )
+      );
+
+  const bptEligiblePersonsCaredFor = bptCaregiver?.eligiblePersonsCaredFor;
+
+  const bptEligiblePersonsCaredForValid =
+      typeof bptEligiblePersonsCaredFor === "number" &&
+      Number.isSafeInteger(bptEligiblePersonsCaredFor) &&
+      bptEligiblePersonsCaredFor > 0;
+
+  // BPT caregiver application
+  const bptCaregiverApplicationComplete =
+      bptPatient?.hasCaregiver === true &&
+      !!bptCaregiver &&
+      typeof bptCaregiver.providesIntensiveCare === "boolean" &&
+      bptEligiblePersonsCaredForValid &&
+      bptData?.reasonForSelfApplication == null;
+
+  // BPT non-bedridden patient caregiver arrangement
+  const bptNonBedriddenCaregiverComplete =
+      bptData?.reasonForSelfApplication == null &&
+      (
+          bptPatient?.hasCaregiver === true
+              ? (
+                  !!bptCaregiver &&
+                  bptCaregiverCitizenshipValid &&
+                  bptCaregiverRelationshipValid &&
+                  bptCaregiverIdentificationValid
+              )
+              : bptCaregiver == null
+      );
+
+  // BPT bedridden patient self-application
+  const bptSelfApplicationReason =
+      bptData?.reasonForSelfApplication;
+
+  const bptBedriddenCaregiverComplete =
+      (
+          bptSelfApplicationReason === "no_caregiver" &&
+          bptPatient?.hasCaregiver === false &&
+          bptCaregiver == null
+      ) ||
+      (
+          bptSelfApplicationReason === "non_malaysian_caregiver" &&
+          bptPatient?.hasCaregiver === true &&
+          !!bptCaregiver?.fullName?.trim() &&
+          bptCaregiver.citizenship === "Non-Malaysian" &&
+          bptCaregiverRelationshipValid &&
+          bptCaregiverIdentificationValid
+      );
+
+  const bptCaregiverComplete =
+      bptIsCaregiverApplication
+          ? bptCaregiverApplicationComplete
+          : bptIsNonBedriddenPatientApplication
+              ? bptNonBedriddenCaregiverComplete
+              : bptIsBedriddenPatientApplication
+                  ? bptBedriddenCaregiverComplete
+                  : false;
+
+  // BPT medical confirmation validation
+  const bptMedicalConfirmation =
+      bptData?.medicalConfirmation;
+
+  const bptMedicalConfirmationDate =
+      bptMedicalConfirmation
+          ?.medicalConfirmationDate?.trim() ?? "";
+
+  const bptMedicalConfirmationDateValid =
+      bptMedicalConfirmation?.medicalConfirmationAvailable === true
+          ? isValidBptDate(bptMedicalConfirmationDate)
+          : !bptMedicalConfirmationDate;
+
+  const bptMedicalConfirmationComplete =
+      typeof bptMedicalConfirmation
+          ?.medicalConfirmationAvailable === "boolean" &&
+      bptMedicalConfirmationDateValid;
+
+  // BPT program-specific validation
+  const bptDataComplete =
+      !!bptData &&
+      bptApplicationPathwayValid &&
+      bptPatientInformationComplete &&
+      bptPatientHealthComplete &&
+      bptCaregiverComplete &&
+      bptMedicalConfirmationComplete;
+
   // Determine programme-specific application readiness
   const programSpecificDataComplete =
       applicationData?.programCode === "BA"
           ? baDataComplete
           : applicationData?.programCode === "BAT"
               ? batDataComplete
-              : false;
+              : applicationData?.programCode === "BPT"
+                  ? bptDataComplete
+                  : false;
 
   const applicationReady =
       applicant?.profileReady === true &&
@@ -407,7 +689,8 @@ function JkmApplicationContent({
       canEdit &&
       (
           applicationData?.programCode === "BA" ||
-          applicationData?.programCode === "BAT"
+          applicationData?.programCode === "BAT" ||
+          applicationData?.programCode === "BPT"
       );
 
   const canSubmit = getCanSubmit(
@@ -587,6 +870,117 @@ function JkmApplicationContent({
           };
         }
 
+        // Use the latest BPT application declarations
+        if (latestApplicationData.programCode === "BPT") {
+          const bptData = latestApplicationData.programSpecificData;
+
+          const patient = bptData.patient;
+          const caregiver = bptData.caregiver;
+          const medicalConfirmation = bptData.medicalConfirmation;
+
+          const isCaregiverApplication = bptData.applicationPathway === "caregiver";
+
+          const isPatientApplication =
+              bptData.applicationPathway === "non_bedridden_patient" ||
+              bptData.applicationPathway ===
+              "bedridden_patient_without_eligible_caregiver";
+
+          const medicalConfirmationDate = medicalConfirmation.medicalConfirmationDate?.trim() ?? "";
+
+          // Determine the medical confirmation validity period
+          const assessmentDate = new Date();
+          const medicalConfirmationCutoffYear = assessmentDate.getFullYear() - 2;
+          const medicalConfirmationCutoffMonth = assessmentDate.getMonth();
+
+          const medicalConfirmationCutoffDay =
+              Math.min(
+                  assessmentDate.getDate(),
+                  new Date(
+                      medicalConfirmationCutoffYear,
+                      medicalConfirmationCutoffMonth + 1,
+                      0
+                  ).getDate()
+              );
+
+          const medicalConfirmationCutoff = [
+            medicalConfirmationCutoffYear,
+            String(medicalConfirmationCutoffMonth + 1)
+                .padStart(2, "0"),
+            String(medicalConfirmationCutoffDay)
+                .padStart(2, "0"),
+          ].join("-");
+
+          const medicalConfirmationOutdated =
+              medicalConfirmation.medicalConfirmationAvailable === true &&
+              isValidBptDate(medicalConfirmationDate) &&
+              medicalConfirmationDate < medicalConfirmationCutoff;
+
+          const medicalConfirmationRequiresReview =
+              medicalConfirmation.medicalConfirmationAvailable !== true ||
+              !isValidBptDate(medicalConfirmationDate) ||
+              medicalConfirmationOutdated;
+
+          const multiplePatientsRequireReview =
+              isCaregiverApplication &&
+              typeof caregiver?.eligiblePersonsCaredFor === "number" &&
+              caregiver.eligiblePersonsCaredFor > 1;
+
+          const nonMalaysianCaregiverRequiresReview =
+              bptData.applicationPathway ===
+              "bedridden_patient_without_eligible_caregiver" &&
+              bptData.reasonForSelfApplication ===
+              "non_malaysian_caregiver";
+
+          const medicalOrCaregiverReviewRequired =
+              medicalConfirmationRequiresReview ||
+              multiplePatientsRequireReview ||
+              nonMalaysianCaregiverRequiresReview;
+
+          eligibilityAnswers = {
+            bpt: {
+              assessmentSource: "application",
+
+              applicantRole:
+                  isCaregiverApplication
+                      ? "caregiver"
+                      : isPatientApplication
+                          ? "patient"
+                          : null,
+
+              patient: {
+                citizenship: patient.citizenship ?? null,
+                residenceCountry: patient.residenceCountry ?? null,
+                isOku: patient.isOku ?? null,
+                hasChronicIllness: patient.hasChronicIllness ?? null,
+                isBedridden: patient.isBedridden ?? null,
+                requiresContinuousTreatment: patient.requiresContinuousTreatment ?? null,
+
+                treatmentStartDate:
+                    patient.requiresContinuousTreatment === true
+                        ? patient.treatmentStartDate ?? null
+                        : null,
+
+                hasCaregiver:
+                    isCaregiverApplication
+                        ? true
+                        : patient.hasCaregiver ?? null,
+              },
+
+              caregiverCitizenship:
+                  patient.hasCaregiver === false
+                      ? null
+                      : caregiver?.citizenship ?? null,
+
+              caregiverProvidesIntensiveCare:
+                  patient.hasCaregiver === false
+                      ? null
+                      : caregiver?.providesIntensiveCare ?? null,
+
+              medicalOrCaregiverReviewRequired,
+            },
+          };
+        }
+
         const assessment =
             await assessApplicantEligibility(
                 programCode,
@@ -670,7 +1064,8 @@ function JkmApplicationContent({
                 onSaveDraft={
                   (
                       applicationData?.programCode === "BA" ||
-                      applicationData?.programCode === "BAT"
+                      applicationData?.programCode === "BAT" ||
+                      applicationData?.programCode === "BPT"
                   )
                       ? handleSaveDraft
                       : undefined

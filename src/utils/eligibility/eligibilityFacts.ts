@@ -30,6 +30,19 @@ export interface BptEligibilityInput {
   medicalOrCaregiverReviewRequired?: boolean | null;
 }
 
+export interface BweEligibilityInput {
+  assessmentSource?: "questionnaire" | "application";
+  hasChildren?: boolean | null;
+  livesWithFamilyOrCaregiver?: boolean | null;
+  dependsOnFamilyOrCaregiver?: boolean | null;
+  isInInstitution?: boolean | null;
+  institutionType?: string | null;
+  careCentreReceivesRationGrant?: boolean | null;
+  careCentreProvidesFreeServices?: boolean | null;
+  familyOrCaregiverMonthlyIncome?: number | null;
+  familyOrCaregiverHouseholdSize?: number | null;
+}
+
 export interface EligibilityFactsInput {
   profile: {
     date_of_birth: string | null;
@@ -75,11 +88,14 @@ export interface EligibilityFactsInput {
   } | null;
 
   livingArrangement: {
+    arrangement_type?: string | null;
     lives_with_family: boolean | null;
     depends_on_family: boolean | null;
     depends_on_caregiver: boolean | null;
     is_in_institution: boolean | null;
     institution_type: string | null;
+    receives_free_services?: boolean | null;
+    receives_ration_grant?: boolean | null;
   } | null;
 
   caregivers: {
@@ -101,6 +117,7 @@ export interface EligibilityFactsInput {
 
   bat?: BatEligibilityInput | null;
   bpt?: BptEligibilityInput | null;
+  bwe?: BweEligibilityInput | null;
 }
 
 // Parse and validate a date in YYYY-MM-DD format
@@ -459,6 +476,45 @@ function calculateStrEligibleChildren(
   };
 }
 
+function evaluateAll(
+    values: (boolean | null)[]
+): boolean | null {
+  if (values.includes(false)) return false;
+  if (values.includes(null)) return null;
+
+  return true;
+}
+
+function evaluateAny(
+    values: (boolean | null)[]
+): boolean | null {
+  if (values.includes(true)) return true;
+  if (values.includes(null)) return null;
+
+  return false;
+}
+
+function normalizeBweInstitutionType(
+    value: string | null | undefined
+): string | null {
+  switch (value?.trim().toLowerCase()) {
+    case "jkm_institution":
+      return "jkm_institution";
+
+    case "day_care_centre":
+      return "day_care_centre";
+
+    case "residential_care_centre":
+      return "residential_care_centre";
+
+    case "other":
+      return "other";
+
+    default:
+      return null;
+  }
+}
+
 // Build eligibility facts from applicant records
 export function buildEligibilityFacts(
     input: EligibilityFactsInput,
@@ -477,6 +533,7 @@ export function buildEligibilityFacts(
     receivesJkmMonthlyAssistance: receivesJkmMonthlyAssistanceDeclaration = null,
     bat = null,
     bpt = null,
+    bwe = null,
   } = input;
 
   // Household information
@@ -504,10 +561,10 @@ export function buildEligibilityFacts(
 
   const hasChildren =
       hasRecordedChildren
-          ? true
-          : householdMembersComplete === true
-              ? false
-              : null;
+          ? bwe?.hasChildren === false
+              ? null
+              : true
+          : bwe?.hasChildren ?? null;
 
   const {
     numberOfEligibleChildren,
@@ -556,30 +613,87 @@ export function buildEligibilityFacts(
   );
 
   // Living arrangements
-  // A caregiver record does not prove co-residence
+  const isBweApplicationAssessment =
+      bwe?.assessmentSource === "application";
+
+  const recordedLivesWithFamilyOrCaregiver =
+      livingArrangement?.lives_with_family === true
+          ? true
+          : null;
+
+  const recordedDependsOnFamilyOrCaregiver =
+      evaluateAny([
+        livingArrangement?.depends_on_family ?? null,
+        livingArrangement?.depends_on_caregiver ?? null,
+      ]);
+
   const livesWithFamilyOrCaregiver =
-      livingArrangement?.lives_with_family ?? null;
+      isBweApplicationAssessment
+          ? bwe?.livesWithFamilyOrCaregiver ?? null
+          : recordedLivesWithFamilyOrCaregiver ??
+          bwe?.livesWithFamilyOrCaregiver ??
+          null;
 
   const dependsOnFamilyOrCaregiver =
-      livingArrangement?.depends_on_family === true ||
-      livingArrangement?.depends_on_caregiver === true
-          ? true
-          : livingArrangement?.depends_on_family === false &&
-          livingArrangement?.depends_on_caregiver === false
-              ? false
-              : null;
+      isBweApplicationAssessment
+          ? bwe?.dependsOnFamilyOrCaregiver ?? null
+          : recordedDependsOnFamilyOrCaregiver ??
+          bwe?.dependsOnFamilyOrCaregiver ??
+          null;
 
-  // Institution type must be verified before identifying a JKM institution
-  const residesInJkmInstitution =
-      livingArrangement?.is_in_institution === false
-          ? false
-          : null;
+  const isInInstitution =
+      isBweApplicationAssessment
+          ? bwe?.isInInstitution ?? null
+          : livingArrangement?.is_in_institution ??
+          bwe?.isInInstitution ??
+          null;
 
-  // An applicant who's not in an institution cannot be in an excluded institution
-  const residesInExcludedInstitution =
-      livingArrangement?.is_in_institution === false
-          ? false
-          : null;
+  const institutionType = normalizeBweInstitutionType(
+      isBweApplicationAssessment
+          ? bwe?.institutionType
+          : livingArrangement?.institution_type ??
+          bwe?.institutionType
+  );
+
+  const careCentreReceivesRationGrant =
+      isBweApplicationAssessment
+          ? bwe?.careCentreReceivesRationGrant ?? null
+          : livingArrangement?.receives_ration_grant ??
+          bwe?.careCentreReceivesRationGrant ??
+          null;
+
+  const careCentreProvidesFreeServices =
+      isBweApplicationAssessment
+          ? bwe?.careCentreProvidesFreeServices ?? null
+          : livingArrangement?.receives_free_services ??
+          bwe?.careCentreProvidesFreeServices ??
+          null;
+
+  const residesInJkmInstitution = evaluateAll([
+    isInInstitution,
+    institutionType === null
+        ? null
+        : institutionType === "jkm_institution",
+  ]);
+
+  const residesInCareCentre = evaluateAll([
+    isInInstitution,
+    institutionType === null
+        ? null
+        : institutionType === "day_care_centre" ||
+        institutionType === "residential_care_centre",
+  ]);
+
+  const residesInExcludedCareCentre = evaluateAll([
+    residesInCareCentre,
+    careCentreReceivesRationGrant,
+    careCentreProvidesFreeServices,
+  ]);
+
+  const residesInExcludedInstitution = evaluateAny([
+    residesInJkmInstitution,
+    residesInExcludedCareCentre,
+  ]);
 
   // Caregiver information
   // An empty list doesn't establish that no caregiver exists
@@ -692,7 +806,7 @@ export function buildEligibilityFacts(
                   ? recordedCaregiverProvidesIntensiveCare
                   : null);
 
-  const residesInExcludedCareCentre = null;
+  // const residesInExcludedCareCentre = null;
 
   return {
     // Personal information

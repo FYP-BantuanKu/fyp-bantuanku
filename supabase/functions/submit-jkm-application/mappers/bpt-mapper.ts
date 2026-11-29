@@ -7,19 +7,19 @@ import {
   mapNullableText,
   mapNullableBoolean,
   mapNullableDate,
-  mapNullableIdentificationNo,
   mapNullableCitizenship,
   mapNullableInteger,
-  type JkmCommonMapperInput,
+  type JkmCommonMapperInput, JkmSourceRecord,
 } from "./common-mapper.ts";
 
 import type {
   JkmApplicantData,
   JkmHealthData,
-  JkmCaregiverData,
   BptApplicationPathway,
   BptSelfApplicationReason,
+  BptPatientResidenceCountry,
   BptPatientData,
+  BptCaregiverData,
   BptMedicalConfirmationData,
   BptProgramSpecificData,
   BptApplicationData,
@@ -30,6 +30,7 @@ export interface BptPatientMapperInput {
   fullName?: unknown;
   identificationNo?: unknown;
   citizenship?: unknown;
+  residenceCountry?: unknown;
   relationshipToApplicant?: unknown;
 
   isOku?: unknown;
@@ -39,6 +40,8 @@ export interface BptPatientMapperInput {
   isBedridden?: unknown;
   requiresContinuousTreatment?: unknown;
   treatmentStartDate?: unknown;
+
+  hasCaregiver?: unknown;
 }
 
 export interface BptCaregiverMapperInput {
@@ -52,6 +55,7 @@ export interface BptCaregiverMapperInput {
 
 export interface BptMedicalConfirmationMapperInput {
   medicalConfirmationAvailable?: unknown;
+  medicalConfirmationDate?: unknown;
   medicalInstitution?: unknown;
   medicalOfficerName?: unknown;
   diagnosisDetails?: unknown;
@@ -77,6 +81,165 @@ export interface BptMapperInput
   bptSpecificData: BptSpecificMapperInput;
 }
 
+const BPT_RELATIONSHIPS = [
+  "spouse",
+  "child",
+  "parent",
+  "sibling",
+  "grandchild",
+  "grandparent",
+  "other",
+] as const;
+
+// Validate required boolean declarations
+function mapRequiredBptBoolean(
+    value: unknown,
+    fieldName: string
+): boolean {
+  const result = mapNullableBoolean(
+      value,
+      fieldName
+  );
+
+  if (result === null) {
+    throw new HttpError(
+        422,
+        `${fieldName} is required`
+    );
+  }
+
+  return result;
+}
+
+// Validate BPT identification numbers
+function mapBptIdentificationNo(
+    value: unknown,
+    citizenship: string | null,
+    fieldName: string
+): string | null {
+  const text = mapNullableText(
+      value,
+      fieldName,
+      50
+  );
+
+  if (text === null) {
+    return null;
+  }
+
+  const normalized = text
+      .replace(/[\s-]/g, "")
+      .toUpperCase();
+
+  if (citizenship === "Malaysian") {
+    if (!/^\d{12}$/.test(normalized)) {
+      throw new HttpError(
+          422,
+          `Invalid ${fieldName}`
+      );
+    }
+
+    return normalized;
+  }
+
+  if (!/^[A-Z0-9]{1,30}$/.test(normalized)) {
+    throw new HttpError(
+        422,
+        `Invalid ${fieldName}`
+    );
+  }
+
+  return normalized;
+}
+
+// Validate BPT declaration dates
+function mapBptDate(
+    value: unknown,
+    fieldName: string
+): string | null {
+  const date = mapNullableDate(
+      value,
+      fieldName
+  );
+
+  if (date === null) {
+    return null;
+  }
+
+  const today = new Intl.DateTimeFormat(
+      "en-CA",
+      {
+        timeZone: "Asia/Kuala_Lumpur",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+      }
+  ).formatToParts(new Date());
+
+  const year = today.find(
+      (part) => part.type === "year"
+  )?.value;
+
+  const month = today.find(
+      (part) => part.type === "month"
+  )?.value;
+
+  const day = today.find(
+      (part) => part.type === "day"
+  )?.value;
+
+  const todayDate = `${year}-${month}-${day}`;
+
+  if (
+      date < "1900-01-01" ||
+      date > todayDate
+  ) {
+    throw new HttpError(
+        422,
+        `Invalid ${fieldName}`
+    );
+  }
+
+  return date;
+}
+
+// Validate BPT relationships
+function mapBptRelationship(
+    value: unknown,
+    fieldName: string,
+    required = false
+): string | null {
+  const relationship = mapNullableText(
+      value,
+      fieldName,
+      50
+  );
+
+  if (relationship === null) {
+    if (required) {
+      throw new HttpError(
+          422,
+          `${fieldName} is required`
+      );
+    }
+
+    return null;
+  }
+
+  if (
+      !BPT_RELATIONSHIPS.some(
+          (item) => item === relationship
+      )
+  ) {
+    throw new HttpError(
+        422,
+        `Invalid ${fieldName}`
+    );
+  }
+
+  return relationship;
+}
+
 // BPT application pathway
 function mapBptApplicationPathway(
     value: unknown
@@ -92,6 +255,33 @@ function mapBptApplicationPathway(
   throw new HttpError(
       422,
       "Please select a valid BPT application pathway"
+  );
+}
+
+// Patient residence country
+function mapBptPatientResidenceCountry(
+    value: unknown
+): BptPatientResidenceCountry | null {
+  const country = mapNullableText(
+      value,
+      "Patient residence country",
+      50
+  );
+
+  if (country === null) {
+    return null;
+  }
+
+  if (
+      country === "Malaysia" ||
+      country === "Other"
+  ) {
+    return country;
+  }
+
+  throw new HttpError(
+      422,
+      "Invalid patient residence country"
   );
 }
 
@@ -127,7 +317,7 @@ export function mapBptPatient(
     input: BptPatientMapperInput,
     pathway: BptApplicationPathway,
     applicant: JkmApplicantData,
-    applicantHealth: JkmHealthData
+    applicantResidenceCountry: BptPatientResidenceCountry
 ): BptPatientData {
   const patientIsApplicant =
       pathway !== "caregiver";
@@ -138,17 +328,38 @@ export function mapBptPatient(
       150
   );
 
-  const declaredIdentificationNo =
-      mapNullableIdentificationNo(
-          input.identificationNo,
-          "Patient identification number"
-      );
-
   const declaredCitizenship =
       mapNullableCitizenship(
           input.citizenship,
           "Patient citizenship"
       );
+
+  const declaredIdentificationNo =
+      mapBptIdentificationNo(
+          input.identificationNo,
+          patientIsApplicant
+              ? applicant.citizenship
+              : declaredCitizenship,
+          "Patient identification number"
+      );
+
+  const declaredResidenceCountry =
+      mapBptPatientResidenceCountry(
+          input.residenceCountry
+      );
+
+  const applicantIdentificationNo =
+      mapBptIdentificationNo(
+          applicant.identificationNo,
+          applicant.citizenship,
+          "Applicant identification number"
+      );
+
+  let fullName: string;
+  let identificationNo: string | null;
+  let citizenship: string | null;
+  let residenceCountry: BptPatientResidenceCountry | null;
+  let relationshipToApplicant: string | null;
 
   // Applicant is also the patient
   if (patientIsApplicant) {
@@ -165,7 +376,7 @@ export function mapBptPatient(
     if (
         declaredIdentificationNo !== null &&
         declaredIdentificationNo !==
-        applicant.identificationNo
+        applicantIdentificationNo
     ) {
       throw new HttpError(
           422,
@@ -183,116 +394,189 @@ export function mapBptPatient(
       );
     }
 
-    // Applicant health information takes precedence
-    // Patient-specific answers are used when profile information is unavailable
-    return {
-      fullName: applicant.fullName,
+    if (
+        declaredResidenceCountry !== null &&
+        declaredResidenceCountry !==
+        applicantResidenceCountry
+    ) {
+      throw new HttpError(
+          422,
+          "The patient residence country must match the applicant residential address"
+      );
+    }
 
-      identificationNo:
-      applicant.identificationNo,
-
-      citizenship: applicant.citizenship,
-
-      relationshipToApplicant: null,
-
-      isOku:
-          applicantHealth.isOku ??
-          mapNullableBoolean(
-              input.isOku,
-              "Patient OKU status"
-          ),
-
-      okuRegistered:
-          applicantHealth.okuRegistered ??
-          mapNullableBoolean(
-              input.okuRegistered,
-              "Patient OKU registration"
-          ),
-
-      hasChronicIllness:
-          applicantHealth.hasChronicIllness ??
-          mapNullableBoolean(
-              input.hasChronicIllness,
-              "Patient chronic illness status"
-          ),
-
-      chronicIllnessDetails:
-          applicantHealth.chronicIllnessDetails ??
-          mapNullableText(
-              input.chronicIllnessDetails,
-              "Patient chronic illness details",
-              2000
-          ),
-
-      isBedridden:
-          applicantHealth.isBedridden ??
-          mapNullableBoolean(
-              input.isBedridden,
-              "Patient bedridden status"
-          ),
-
-      requiresContinuousTreatment:
-          applicantHealth.requiresContinuousTreatment ??
-          mapNullableBoolean(
-              input.requiresContinuousTreatment,
-              "Patient continuous treatment requirement"
-          ),
-
-      treatmentStartDate:
-          applicantHealth.treatmentStartDate ??
-          mapNullableDate(
-              input.treatmentStartDate,
-              "Patient treatment start date"
-          ),
-    };
-  }
-
-  // Applicant is applying as a caregiver
-  // Patient information must describe another individual
-  if (
-      declaredIdentificationNo !== null &&
-      declaredIdentificationNo ===
-      applicant.identificationNo
-  ) {
-    throw new HttpError(
-        422,
-        "The patient must not have the same identification number as the caregiver applicant"
-    );
-  }
-
-  return {
-    fullName: mapRequiredText(
-        input.fullName,
-        "Patient full name",
-        150
-    ),
-
-    identificationNo:
-    declaredIdentificationNo,
-
-    citizenship: declaredCitizenship,
-
-    relationshipToApplicant: mapRequiredText(
+    const declaredRelationship = mapNullableText(
         input.relationshipToApplicant,
         "Patient relationship to applicant",
         50
-    ),
+    );
 
-    // Never substitute the caregiver applicant's health information for the patient's information
-    isOku: mapNullableBoolean(
-        input.isOku,
-        "Patient OKU status"
-    ),
+    if (
+        declaredRelationship !== null &&
+        declaredRelationship !== "self"
+    ) {
+      throw new HttpError(
+          422,
+          "Invalid relationship for a self-application"
+      );
+    }
 
-    okuRegistered: mapNullableBoolean(
-        input.okuRegistered,
-        "Patient OKU registration"
-    ),
+    fullName = applicant.fullName;
+    identificationNo = applicantIdentificationNo;
+    citizenship = applicant.citizenship;
+    residenceCountry = applicantResidenceCountry;
+    relationshipToApplicant = null;
+  } else {
+    // Applicant is applying as a caregiver
+    // Patient information must describe another individual
+    fullName = mapRequiredText(
+        input.fullName,
+        "Patient full name",
+        150
+    );
 
-    hasChronicIllness: mapNullableBoolean(
-        input.hasChronicIllness,
-        "Patient chronic illness status"
-    ),
+    if (declaredIdentificationNo === null) {
+      throw new HttpError(
+          422,
+          "Patient identification number is required"
+      );
+    }
+
+    if (
+        declaredIdentificationNo ===
+        applicantIdentificationNo
+    ) {
+      throw new HttpError(
+          422,
+          "The patient must not have the same identification number as the caregiver applicant"
+      );
+    }
+
+    if (declaredCitizenship === null) {
+      throw new HttpError(
+          422,
+          "Patient citizenship is required"
+      );
+    }
+
+    if (declaredResidenceCountry === null) {
+      throw new HttpError(
+          422,
+          "Patient residence country is required"
+      );
+    }
+
+    identificationNo = declaredIdentificationNo;
+    citizenship = declaredCitizenship;
+    residenceCountry = declaredResidenceCountry;
+
+    relationshipToApplicant = mapBptRelationship(
+        input.relationshipToApplicant,
+        "Patient relationship to applicant",
+        true
+    );
+  }
+
+  // Use final application health declarations
+  // Do not substitute previous profile or questionnaire values
+  const isOku =
+      pathway === "non_bedridden_patient"
+          ? mapNullableBoolean(
+              input.isOku,
+              "Patient OKU status"
+          )
+          : mapRequiredBptBoolean(
+              input.isOku,
+              "Patient OKU status"
+          );
+
+  const okuRegistered =
+      isOku === true
+          ? mapRequiredBptBoolean(
+              input.okuRegistered,
+              "Patient OKU registration"
+          )
+          : null;
+
+  const hasChronicIllness =
+      mapRequiredBptBoolean(
+          input.hasChronicIllness,
+          "Patient chronic illness status"
+      );
+
+  const isBedridden =
+      mapRequiredBptBoolean(
+          input.isBedridden,
+          "Patient bedridden status"
+      );
+
+  const requiresContinuousTreatment =
+      pathway === "non_bedridden_patient"
+          ? mapRequiredBptBoolean(
+              input.requiresContinuousTreatment,
+              "Patient continuous treatment requirement"
+          )
+          : mapNullableBoolean(
+              input.requiresContinuousTreatment,
+              "Patient continuous treatment requirement"
+          );
+
+  const treatmentStartDate =
+      requiresContinuousTreatment === true
+          ? mapBptDate(
+              input.treatmentStartDate,
+              "Patient treatment start date"
+          )
+          : null;
+
+  if (
+      pathway === "non_bedridden_patient" &&
+      requiresContinuousTreatment === true &&
+      treatmentStartDate === null
+  ) {
+    throw new HttpError(
+        422,
+        "The patient's treatment start date is required"
+    );
+  }
+
+  const declaredHasCaregiver =
+      mapNullableBoolean(
+          input.hasCaregiver,
+          "Patient caregiver availability"
+      );
+
+  if (
+      pathway === "caregiver" &&
+      declaredHasCaregiver === false
+  ) {
+    throw new HttpError(
+        422,
+        "The caregiver application contains inconsistent caregiver information"
+    );
+  }
+
+  const hasCaregiver =
+      pathway === "caregiver"
+          ? true
+          : declaredHasCaregiver;
+
+  return {
+    fullName,
+
+    identificationNo,
+
+    citizenship,
+
+    residenceCountry,
+
+    relationshipToApplicant,
+
+    isOku,
+
+    okuRegistered,
+
+    hasChronicIllness,
 
     chronicIllnessDetails: mapNullableText(
         input.chronicIllnessDetails,
@@ -300,20 +584,13 @@ export function mapBptPatient(
         2000
     ),
 
-    isBedridden: mapNullableBoolean(
-        input.isBedridden,
-        "Patient bedridden status"
-    ),
+    isBedridden,
 
-    requiresContinuousTreatment: mapNullableBoolean(
-        input.requiresContinuousTreatment,
-        "Patient continuous treatment requirement"
-    ),
+    requiresContinuousTreatment,
 
-    treatmentStartDate: mapNullableDate(
-        input.treatmentStartDate,
-        "Patient treatment start date"
-    ),
+    treatmentStartDate,
+
+    hasCaregiver,
   };
 }
 
@@ -322,7 +599,7 @@ export function mapBptCaregiver(
     input: BptCaregiverMapperInput | null | undefined,
     pathway: BptApplicationPathway,
     applicant: JkmApplicantData
-): JkmCaregiverData | null {
+): BptCaregiverData | null {
   // Applicant is applying as a caregiver
   if (pathway === "caregiver") {
     if (input === null || input === undefined) {
@@ -339,9 +616,17 @@ export function mapBptCaregiver(
     );
 
     const declaredIdentificationNo =
-        mapNullableIdentificationNo(
+        mapBptIdentificationNo(
             input.identificationNo,
+            applicant.citizenship,
             "Caregiver identification number"
+        );
+
+    const applicantIdentificationNo =
+        mapBptIdentificationNo(
+            applicant.identificationNo,
+            applicant.citizenship,
+            "Applicant identification number"
         );
 
     const declaredCitizenship =
@@ -363,7 +648,7 @@ export function mapBptCaregiver(
     if (
         declaredIdentificationNo !== null &&
         declaredIdentificationNo !==
-        applicant.identificationNo
+        applicantIdentificationNo
     ) {
       throw new HttpError(
           422,
@@ -381,29 +666,42 @@ export function mapBptCaregiver(
       );
     }
 
+    const eligiblePersonsCaredFor =
+        mapNullableInteger(
+            input.eligiblePersonsCaredFor,
+            "Eligible persons cared for"
+        );
+
+    if (
+        eligiblePersonsCaredFor === null ||
+        eligiblePersonsCaredFor <= 0
+    ) {
+      throw new HttpError(
+          422,
+          "Please provide a valid number of persons cared for"
+      );
+    }
+
     return {
       fullName: applicant.fullName,
 
       identificationNo:
-      applicant.identificationNo,
+      applicantIdentificationNo,
 
       citizenship: applicant.citizenship,
 
-      relationship: mapNullableText(
+      relationship: mapBptRelationship(
           input.relationship,
-          "Caregiver relationship",
-          50
+          "Caregiver relationship"
       ),
 
-      providesIntensiveCare: mapNullableBoolean(
-          input.providesIntensiveCare,
-          "Caregiver intensive care status"
-      ),
+      providesIntensiveCare:
+          mapRequiredBptBoolean(
+              input.providesIntensiveCare,
+              "Caregiver intensive care status"
+          ),
 
-      eligiblePersonsCaredFor: mapNullableInteger(
-          input.eligiblePersonsCaredFor,
-          "Eligible persons cared for"
-      ),
+      eligiblePersonsCaredFor,
     };
   }
 
@@ -413,27 +711,46 @@ export function mapBptCaregiver(
     return null;
   }
 
-  return {
-    fullName: mapRequiredText(
-        input.fullName,
-        "Caregiver full name",
-        150
-    ),
+  const citizenship = mapNullableCitizenship(
+      input.citizenship,
+      "Caregiver citizenship"
+  );
 
-    identificationNo: mapNullableIdentificationNo(
+  if (citizenship === null) {
+    throw new HttpError(
+        422,
+        "Caregiver citizenship is required"
+    );
+  }
+
+  const fullName =
+      pathway === "bedridden_patient_without_eligible_caregiver"
+          ? mapRequiredText(
+              input.fullName,
+              "Caregiver full name",
+              150
+          )
+          : mapNullableText(
+              input.fullName,
+              "Caregiver full name",
+              150
+          );
+
+  return {
+    fullName,
+
+    identificationNo: mapBptIdentificationNo(
         input.identificationNo,
+        citizenship,
         "Caregiver identification number"
     ),
 
-    citizenship: mapNullableCitizenship(
-        input.citizenship,
-        "Caregiver citizenship"
-    ),
+    citizenship,
 
-    relationship: mapNullableText(
+    relationship: mapBptRelationship(
         input.relationship,
         "Caregiver relationship",
-        50
+        true
     ),
 
     providesIntensiveCare: mapNullableBoolean(
@@ -452,23 +769,52 @@ export function mapBptCaregiver(
 export function mapBptMedicalConfirmation(
     input: BptMedicalConfirmationMapperInput
 ): BptMedicalConfirmationData {
+  const medicalConfirmationAvailable =
+      mapRequiredBptBoolean(
+          input.medicalConfirmationAvailable,
+          "Medical confirmation availability"
+      );
+
+  const medicalConfirmationDate =
+      medicalConfirmationAvailable
+          ? mapBptDate(
+              input.medicalConfirmationDate,
+              "Medical confirmation date"
+          )
+          : null;
+
+  if (
+      medicalConfirmationAvailable &&
+      medicalConfirmationDate === null
+  ) {
+    throw new HttpError(
+        422,
+        "Medical confirmation date is required"
+    );
+  }
+
   return {
-    medicalConfirmationAvailable: mapNullableBoolean(
-        input.medicalConfirmationAvailable,
-        "Medical confirmation availability"
-    ),
+    medicalConfirmationAvailable,
 
-    medicalInstitution: mapNullableText(
-        input.medicalInstitution,
-        "Medical institution",
-        150
-    ),
+    medicalConfirmationDate,
 
-    medicalOfficerName: mapNullableText(
-        input.medicalOfficerName,
-        "Medical officer name",
-        150
-    ),
+    medicalInstitution:
+        medicalConfirmationAvailable
+            ? mapNullableText(
+                input.medicalInstitution,
+                "Medical institution",
+                150
+            )
+            : null,
+
+    medicalOfficerName:
+        medicalConfirmationAvailable
+            ? mapNullableText(
+                input.medicalOfficerName,
+                "Medical officer name",
+                150
+            )
+            : null,
 
     diagnosisDetails: mapNullableText(
         input.diagnosisDetails,
@@ -482,19 +828,24 @@ export function mapBptMedicalConfirmation(
         3000
     ),
 
-    specialistDetails: mapNullableText(
-        input.specialistDetails,
-        "Medical specialist details",
-        2000
-    ),
+    specialistDetails:
+        medicalConfirmationAvailable
+            ? mapNullableText(
+                input.specialistDetails,
+                "Medical specialist details",
+                2000
+            )
+            : null,
   };
 }
 
 // Validate BPT application pathway
+// Validate declaration completeness and consistency
+// Do not enforce preliminary eligibility outcomes
 function validateBptApplicationPathway(
     pathway: BptApplicationPathway,
     patient: BptPatientData,
-    caregiver: JkmCaregiverData | null,
+    caregiver: BptCaregiverData | null,
     reasonForSelfApplication: BptSelfApplicationReason | null
 ): void {
   // Patient and caregiver must be different individuals
@@ -520,10 +871,10 @@ function validateBptApplicationPathway(
       );
     }
 
-    if (caregiver.providesIntensiveCare !== true) {
+    if (caregiver.providesIntensiveCare === null) {
       throw new HttpError(
           422,
-          "The caregiver must confirm that intensive care is provided"
+          "Please declare whether intensive care is provided"
       );
     }
 
@@ -534,10 +885,10 @@ function validateBptApplicationPathway(
       );
     }
 
-    if (patient.isBedridden !== true) {
+    if (patient.hasCaregiver !== true) {
       throw new HttpError(
           422,
-          "The patient must be bedridden for the caregiver application pathway"
+          "Inconsistent caregiver information"
       );
     }
 
@@ -553,33 +904,56 @@ function validateBptApplicationPathway(
 
   // Pathway 2 - Non-bedridden patient
   if (pathway === "non_bedridden_patient") {
-    if (patient.isBedridden !== false) {
+    if (patient.isBedridden === null) {
       throw new HttpError(
           422,
-          "Please confirm that the patient is not bedridden"
+          "Please declare the patient's bedridden status"
       );
     }
 
-    if (patient.hasChronicIllness !== true) {
+    if (patient.hasChronicIllness === null) {
       throw new HttpError(
           422,
-          "Please confirm the patient's chronic illness"
+          "Please declare the patient's chronic illness status"
       );
     }
 
     if (
-        patient.requiresContinuousTreatment !== true
+        patient.requiresContinuousTreatment === null
     ) {
       throw new HttpError(
           422,
-          "Please confirm that the patient requires continuous treatment"
+          "Please declare whether the patient requires continuous treatment"
       );
     }
 
-    if (patient.treatmentStartDate === null) {
+    if (
+        patient.requiresContinuousTreatment === true &&
+        patient.treatmentStartDate === null
+    ) {
       throw new HttpError(
           422,
           "The patient's treatment start date is required"
+      );
+    }
+
+    if (
+        patient.hasCaregiver === true &&
+        caregiver === null
+    ) {
+      throw new HttpError(
+          422,
+          "Caregiver information is required"
+      );
+    }
+
+    if (
+        patient.hasCaregiver !== true &&
+        caregiver !== null
+    ) {
+      throw new HttpError(
+          422,
+          "Inconsistent caregiver information"
       );
     }
 
@@ -594,10 +968,10 @@ function validateBptApplicationPathway(
   }
 
   // Pathway 3 - Bedridden patient without an eligible caregiver
-  if (patient.isBedridden !== true) {
+  if (patient.isBedridden === null) {
     throw new HttpError(
         422,
-        "Please confirm that the patient is bedridden"
+        "Please declare the patient's bedridden status"
     );
   }
 
@@ -608,25 +982,47 @@ function validateBptApplicationPathway(
     );
   }
 
-  if (
-      reasonForSelfApplication === "no_caregiver" &&
-      caregiver !== null
-  ) {
-    throw new HttpError(
-        422,
-        "Caregiver information must not be provided when no caregiver is declared"
-    );
+  if (reasonForSelfApplication === "no_caregiver") {
+    if (
+        patient.hasCaregiver !== false ||
+        caregiver !== null
+    ) {
+      throw new HttpError(
+          422,
+          "Caregiver information must not be provided when no caregiver is declared"
+      );
+    }
+
+    return;
   }
 
   if (
       reasonForSelfApplication ===
-      "non_malaysian_caregiver" &&
-      caregiver === null
+      "non_malaysian_caregiver"
   ) {
-    throw new HttpError(
-        422,
-        "Please provide the non-Malaysian caregiver's information"
-    );
+    if (
+        patient.hasCaregiver !== true ||
+        caregiver === null
+    ) {
+      throw new HttpError(
+          422,
+          "Please provide the non-Malaysian caregiver's information"
+      );
+    }
+
+    if (caregiver.citizenship !== "Non-Malaysian") {
+      throw new HttpError(
+          422,
+          "Please confirm the non-Malaysian caregiver's citizenship"
+      );
+    }
+
+    if (caregiver.fullName === null) {
+      throw new HttpError(
+          422,
+          "Caregiver full name is required"
+      );
+    }
   }
 }
 
@@ -634,7 +1030,7 @@ function validateBptApplicationPathway(
 export function mapBptProgramSpecificData(
     input: BptSpecificMapperInput,
     applicant: JkmApplicantData,
-    applicantHealth: JkmHealthData
+    applicantResidenceCountry: BptPatientResidenceCountry
 ): BptProgramSpecificData {
   const applicationPathway =
       mapBptApplicationPathway(
@@ -645,7 +1041,7 @@ export function mapBptProgramSpecificData(
       input.patient,
       applicationPathway,
       applicant,
-      applicantHealth
+      applicantResidenceCountry
   );
 
   const caregiver = mapBptCaregiver(
@@ -688,6 +1084,54 @@ export function mapBptProgramSpecificData(
   };
 }
 
+// Map applicant health for the BPT application
+function mapBptApplicantHealth(
+    healthProfile: JkmSourceRecord | null,
+    programSpecificData: BptProgramSpecificData
+): JkmHealthData {
+  const applicantHealth = mapHealth(
+      healthProfile
+  );
+
+  // The applicant is a caregiver
+  // Preserve the applicant's own health information
+  if (
+      programSpecificData.applicationPathway === "caregiver"
+  ) {
+    return applicantHealth;
+  }
+
+  // The applicant is also the patient
+  // Use final application declarations for patient health
+  const patient = programSpecificData.patient;
+
+  return {
+    ...applicantHealth,
+
+    isOku: patient.isOku,
+
+    okuRegistered: patient.okuRegistered,
+
+    disabilityDescription:
+        patient.isOku === true
+            ? applicantHealth.disabilityDescription
+            : null,
+
+    hasChronicIllness: patient.hasChronicIllness,
+
+    chronicIllnessDetails:
+    patient.chronicIllnessDetails,
+
+    isBedridden: patient.isBedridden,
+
+    requiresContinuousTreatment:
+    patient.requiresContinuousTreatment,
+
+    treatmentStartDate:
+    patient.treatmentStartDate,
+  };
+}
+
 // Assemble BPT application data
 export function mapBptApplicationData(
     input: BptMapperInput
@@ -697,25 +1141,41 @@ export function mapBptApplicationData(
       input,
       "BPT",
       {
+        includeHousehold: true,
+        requireHouseholdComplete: false,
         includeLivingArrangement: true,
       }
   );
 
-  const applicantHealth = mapHealth(
-      input.healthProfile
-  );
+  const applicantResidenceCountry:
+      BptPatientResidenceCountry =
+      commonData.address.countryCode === "MY"
+          ? "Malaysia"
+          : "Other";
+
+  const programSpecificData =
+      mapBptProgramSpecificData(
+          input.bptSpecificData,
+          commonData.applicant,
+          applicantResidenceCountry
+      );
+
+  const applicantHealth =
+      mapBptApplicantHealth(
+          input.healthProfile,
+          programSpecificData
+      );
 
   // Map required BPT application sections
   return {
     ...commonData,
 
+    household: commonData.household ?? {
+      members: [],
+    },
+
     health: applicantHealth,
 
-    programSpecificData:
-        mapBptProgramSpecificData(
-            input.bptSpecificData,
-            commonData.applicant,
-            applicantHealth
-        ),
+    programSpecificData,
   };
 }

@@ -26,6 +26,7 @@ function expectedCitizenship(
       return "Malaysian";
 
     case "non_malaysian":
+    case "non-malaysian":
       return "Non-Malaysian";
 
     default:
@@ -366,11 +367,13 @@ describe("BantuanKu - Real Supabase Eligibility Data", () => {
             await getApplicantEligibilityData();
 
         const expectedMembers =
-            (household ?? []).map((member) => ({
-              relationship: member.relationship,
-              date_of_birth: member.date_of_birth,
-              is_dependent: member.is_dependent,
-            }));
+            (household ?? []).map((member) =>
+                expect.objectContaining({
+                  relationship: member.relationship,
+                  date_of_birth: member.date_of_birth,
+                  is_dependent: member.is_dependent,
+                })
+            );
 
         expect(
             applicant.householdMembers
@@ -474,6 +477,259 @@ describe("BantuanKu - Real Supabase Eligibility Data", () => {
             applicant.livingArrangement === null ||
             typeof applicant.livingArrangement === "object"
         ).toBe(true);
+      }
+  );
+
+  test(
+      "SUP-009 - BPT application assessment source is preserved",
+      async () => {
+        const applicant = await getApplicantEligibilityData({
+          bpt: {
+            assessmentSource: "application",
+            applicantRole: "patient",
+            patient: {
+              isOku: true,
+              hasChronicIllness: true,
+              isBedridden: true,
+              hasCaregiver: false,
+            },
+          },
+        });
+
+        expect(applicant.bpt?.assessmentSource).toBe(
+            "application"
+        );
+
+        expect(applicant.bpt?.applicantRole).toBe(
+            "patient"
+        );
+
+        const facts = buildEligibilityFacts(applicant);
+
+        expect(facts.applicantIsPatient).toBe(true);
+        expect(facts.applicantIsCaregiver).toBe(false);
+
+        expect(facts.patientIsOku).toBe(true);
+        expect(facts.patientHasChronicIllness).toBe(true);
+        expect(facts.patientIsBedridden).toBe(true);
+        expect(facts.hasCaregiver).toBe(false);
+      }
+  );
+
+  test(
+      "SUP-010 - BPT questionnaire is the default assessment source",
+      async () => {
+        const applicant = await getApplicantEligibilityData({
+          bpt: {
+            applicantRole: "patient",
+            patient: {
+              isOku: true,
+            },
+          },
+        });
+
+        expect(applicant.bpt?.assessmentSource).toBe(
+            "questionnaire"
+        );
+      }
+  );
+
+  test.each([
+    "non_malaysian",
+    "non-malaysian",
+    "Non-Malaysian",
+    " Non-Malaysian ",
+  ])(
+      "SUP-011 - Normalizes BPT patient citizenship %s",
+      async (citizenship) => {
+        const applicant = await getApplicantEligibilityData({
+          bpt: {
+            assessmentSource: "application",
+            applicantRole: "caregiver",
+            patient: {
+              citizenship,
+            },
+          },
+        });
+
+        expect(
+            applicant.bpt?.patient?.citizenship
+        ).toBe("Non-Malaysian");
+
+        const facts = buildEligibilityFacts(applicant);
+
+        expect(facts.patientCitizenship).toBe(
+            "Non-Malaysian"
+        );
+      }
+  );
+
+  test.each([
+    "non_malaysian",
+    "non-malaysian",
+    "Non-Malaysian",
+    " Non-Malaysian ",
+  ])(
+      "SUP-012 - Normalizes BPT caregiver citizenship %s",
+      async (citizenship) => {
+        const applicant = await getApplicantEligibilityData({
+          bpt: {
+            assessmentSource: "application",
+            applicantRole: "patient",
+            patient: {
+              hasCaregiver: true,
+            },
+            caregiverCitizenship: citizenship,
+          },
+        });
+
+        expect(
+            applicant.bpt?.caregiverCitizenship
+        ).toBe("Non-Malaysian");
+
+        const facts = buildEligibilityFacts(applicant);
+
+        expect(facts.hasCaregiver).toBe(true);
+
+        expect(facts.caregiverCitizenship).toBe(
+            "Non-Malaysian"
+        );
+      }
+  );
+
+  test.each<[string | null, string | null]>([
+    ["Malaysia", "Malaysia"],
+    ["MY", "Malaysia"],
+    ["Other", "Other"],
+    ["other", "Other"],
+    [" Other ", "Other"],
+    ["SG", "SG"],
+    ["", null],
+    [null, null],
+  ])(
+      "SUP-013 - Normalizes BPT patient residence %s to %s",
+      async (residenceCountry, expected) => {
+        const applicant = await getApplicantEligibilityData({
+          bpt: {
+            assessmentSource: "application",
+            applicantRole: "caregiver",
+            patient: {
+              residenceCountry,
+            },
+          },
+        });
+
+        expect(
+            applicant.bpt?.patient?.residenceCountry
+        ).toBe(expected);
+
+        const facts = buildEligibilityFacts(applicant);
+
+        expect(
+            facts.patientResidenceCountry
+        ).toBe(expected);
+      }
+  );
+
+  test(
+      "SUP-014 - Final BPT declaration preserves false and null health values",
+      async () => {
+        const applicant = await getApplicantEligibilityData({
+          bpt: {
+            assessmentSource: "application",
+            applicantRole: "patient",
+            patient: {
+              isOku: false,
+              hasChronicIllness: null,
+              isBedridden: false,
+              requiresContinuousTreatment: null,
+              treatmentStartDate: null,
+            },
+          },
+        });
+
+        expect(applicant.bpt?.patient?.isOku).toBe(false);
+
+        expect(
+            applicant.bpt?.patient?.hasChronicIllness
+        ).toBeNull();
+
+        const facts = buildEligibilityFacts(applicant);
+
+        expect(facts.patientIsOku).toBe(false);
+        expect(facts.patientHasChronicIllness).toBeNull();
+        expect(facts.patientIsBedridden).toBe(false);
+        expect(facts.patientRequiresContinuousTreatment).toBeNull();
+        expect(facts.patientContinuousTreatmentMonths).toBeNull();
+      }
+  );
+
+  test(
+      "SUP-015 - Final BPT declaration of no caregiver clears caregiver facts",
+      async () => {
+        const applicant = await getApplicantEligibilityData({
+          bpt: {
+            assessmentSource: "application",
+            applicantRole: "patient",
+            patient: {
+              hasCaregiver: false,
+            },
+            caregiverCitizenship: "Malaysian",
+            caregiverProvidesIntensiveCare: true,
+          },
+        });
+
+        const facts = buildEligibilityFacts(applicant);
+
+        expect(facts.hasCaregiver).toBe(false);
+        expect(facts.caregiverCitizenship).toBeNull();
+        expect(facts.caregiverProvidesIntensiveCare).toBeNull();
+      }
+  );
+
+  test(
+      "SUP-016 - Explicit BPT null override does not load saved answers",
+      async () => {
+        const applicant = await getApplicantEligibilityData({
+          bpt: null,
+        });
+
+        expect(applicant.bpt).toBeNull();
+
+        const facts = buildEligibilityFacts(applicant);
+
+        expect(facts.applicantIsPatient).toBeNull();
+        expect(facts.applicantIsCaregiver).toBeNull();
+        expect(facts.patientIsOku).toBeNull();
+        expect(facts.patientIsBedridden).toBeNull();
+      }
+  );
+
+  test(
+      "SUP-017 - Final BPT assessment does not overwrite saved questionnaire",
+      async () => {
+        const before = await getApplicantEligibilityData();
+
+        const application = await getApplicantEligibilityData({
+          bpt: {
+            assessmentSource: "application",
+            applicantRole: "patient",
+            patient: {
+              isOku: true,
+              hasChronicIllness: true,
+              isBedridden: true,
+              hasCaregiver: false,
+            },
+          },
+        });
+
+        expect(application.bpt?.assessmentSource).toBe(
+            "application"
+        );
+
+        const after = await getApplicantEligibilityData();
+
+        expect(after.bpt).toEqual(before.bpt);
       }
   );
 });

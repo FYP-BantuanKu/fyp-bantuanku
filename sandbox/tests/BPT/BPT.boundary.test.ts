@@ -654,6 +654,7 @@ const boundaryTestCases: BoundaryTestCase[] = [
     name: "Bedridden Patient Has No Caregiver",
 
     overrides: {
+      applicantIsPatient: true,
       applicantIsCaregiver: false,
       patientIsBedridden: true,
       hasCaregiver: false,
@@ -675,6 +676,7 @@ const boundaryTestCases: BoundaryTestCase[] = [
     name: "Bedridden Patient Has Non-Malaysian Caregiver",
 
     overrides: {
+      applicantIsPatient: true,
       applicantIsCaregiver: false,
       patientIsBedridden: true,
       hasCaregiver: true,
@@ -697,6 +699,7 @@ const boundaryTestCases: BoundaryTestCase[] = [
     name: "Bedridden Patient Has Malaysian Caregiver",
 
     overrides: {
+      applicantIsPatient: true,
       applicantIsCaregiver: false,
       patientIsBedridden: true,
       hasCaregiver: true,
@@ -719,6 +722,7 @@ const boundaryTestCases: BoundaryTestCase[] = [
     name: "Unknown Caregiver Citizenship",
 
     overrides: {
+      applicantIsPatient: true,
       applicantIsCaregiver: false,
       patientIsBedridden: true,
       hasCaregiver: true,
@@ -742,6 +746,7 @@ const boundaryTestCases: BoundaryTestCase[] = [
     name: "Patient Is Malaysian Without Caregiver",
 
     overrides: {
+      applicantIsPatient: true,
       applicantIsCaregiver: false,
       hasCaregiver: false,
       patientCitizenship: "Malaysian",
@@ -763,6 +768,7 @@ const boundaryTestCases: BoundaryTestCase[] = [
     name: "Patient Is Non-Malaysian Without Caregiver",
 
     overrides: {
+      applicantIsPatient: true,
       applicantIsCaregiver: false,
       hasCaregiver: false,
       patientCitizenship: "Non-Malaysian",
@@ -784,6 +790,7 @@ const boundaryTestCases: BoundaryTestCase[] = [
     name: "Patient Resides Outside Malaysia",
 
     overrides: {
+      applicantIsPatient: true,
       applicantIsCaregiver: false,
       hasCaregiver: false,
       patientResidenceCountry: "Singapore",
@@ -895,6 +902,233 @@ const boundaryTestCases: BoundaryTestCase[] = [
       "BPT-005": null,
     },
   },
+
+  // BPT V2 applicant role and caregiver arrangement
+  {
+    id: "BPT-BT-040",
+    name: "Non-Patient Applicant Cannot Match BPT-003",
+
+    overrides: {
+      applicantIsPatient: false,
+      applicantIsCaregiver: false,
+      hasCaregiver: false,
+      caregiverCitizenship: null,
+    },
+
+    expectedStatus: "potentially_ineligible",
+
+    expectedRuleStates: {
+      "BPT-001": false,
+      "BPT-002": false,
+      "BPT-003": false,
+      "BPT-004": false,
+      "BPT-005": true,
+    },
+  },
+
+  {
+    id: "BPT-BT-041",
+    name: "Unknown Patient Applicant Role",
+
+    overrides: {
+      applicantIsPatient: null,
+      applicantIsCaregiver: false,
+      hasCaregiver: false,
+      caregiverCitizenship: null,
+    },
+
+    expectedStatus: "insufficient_information",
+
+    expectedRuleStates: {
+      "BPT-001": false,
+      "BPT-002": false,
+      "BPT-003": null,
+      "BPT-004": false,
+      "BPT-005": null,
+    },
+  },
+
+  {
+    id: "BPT-BT-042",
+    name: "Unknown Caregiver Presence With Non-Malaysian Citizenship",
+
+    overrides: {
+      applicantIsPatient: true,
+      applicantIsCaregiver: false,
+      hasCaregiver: null,
+      caregiverCitizenship: "Non-Malaysian",
+    },
+
+    expectedStatus: "insufficient_information",
+
+    expectedRuleStates: {
+      "BPT-001": false,
+      "BPT-002": false,
+      "BPT-003": null,
+      "BPT-004": false,
+      "BPT-005": null,
+    },
+  },
+
+  {
+    id: "BPT-BT-043",
+    name: "Unknown Caregiver Presence and Citizenship",
+
+    overrides: {
+      applicantIsPatient: true,
+      applicantIsCaregiver: false,
+      hasCaregiver: null,
+      caregiverCitizenship: null,
+    },
+
+    expectedStatus: "insufficient_information",
+
+    expectedRuleStates: {
+      "BPT-001": false,
+      "BPT-002": false,
+      "BPT-003": null,
+      "BPT-004": false,
+      "BPT-005": null,
+    },
+  },
+
+  {
+    id: "BPT-BT-044",
+    name: "No Caregiver With Unknown Caregiver Citizenship",
+
+    overrides: {
+      applicantIsPatient: true,
+      applicantIsCaregiver: false,
+      hasCaregiver: false,
+      caregiverCitizenship: null,
+    },
+
+    expectedStatus: "potentially_eligible",
+
+    expectedRuleStates: {
+      "BPT-001": false,
+      "BPT-002": false,
+      "BPT-003": true,
+      "BPT-004": false,
+      "BPT-005": false,
+    },
+  },
+
+  {
+    id: "BPT-BT-045",
+    name: "Caregiver Applicant Cannot Match Patient Self-Application",
+
+    overrides: {
+      applicantIsPatient: false,
+      applicantIsCaregiver: true,
+      hasCaregiver: true,
+      caregiverCitizenship: "Non-Malaysian",
+      caregiverProvidesIntensiveCare: false,
+    },
+
+    expectedStatus: "potentially_ineligible",
+
+    expectedRuleStates: {
+      "BPT-001": false,
+      "BPT-002": false,
+      "BPT-003": false,
+      "BPT-004": false,
+      "BPT-005": true,
+    },
+  },
+
+  // BPT-003 household income boundary
+  {
+    id: "BPT-BT-046",
+    name: "Bedridden Patient Household Income RM4,999.99",
+
+    overrides: {
+      applicantIsPatient: true,
+      applicantIsCaregiver: false,
+      hasCaregiver: false,
+      caregiverCitizenship: null,
+      monthlyHouseholdIncome: 4999.99,
+    },
+
+    expectedStatus: "potentially_eligible",
+
+    expectedRuleStates: {
+      "BPT-001": false,
+      "BPT-002": false,
+      "BPT-003": true,
+      "BPT-004": false,
+      "BPT-005": false,
+    },
+  },
+
+  {
+    id: "BPT-BT-047",
+    name: "Bedridden Patient Household Income RM5,000 - Exact Limit",
+
+    overrides: {
+      applicantIsPatient: true,
+      applicantIsCaregiver: false,
+      hasCaregiver: false,
+      caregiverCitizenship: null,
+      monthlyHouseholdIncome: 5000,
+    },
+
+    expectedStatus: "potentially_eligible",
+
+    expectedRuleStates: {
+      "BPT-001": false,
+      "BPT-002": false,
+      "BPT-003": true,
+      "BPT-004": false,
+      "BPT-005": false,
+    },
+  },
+
+  {
+    id: "BPT-BT-048",
+    name: "Bedridden Patient Household Income RM5,000.01",
+
+    overrides: {
+      applicantIsPatient: true,
+      applicantIsCaregiver: false,
+      hasCaregiver: false,
+      caregiverCitizenship: null,
+      monthlyHouseholdIncome: 5000.01,
+    },
+
+    expectedStatus: "potentially_ineligible",
+
+    expectedRuleStates: {
+      "BPT-001": false,
+      "BPT-002": false,
+      "BPT-003": false,
+      "BPT-004": false,
+      "BPT-005": true,
+    },
+  },
+
+  {
+    id: "BPT-BT-049",
+    name: "Bedridden Patient Explicitly Resides Outside Malaysia",
+
+    overrides: {
+      applicantIsPatient: true,
+      applicantIsCaregiver: false,
+      hasCaregiver: false,
+      caregiverCitizenship: null,
+      patientResidenceCountry: "Other",
+    },
+
+    expectedStatus: "potentially_ineligible",
+
+    expectedRuleStates: {
+      "BPT-001": false,
+      "BPT-002": false,
+      "BPT-003": false,
+      "BPT-004": false,
+      "BPT-005": true,
+    },
+  },
 ];
 
 const bptRules = adaptJkmEligibilityResponse(
@@ -943,6 +1177,7 @@ describe("BantuanKu - BPT Boundary Testing", () => {
         );
 
         expect(result.ruleResults).toHaveLength(5);
+        expect(Object.keys(expectedRuleStates)).toHaveLength(5);
       }
   );
 });

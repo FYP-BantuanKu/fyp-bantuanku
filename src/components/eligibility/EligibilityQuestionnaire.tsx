@@ -115,9 +115,22 @@ function programAnswers(
     programCode: ProgramCode,
     answers: Answers
 ): ProgramEligibilityAnswers {
-  return programCode === "BAT"
-      ? { bat: answers as ProgramEligibilityAnswers["bat"] }
-      : { bpt: answers as ProgramEligibilityAnswers["bpt"] };
+  switch (programCode) {
+    case "BAT":
+      return {
+        bat: answers as ProgramEligibilityAnswers["bat"],
+      };
+
+    case "BPT":
+      return {
+        bpt: answers as ProgramEligibilityAnswers["bpt"],
+      };
+
+    case "BWE":
+      return {
+        bwe: answers as ProgramEligibilityAnswers["bwe"],
+      };
+  }
 }
 
 function answered(value: unknown): boolean {
@@ -462,16 +475,27 @@ export default function EligibilityQuestionnaire({
     try {
       const cleanedAnswers = visibleAnswers(programCode, answers);
 
-      if (programCode === "BAT") {
-        await saveEligibilityAnswers(
-            "BAT",
-            cleanedAnswers as NonNullable<ProgramEligibilityAnswers["bat"]>
-        );
-      } else {
-        await saveEligibilityAnswers(
-            "BPT",
-            cleanedAnswers as NonNullable<ProgramEligibilityAnswers["bpt"]>
-        );
+      switch (programCode) {
+        case "BAT":
+          await saveEligibilityAnswers(
+              "BAT",
+              cleanedAnswers as NonNullable<ProgramEligibilityAnswers["bat"]>
+          );
+          break;
+
+        case "BPT":
+          await saveEligibilityAnswers(
+              "BPT",
+              cleanedAnswers as NonNullable<ProgramEligibilityAnswers["bpt"]>
+          );
+          break;
+
+        case "BWE":
+          await saveEligibilityAnswers(
+              "BWE",
+              cleanedAnswers as NonNullable<ProgramEligibilityAnswers["bwe"]>
+          );
+          break;
       }
 
       onSaved?.();

@@ -9,9 +9,15 @@ import type {
   ApplicationStatus,
   JkmProgramCode,
   JkmApplicationDraftData,
+  BptApplicationPathway,
+  BptSelfApplicationReason,
+  BptCaregiverDeclaration
 } from "../../../types/applications";
 
 import { getSavedEligibilityAnswers } from "../../eligibility/eligibilityQuestionnaireService";
+
+import { getApplicantEligibilityData } from "../../eligibility/eligibilityDataService";
+import { buildEligibilityFacts } from "../../../utils/eligibility/eligibilityFacts";
 
 type ApplicationData = Record<string, unknown>;
 
@@ -185,7 +191,7 @@ export function buildInitialJkmApplicationData(
 ): JkmApplicationDraftData {
   switch (programCode) {
 
-      // Bantuan Am Persekutuan
+    // Bantuan Am Persekutuan
     case "BA":
       return {
         schemaVersion: 1,
@@ -204,7 +210,7 @@ export function buildInitialJkmApplicationData(
         },
       };
 
-      // Bantuan Alat Tiruan / Alat Sokongan
+    // Bantuan Alat Tiruan / Alat Sokongan
     case "BAT":
       return {
         schemaVersion: 1,
@@ -241,7 +247,7 @@ export function buildInitialJkmApplicationData(
         },
       };
 
-      // Bantuan Penjagaan OKU / Pesakit Kronik
+    // Bantuan Penjagaan OKU / Pesakit Kronik
     case "BPT":
       return {
         schemaVersion: 1,
@@ -253,6 +259,7 @@ export function buildInitialJkmApplicationData(
             fullName: null,
             identificationNo: null,
             citizenship: null,
+            residenceCountry: null,
             relationshipToApplicant: null,
 
             isOku: null,
@@ -262,12 +269,14 @@ export function buildInitialJkmApplicationData(
             isBedridden: null,
             requiresContinuousTreatment: null,
             treatmentStartDate: null,
+            hasCaregiver: null,
           },
 
           caregiver: null,
 
           medicalConfirmation: {
             medicalConfirmationAvailable: null,
+            medicalConfirmationDate: null,
             medicalInstitution: null,
             medicalOfficerName: null,
             diagnosisDetails: null,
@@ -280,7 +289,7 @@ export function buildInitialJkmApplicationData(
         },
       };
 
-      // Bantuan Warga Emas
+    // Bantuan Warga Emas
     case "BWE":
       return {
         schemaVersion: 1,
@@ -346,6 +355,172 @@ export async function buildPrefilledJkmApplicationData(
     } catch (error) {
       console.warn(
           "[JKM Application] Unable to prefill BAT questionnaire answer:",
+          error
+      );
+    }
+  }
+
+  // BPT questionnaire and profile prefilling
+  if (applicationData.programCode === "BPT") {
+    try {
+      const applicantData = await getApplicantEligibilityData();
+
+      const answers = applicantData.bpt;
+
+      if (!answers) {
+        return applicationData;
+      }
+
+      const facts = buildEligibilityFacts(applicantData);
+      const isPatient = facts.applicantIsPatient === true;
+      const isCaregiver = facts.applicantIsCaregiver === true;
+
+      let applicationPathway: BptApplicationPathway | null = null;
+
+      let reasonForSelfApplication: BptSelfApplicationReason | null = null;
+
+      // Identify the caregiver application pathway
+      if (isCaregiver) {
+        applicationPathway = "caregiver";
+      }
+
+      // Identify the non-bedridden patient application pathway
+      else if (
+          isPatient &&
+          facts.patientIsBedridden === false
+      ) {
+        applicationPathway = "non_bedridden_patient";
+      }
+
+      // Identify the bedridden patient self-application pathway
+      else if (
+          isPatient &&
+          facts.patientIsBedridden === true
+      ) {
+        if (facts.hasCaregiver === false) {
+          applicationPathway =
+              "bedridden_patient_without_eligible_caregiver";
+
+          reasonForSelfApplication = "no_caregiver";
+        }
+
+        else if (
+            facts.hasCaregiver === true &&
+            facts.caregiverCitizenship === "Non-Malaysian"
+        ) {
+          applicationPathway =
+              "bedridden_patient_without_eligible_caregiver";
+
+          reasonForSelfApplication = "non_malaysian_caregiver";
+        }
+      }
+
+      // Avoid assigning an unsupported or uncertain application pathway
+      if (!applicationPathway) {
+        return applicationData;
+      }
+
+      const patientCitizenship =
+          facts.patientCitizenship === "Malaysian" ||
+          facts.patientCitizenship === "Non-Malaysian"
+              ? facts.patientCitizenship
+              : null;
+
+      const patientResidenceCountry =
+          facts.patientResidenceCountry === "Malaysia"
+              ? "Malaysia"
+              : facts.patientResidenceCountry
+                  ? "Other"
+                  : null;
+
+      const caregiverCitizenship =
+          facts.caregiverCitizenship === "Malaysian" ||
+          facts.caregiverCitizenship === "Non-Malaysian"
+              ? facts.caregiverCitizenship
+              : null;
+
+      // Preserve the same treatment date precedence as eligibility assessment
+      const treatmentStartDate =
+          facts.patientRequiresContinuousTreatment === true
+              ? isPatient
+                  ? applicantData.healthProfile?.treatment_start_date ??
+                  answers.patient?.treatmentStartDate ??
+                  null
+                  : answers.patient?.treatmentStartDate ?? null
+              : null;
+
+      // OKU registration belongs to the applicant's health profile
+      const okuRegistered =
+          isPatient &&
+          facts.patientIsOku === true
+              ? applicantData.healthProfile?.oku_registered ?? null
+              : null;
+
+      const hasCaregiver =
+          isCaregiver
+              ? true
+              : facts.hasCaregiver ?? null;
+
+      let caregiver: BptCaregiverDeclaration | null = null;
+
+      // The applicant is the caregiver
+      if (isCaregiver) {
+        caregiver = {
+          fullName: null,
+          identificationNo: null,
+          citizenship: caregiverCitizenship,
+          relationship: null,
+
+          providesIntensiveCare:
+              facts.caregiverProvidesIntensiveCare ?? null,
+
+          eligiblePersonsCaredFor: null,
+        };
+      }
+
+      // The patient has another caregiver
+      else if (hasCaregiver === true) {
+        caregiver = {
+          fullName: null,
+          identificationNo: null,
+          citizenship: caregiverCitizenship,
+          relationship: null,
+
+          providesIntensiveCare:
+              facts.caregiverProvidesIntensiveCare ?? null,
+
+          eligiblePersonsCaredFor: null,
+        };
+      }
+
+      return {
+        ...applicationData,
+
+        programSpecificData: {
+          ...applicationData.programSpecificData,
+          applicationPathway,
+
+          patient: {
+            ...applicationData.programSpecificData.patient,
+            citizenship: patientCitizenship,
+            residenceCountry: patientResidenceCountry,
+            relationshipToApplicant: isPatient ? "self" : null,
+            isOku: facts.patientIsOku ?? null,
+            okuRegistered,
+            hasChronicIllness: facts.patientHasChronicIllness ?? null,
+            isBedridden: facts.patientIsBedridden ?? null,
+            requiresContinuousTreatment: facts.patientRequiresContinuousTreatment ?? null,
+            treatmentStartDate,
+            hasCaregiver,
+          },
+
+          caregiver,
+          reasonForSelfApplication,
+        },
+      };
+    } catch (error) {
+      console.warn(
+          "[JKM Application] Unable to prefill BPT application data:",
           error
       );
     }

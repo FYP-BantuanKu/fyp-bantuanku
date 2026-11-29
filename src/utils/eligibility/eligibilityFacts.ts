@@ -22,6 +22,7 @@ export interface BptPatientInput {
 }
 
 export interface BptEligibilityInput {
+  assessmentSource?: "questionnaire" | "application";
   applicantRole?: "patient" | "caregiver" | null;
   patient?: BptPatientInput | null;
   caregiverCitizenship?: string | null;
@@ -612,6 +613,9 @@ export function buildEligibilityFacts(
   const patientIsApplicant = applicantIsPatient === true;
   const patient = bpt?.patient;
 
+  const isApplicationAssessment = bpt?.assessmentSource === "application";
+
+  // Applicant identity remains based on the applicant profile
   const patientCitizenship = patientIsApplicant
       ? profile.citizenship ?? patient?.citizenship ?? null
       : patient?.citizenship ?? null;
@@ -620,41 +624,73 @@ export function buildEligibilityFacts(
       ? address?.country_code ?? patient?.residenceCountry ?? null
       : patient?.residenceCountry ?? null;
 
-  const patientIsOku = patientIsApplicant
-      ? healthProfile?.is_oku ?? patient?.isOku ?? null
-      : patient?.isOku ?? null;
+  // Final application declarations take precedence over older health profile information
+  const patientIsOku =
+      patientIsApplicant && !isApplicationAssessment
+          ? healthProfile?.is_oku ?? patient?.isOku ?? null
+          : patient?.isOku ?? null;
 
-  const patientHasChronicIllness = patientIsApplicant
-      ? healthProfile?.has_chronic_illness ?? patient?.hasChronicIllness ?? null
-      : patient?.hasChronicIllness ?? null;
+  const patientHasChronicIllness =
+      patientIsApplicant && !isApplicationAssessment
+          ? healthProfile?.has_chronic_illness ?? patient?.hasChronicIllness ?? null
+          : patient?.hasChronicIllness ?? null;
 
-  const patientIsBedridden = patientIsApplicant
-      ? healthProfile?.is_bedridden ?? patient?.isBedridden ?? null
-      : patient?.isBedridden ?? null;
+  const patientIsBedridden =
+      patientIsApplicant && !isApplicationAssessment
+          ? healthProfile?.is_bedridden ?? patient?.isBedridden ?? null
+          : patient?.isBedridden ?? null;
 
-  const patientRequiresContinuousTreatment = patientIsApplicant
-      ? healthProfile?.requires_continuous_treatment ?? patient?.requiresContinuousTreatment ?? null
-      : patient?.requiresContinuousTreatment ?? null;
+  const patientRequiresContinuousTreatment =
+      patientIsApplicant && !isApplicationAssessment
+          ? healthProfile?.requires_continuous_treatment ?? patient?.requiresContinuousTreatment ?? null
+          : patient?.requiresContinuousTreatment ?? null;
+
+  const patientTreatmentStartDate =
+      patientIsApplicant && !isApplicationAssessment
+          ? healthProfile?.treatment_start_date ?? patient?.treatmentStartDate ?? null
+          : patient?.treatmentStartDate ?? null;
 
   const patientContinuousTreatmentMonths =
-      calculateCompletedMonths(
-          patientIsApplicant
-              ? healthProfile?.treatment_start_date ?? patient?.treatmentStartDate ?? null
-              : patient?.treatmentStartDate ?? null,
-          referenceDate
-      );
+      patientRequiresContinuousTreatment === true
+          ? calculateCompletedMonths(
+              patientTreatmentStartDate,
+              referenceDate
+          )
+          : null;
 
   // Caregiver records belong to the applicant
   // They can describe the patient's caregiver only when the applicant is the patient
-  const hasCaregiver = patient?.hasCaregiver ??
-      (patientIsApplicant ? recordedHasCaregiver : null);
+  const hasCaregiver =
+      applicantIsCaregiver === true
+          ? true
+          : isApplicationAssessment
+              ? patient?.hasCaregiver ?? null
+              : patient?.hasCaregiver ??
+              (patientIsApplicant
+                  ? recordedHasCaregiver
+                  : null);
 
-  const caregiverCitizenship = bpt?.caregiverCitizenship ??
-      (patientIsApplicant ? recordedCaregiverCitizenship : null);
+  const caregiverCitizenship =
+      hasCaregiver === false
+          ? null
+          : applicantIsCaregiver === true
+              ? profile.citizenship
+              : isApplicationAssessment
+                  ? bpt?.caregiverCitizenship ?? null
+                  : bpt?.caregiverCitizenship ??
+                  (patientIsApplicant
+                      ? recordedCaregiverCitizenship
+                      : null);
 
   const caregiverProvidesIntensiveCare =
-      bpt?.caregiverProvidesIntensiveCare ??
-      (patientIsApplicant ? recordedCaregiverProvidesIntensiveCare : null);
+      hasCaregiver === false
+          ? null
+          : isApplicationAssessment
+              ? bpt?.caregiverProvidesIntensiveCare ?? null
+              : bpt?.caregiverProvidesIntensiveCare ??
+              (patientIsApplicant
+                  ? recordedCaregiverProvidesIntensiveCare
+                  : null);
 
   const residesInExcludedCareCentre = null;
 

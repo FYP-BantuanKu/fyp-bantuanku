@@ -1,13 +1,12 @@
-import { Text } from "react-native";
-import { useTranslation } from "react-i18next";
+import {Text} from "react-native";
+import {useTranslation} from "react-i18next";
 
 import CollapsibleSection from "../../layout/CollapsibleSection";
 import BaApplicationForm from "../jkm/forms/BaApplicationForm";
 import BatApplicationForm from "../jkm/forms/BatApplicationForm";
+import BptApplicationForm from "../jkm/forms/BptApplicationForm";
 
-import type {
-  JkmApplicationDraftData
-} from "../../../types/applications";
+import type {JkmApplicationDraftData} from "../../../types/applications";
 
 export type JkmProgramSpecificSectionProps = {
   data: JkmApplicationDraftData | null;
@@ -56,6 +55,7 @@ export default function JkmProgramSpecificSection({
         return (
             <BatApplicationForm
                 data={data.programSpecificData}
+                disabled={disabled}
                 onChange={(programSpecificData) =>
                     onChange({
                       ...data,
@@ -66,6 +66,19 @@ export default function JkmProgramSpecificSection({
         );
 
       case "BPT":
+        return (
+            <BptApplicationForm
+                data={data.programSpecificData}
+                disabled={disabled}
+                onChange={(programSpecificData) =>
+                    onChange({
+                      ...data,
+                      programSpecificData
+                    })
+                }
+            />
+        );
+
       case "BWE":
         return (
             <Text className="text-sm text-muted-foreground">
@@ -74,8 +87,7 @@ export default function JkmProgramSpecificSection({
         );
 
       default: {
-        const unsupportedProgram: never = data;
-        void unsupportedProgram;
+        void data;
 
         return null;
       }

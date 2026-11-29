@@ -45,7 +45,6 @@ export default function ApplicationSubmissionActions({
 
   const isSubmitted = mode === "submitted";
   const requiresRecovery = mode === "recover";
-
   const isBusy = submitting || refreshing || saving;
 
   const showSaveDraft =
@@ -53,11 +52,8 @@ export default function ApplicationSubmissionActions({
       mode === "submit" &&
       !!onSaveDraft;
 
-  const submissionDisabled =
-      isSubmitted || !canSubmit || isBusy;
-
-  const saveDisabled =
-      !showSaveDraft || !canSave || isBusy;
+  const submissionDisabled = isSubmitted || !canSubmit || isBusy;
+  const saveDisabled = !showSaveDraft || !canSave || isBusy;
 
   const recoveryLabel =
       provider === "jkm"

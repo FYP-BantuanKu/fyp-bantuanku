@@ -885,4 +885,534 @@ describe("Eligibility Facts - BA", () => {
         ).toBeNull();
       }
   );
+
+  // BPT tests
+  describe("Eligibility Facts - BPT", () => {
+    test("BPT-FACT-001 - Questionnaire prioritizes existing health profile", () => {
+      const facts = buildEligibilityFacts(
+          createApplicant({
+            bpt: {
+              assessmentSource: "questionnaire",
+              applicantRole: "patient",
+              patient: {
+                isOku: true,
+                hasChronicIllness: true,
+                isBedridden: true,
+                requiresContinuousTreatment: true,
+                treatmentStartDate: "2026-04-28",
+              },
+            },
+          }),
+          REFERENCE_DATE
+      );
+
+      expect(facts.applicantIsPatient).toBe(true);
+      expect(facts.applicantIsCaregiver).toBe(false);
+
+      expect(facts.patientIsOku).toBe(false);
+      expect(facts.patientHasChronicIllness).toBe(false);
+      expect(facts.patientIsBedridden).toBe(false);
+      expect(facts.patientRequiresContinuousTreatment).toBe(false);
+      expect(facts.patientContinuousTreatmentMonths).toBeNull();
+    });
+
+    test("BPT-FACT-002 - Questionnaire falls back to answers when health profile is incomplete", () => {
+      const facts = buildEligibilityFacts(
+          createApplicant({
+            healthProfile: {
+              is_oku: null,
+              oku_registered: null,
+              has_chronic_illness: null,
+              is_bedridden: null,
+              requires_continuous_treatment: null,
+              treatment_start_date: null,
+            },
+
+            bpt: {
+              assessmentSource: "questionnaire",
+              applicantRole: "patient",
+              patient: {
+                isOku: true,
+                hasChronicIllness: true,
+                isBedridden: false,
+                requiresContinuousTreatment: true,
+                treatmentStartDate: "2026-04-28",
+              },
+            },
+          }),
+          REFERENCE_DATE
+      );
+
+      expect(facts.patientIsOku).toBe(true);
+      expect(facts.patientHasChronicIllness).toBe(true);
+      expect(facts.patientIsBedridden).toBe(false);
+      expect(facts.patientRequiresContinuousTreatment).toBe(true);
+      expect(facts.patientContinuousTreatmentMonths).toBe(6);
+    });
+
+    test("BPT-FACT-003 - Questionnaire falls back when health profile is absent", () => {
+      const facts = buildEligibilityFacts(
+          createApplicant({
+            healthProfile: null,
+
+            bpt: {
+              applicantRole: "patient",
+              patient: {
+                isOku: true,
+                hasChronicIllness: false,
+                isBedridden: true,
+              },
+            },
+          }),
+          REFERENCE_DATE
+      );
+
+      expect(facts.patientIsOku).toBe(true);
+      expect(facts.patientHasChronicIllness).toBe(false);
+      expect(facts.patientIsBedridden).toBe(true);
+    });
+
+    test("BPT-FACT-004 - Final application health declaration overrides older profile", () => {
+      const facts = buildEligibilityFacts(
+          createApplicant({
+            bpt: {
+              assessmentSource: "application",
+              applicantRole: "patient",
+              patient: {
+                isOku: true,
+                hasChronicIllness: true,
+                isBedridden: false,
+                requiresContinuousTreatment: true,
+                treatmentStartDate: "2026-04-28",
+              },
+            },
+          }),
+          REFERENCE_DATE
+      );
+
+      expect(facts.patientIsOku).toBe(true);
+      expect(facts.patientHasChronicIllness).toBe(true);
+      expect(facts.patientIsBedridden).toBe(false);
+      expect(facts.patientRequiresContinuousTreatment).toBe(true);
+      expect(facts.patientContinuousTreatmentMonths).toBe(6);
+
+      expect(facts.isOku).toBe(false);
+      expect(facts.hasChronicIllness).toBe(false);
+      expect(facts.requiresContinuousTreatment).toBe(false);
+    });
+
+    test("BPT-FACT-005 - Final application preserves explicitly unknown health declarations", () => {
+      const facts = buildEligibilityFacts(
+          createApplicant({
+            healthProfile: {
+              is_oku: true,
+              oku_registered: true,
+              has_chronic_illness: true,
+              is_bedridden: true,
+              requires_continuous_treatment: true,
+              treatment_start_date: "2026-04-28",
+            },
+
+            bpt: {
+              assessmentSource: "application",
+              applicantRole: "patient",
+              patient: {
+                isOku: null,
+                hasChronicIllness: null,
+                isBedridden: null,
+                requiresContinuousTreatment: null,
+                treatmentStartDate: null,
+              },
+            },
+          }),
+          REFERENCE_DATE
+      );
+
+      expect(facts.patientIsOku).toBeNull();
+      expect(facts.patientHasChronicIllness).toBeNull();
+      expect(facts.patientIsBedridden).toBeNull();
+      expect(facts.patientRequiresContinuousTreatment).toBeNull();
+      expect(facts.patientContinuousTreatmentMonths).toBeNull();
+
+      expect(facts.isOku).toBe(true);
+      expect(facts.hasChronicIllness).toBe(true);
+      expect(facts.isBedridden).toBe(true);
+    });
+
+    test("BPT-FACT-006 - Final application preserves explicitly false health declarations", () => {
+      const facts = buildEligibilityFacts(
+          createApplicant({
+            healthProfile: {
+              is_oku: true,
+              oku_registered: true,
+              has_chronic_illness: true,
+              is_bedridden: true,
+              requires_continuous_treatment: true,
+              treatment_start_date: "2026-04-28",
+            },
+
+            bpt: {
+              assessmentSource: "application",
+              applicantRole: "patient",
+              patient: {
+                isOku: false,
+                hasChronicIllness: false,
+                isBedridden: false,
+                requiresContinuousTreatment: false,
+                treatmentStartDate: null,
+              },
+            },
+          }),
+          REFERENCE_DATE
+      );
+
+      expect(facts.patientIsOku).toBe(false);
+      expect(facts.patientHasChronicIllness).toBe(false);
+      expect(facts.patientIsBedridden).toBe(false);
+      expect(facts.patientRequiresContinuousTreatment).toBe(false);
+      expect(facts.patientContinuousTreatmentMonths).toBeNull();
+    });
+
+    test("BPT-FACT-007 - Caregiver health profile is not assigned to another patient", () => {
+      const facts = buildEligibilityFacts(
+          createApplicant({
+            bpt: {
+              assessmentSource: "questionnaire",
+              applicantRole: "caregiver",
+              patient: {
+                citizenship: "Malaysian",
+                residenceCountry: "Malaysia",
+                isOku: true,
+                hasChronicIllness: true,
+                isBedridden: true,
+              },
+            },
+          }),
+          REFERENCE_DATE
+      );
+
+      expect(facts.applicantIsPatient).toBe(false);
+      expect(facts.applicantIsCaregiver).toBe(true);
+
+      expect(facts.patientIsOku).toBe(true);
+      expect(facts.patientHasChronicIllness).toBe(true);
+      expect(facts.patientIsBedridden).toBe(true);
+
+      expect(facts.isOku).toBe(false);
+      expect(facts.hasChronicIllness).toBe(false);
+      expect(facts.isBedridden).toBe(false);
+    });
+
+    test("BPT-FACT-008 - Missing patient health does not fall back to caregiver health", () => {
+      const facts = buildEligibilityFacts(
+          createApplicant({
+            healthProfile: {
+              is_oku: true,
+              oku_registered: true,
+              has_chronic_illness: true,
+              is_bedridden: true,
+              requires_continuous_treatment: true,
+              treatment_start_date: "2026-04-28",
+            },
+
+            bpt: {
+              assessmentSource: "application",
+              applicantRole: "caregiver",
+              patient: {
+                isOku: null,
+                hasChronicIllness: null,
+                isBedridden: null,
+              },
+            },
+          }),
+          REFERENCE_DATE
+      );
+
+      expect(facts.patientIsOku).toBeNull();
+      expect(facts.patientHasChronicIllness).toBeNull();
+      expect(facts.patientIsBedridden).toBeNull();
+      expect(facts.patientRequiresContinuousTreatment).toBeNull();
+      expect(facts.patientContinuousTreatmentMonths).toBeNull();
+    });
+
+    test("BPT-FACT-009 - Self-applicant identity remains based on profile", () => {
+      const facts = buildEligibilityFacts(
+          createApplicant({
+            bpt: {
+              assessmentSource: "application",
+              applicantRole: "patient",
+              patient: {
+                citizenship: "Non-Malaysian",
+                residenceCountry: "Other",
+              },
+            },
+          }),
+          REFERENCE_DATE
+      );
+
+      expect(facts.patientCitizenship).toBe("Malaysian");
+      expect(facts.patientResidenceCountry).toBe("Malaysia");
+    });
+
+    test("BPT-FACT-010 - Self-applicant identity falls back when profile information is missing", () => {
+      const facts = buildEligibilityFacts(
+          createApplicant({
+            profile: {
+              ...createApplicant().profile,
+              citizenship: null,
+            },
+
+            address: null,
+
+            bpt: {
+              assessmentSource: "application",
+              applicantRole: "patient",
+              patient: {
+                citizenship: "Malaysian",
+                residenceCountry: "Malaysia",
+              },
+            },
+          }),
+          REFERENCE_DATE
+      );
+
+      expect(facts.patientCitizenship).toBe("Malaysian");
+      expect(facts.patientResidenceCountry).toBe("Malaysia");
+
+      expect(facts.citizenship).toBeNull();
+      expect(facts.residenceCountry).toBeNull();
+    });
+
+    test("BPT-FACT-011 - Another patient's identity remains independent of applicant profile", () => {
+      const facts = buildEligibilityFacts(
+          createApplicant({
+            bpt: {
+              assessmentSource: "application",
+              applicantRole: "caregiver",
+              patient: {
+                citizenship: "Non-Malaysian",
+                residenceCountry: "Other",
+              },
+            },
+          }),
+          REFERENCE_DATE
+      );
+
+      expect(facts.citizenship).toBe("Malaysian");
+      expect(facts.residenceCountry).toBe("Malaysia");
+
+      expect(facts.patientCitizenship).toBe("Non-Malaysian");
+      expect(facts.patientResidenceCountry).toBe("Other");
+    });
+
+    test("BPT-FACT-012 - Final declaration of no caregiver clears previous caregiver facts", () => {
+      const facts = buildEligibilityFacts(
+          createApplicant({
+            caregivers: [
+              {
+                citizenship: "Malaysian",
+                provides_intensive_care: true,
+              },
+            ],
+
+            bpt: {
+              assessmentSource: "application",
+              applicantRole: "patient",
+              patient: {
+                hasCaregiver: false,
+              },
+              caregiverCitizenship: "Malaysian",
+              caregiverProvidesIntensiveCare: true,
+            },
+          }),
+          REFERENCE_DATE
+      );
+
+      expect(facts.hasCaregiver).toBe(false);
+      expect(facts.caregiverCitizenship).toBeNull();
+      expect(facts.caregiverProvidesIntensiveCare).toBeNull();
+    });
+
+    test("BPT-FACT-013 - Final application caregiver declaration overrides recorded caregiver", () => {
+      const facts = buildEligibilityFacts(
+          createApplicant({
+            caregivers: [
+              {
+                citizenship: "Malaysian",
+                provides_intensive_care: true,
+              },
+            ],
+
+            bpt: {
+              assessmentSource: "application",
+              applicantRole: "patient",
+              patient: {
+                hasCaregiver: true,
+              },
+              caregiverCitizenship: "Non-Malaysian",
+              caregiverProvidesIntensiveCare: false,
+            },
+          }),
+          REFERENCE_DATE
+      );
+
+      expect(facts.hasCaregiver).toBe(true);
+      expect(facts.caregiverCitizenship).toBe("Non-Malaysian");
+      expect(facts.caregiverProvidesIntensiveCare).toBe(false);
+    });
+
+    test("BPT-FACT-014 - Final application preserves unknown caregiver arrangement", () => {
+      const facts = buildEligibilityFacts(
+          createApplicant({
+            caregivers: [
+              {
+                citizenship: "Malaysian",
+                provides_intensive_care: true,
+              },
+            ],
+
+            bpt: {
+              assessmentSource: "application",
+              applicantRole: "patient",
+              patient: {
+                hasCaregiver: null,
+              },
+              caregiverCitizenship: null,
+              caregiverProvidesIntensiveCare: null,
+            },
+          }),
+          REFERENCE_DATE
+      );
+
+      expect(facts.hasCaregiver).toBeNull();
+      expect(facts.caregiverCitizenship).toBeNull();
+      expect(facts.caregiverProvidesIntensiveCare).toBeNull();
+    });
+
+    test("BPT-FACT-015 - Caregiver applicant derives caregiver presence and citizenship", () => {
+      const facts = buildEligibilityFacts(
+          createApplicant({
+            bpt: {
+              assessmentSource: "application",
+              applicantRole: "caregiver",
+              patient: {
+                hasCaregiver: null,
+              },
+              caregiverCitizenship: null,
+              caregiverProvidesIntensiveCare: true,
+            },
+          }),
+          REFERENCE_DATE
+      );
+
+      expect(facts.applicantIsCaregiver).toBe(true);
+      expect(facts.applicantIsPatient).toBe(false);
+
+      expect(facts.hasCaregiver).toBe(true);
+      expect(facts.caregiverCitizenship).toBe("Malaysian");
+      expect(facts.caregiverProvidesIntensiveCare).toBe(true);
+    });
+
+    test("BPT-FACT-016 - Continuous treatment false ignores stale treatment date", () => {
+      const facts = buildEligibilityFacts(
+          createApplicant({
+            bpt: {
+              assessmentSource: "application",
+              applicantRole: "patient",
+              patient: {
+                requiresContinuousTreatment: false,
+                treatmentStartDate: "2026-04-28",
+              },
+            },
+          }),
+          REFERENCE_DATE
+      );
+
+      expect(facts.patientRequiresContinuousTreatment).toBe(false);
+      expect(facts.patientContinuousTreatmentMonths).toBeNull();
+    });
+
+    test.each<[string | null, number | null]>([
+      ["2026-07-28", 3],
+      ["2026-07-29", 2],
+      ["2026-04-28", 6],
+      ["2026-10-28", 0],
+      ["2026-10-29", null],
+      ["2026-02-30", null],
+      [null, null],
+    ])(
+        "BPT-FACT-017 - Treatment start date %s produces %s completed months",
+        (treatmentStartDate, expectedMonths) => {
+          const facts = buildEligibilityFacts(
+              createApplicant({
+                bpt: {
+                  assessmentSource: "application",
+                  applicantRole: "patient",
+                  patient: {
+                    requiresContinuousTreatment: true,
+                    treatmentStartDate,
+                  },
+                },
+              }),
+              REFERENCE_DATE
+          );
+
+          expect(
+              facts.patientRequiresContinuousTreatment
+          ).toBe(true);
+
+          expect(
+              facts.patientContinuousTreatmentMonths
+          ).toBe(expectedMonths);
+        }
+    );
+
+    test.each([true, false, null])(
+        "BPT-FACT-018 - Preserves medical or caregiver review flag %s",
+        (reviewRequired) => {
+          const facts = buildEligibilityFacts(
+              createApplicant({
+                bpt: {
+                  assessmentSource: "application",
+                  applicantRole: "patient",
+                  medicalOrCaregiverReviewRequired: reviewRequired,
+                },
+              }),
+              REFERENCE_DATE
+          );
+
+          expect(
+              facts.bptMedicalOrCaregiverReviewRequired
+          ).toBe(reviewRequired);
+        }
+    );
+
+    test("BPT-FACT-019 - Fact generation does not mutate application declarations", () => {
+      const applicant = createApplicant({
+        bpt: {
+          assessmentSource: "application",
+          applicantRole: "patient",
+          patient: {
+            isOku: true,
+            hasChronicIllness: true,
+            isBedridden: true,
+            hasCaregiver: false,
+          },
+          caregiverCitizenship: "Malaysian",
+          caregiverProvidesIntensiveCare: true,
+        },
+      });
+
+      const original = JSON.parse(
+          JSON.stringify(applicant)
+      );
+
+      buildEligibilityFacts(
+          applicant,
+          REFERENCE_DATE
+      );
+
+      expect(applicant).toEqual(original);
+    });
+  });
 });

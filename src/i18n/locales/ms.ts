@@ -752,6 +752,7 @@ const ms = {
             parent: "Ibu Bapa",
             sibling: "Adik-beradik",
             grandchild: "Cucu",
+            grandparent: "Datuk / Nenek",
             other: "Lain-lain",
           },
         },
@@ -887,7 +888,7 @@ const ms = {
 
           bpt: {
             title: "Bantuan Penjagaan",
-            description: "Berikan maklumat tentang pesakit, penjaga dan pengesahan perubatan.",
+            description: "Berikan maklumat mengenai pesakit, penjaga dan pengesahan perubatan.",
 
             sections: {
               applicationPathway: "Kategori Permohonan",
@@ -905,7 +906,9 @@ const ms = {
                 fullName: "Nama Penuh Pesakit",
                 identificationNo: "Nombor Pengenalan Pesakit",
                 citizenship: "Kewarganegaraan Pesakit",
+                residenceCountry: "Negara Tempat Tinggal Pesakit",
                 relationshipToApplicant: "Hubungan Pesakit dengan Pemohon",
+                hasCaregiver: "Adakah pesakit mempunyai penjaga?",
               },
 
               caregiver: {
@@ -914,19 +917,20 @@ const ms = {
                 citizenship: "Kewarganegaraan Penjaga",
                 relationship: "Hubungan dengan Pesakit",
                 providesIntensiveCare: "Adakah penjaga memberikan penjagaan rapi?",
-                eligiblePersonsCaredFor: "Bilangan Individu Layak yang Menerima Penjagaan",
+                eligiblePersonsCaredFor: "Bilangan Individu Layak yang Dijaga",
               },
 
               medicalConfirmation: {
                 medicalConfirmationAvailable: "Adakah pengesahan perubatan tersedia?",
+                medicalConfirmationDate: "Tarikh Pengesahan Perubatan",
                 medicalInstitution: "Institusi Perubatan",
                 medicalOfficerName: "Nama Pegawai Perubatan",
                 diagnosisDetails: "Butiran Diagnosis",
                 treatmentDetails: "Butiran Rawatan",
-                specialistDetails: "Butiran Pakar Perubatan",
+                specialistDetails: "Maklumat Pakar Perubatan",
               },
 
-              reasonForSelfApplication: "Sebab Permohonan Sendiri",
+              reasonForSelfApplication: "Sebab Permohonan Atas Nama Sendiri",
               additionalRemarks: "Catatan Tambahan",
             },
 
@@ -941,14 +945,35 @@ const ms = {
                 noCaregiver: "Tiada penjaga",
                 nonMalaysianCaregiver: "Penjaga bukan warganegara Malaysia",
               },
+
+              residenceCountry: {
+                malaysia: "Malaysia",
+                other: "Negara Lain",
+              },
             },
 
             messages: {
-              caregiverPathway: "Berikan maklumat tentang pesakit yang anda jaga.",
+              caregiverPathway: "Berikan maklumat mengenai pesakit yang anda jaga.",
               patientPathway: "Maklumat peribadi anda akan digunakan sebagai maklumat pesakit.",
 
-              nonBedriddenPatientPathway: "Berikan maklumat tentang penyakit kronik dan rawatan berterusan anda.",
+              nonBedriddenPatientPathway: "Berikan maklumat mengenai penyakit kronik dan rawatan berterusan anda.",
               bedriddenPatientPathway: "Nyatakan sebab anda memohon tanpa penjaga yang layak.",
+
+              patientInformation: "Masukkan maklumat peribadi pesakit yang menerima penjagaan.",
+              patientHealthDeclaration: "Nyatakan keadaan kesihatan sebenar pesakit. Jawapan anda akan digunakan untuk penilaian kelayakan awal.",
+
+              okuDeclarationRequired: "Sila nyatakan sama ada pesakit merupakan Orang Kurang Upaya (OKU).",
+              continuousTreatmentDeclarationRequired: "Sila nyatakan sama ada pesakit memerlukan rawatan berterusan.",
+
+              applicantIsCaregiver: "Maklumat profil sedia ada anda akan digunakan sebagai maklumat peribadi penjaga.",
+
+              multiplePatientsVerification: "Jika anda menjaga lebih daripada seorang individu yang layak, JKM mungkin perlu mengesahkan keadaan setiap individu. Bilangan yang diisytiharkan tidak menjamin jumlah bantuan yang diluluskan.",
+
+              noCaregiver: "Anda telah mengisytiharkan bahawa tiada penjaga.",
+
+              medicalConfirmationValidity: "Pengesahan perubatan hendaklah tidak melebihi dua tahun. JKM mungkin memerlukan pengesahan perubatan terkini atau pengesahan lanjut.",
+
+              medicalConfirmationUnavailable: "Anda boleh meneruskan permohonan. Walau bagaimanapun, JKM mungkin memerlukan pengesahan perubatan sebelum membuat keputusan akhir.",
 
               medicalVerification: "JKM mungkin memerlukan pengesahan perubatan dan pengesahan mengenai aturan penjagaan pesakit.",
             },
@@ -956,24 +981,38 @@ const ms = {
             validation: {
               applicationPathwayRequired: "Sila pilih kategori permohonan.",
 
-              patientNameRequired: "Sila berikan nama penuh pesakit.",
+              patientNameRequired: "Sila masukkan nama penuh pesakit.",
+              patientIdentificationRequired: "Sila masukkan nombor pengenalan pesakit.",
+              patientCitizenshipRequired: "Sila nyatakan kewarganegaraan pesakit.",
+              patientResidenceRequired: "Sila nyatakan negara tempat tinggal pesakit.",
               patientRelationshipRequired: "Sila nyatakan hubungan pesakit dengan anda.",
 
-              caregiverNameRequired: "Sila berikan nama penuh penjaga.",
+              caregiverNameRequired: "Sila masukkan nama penuh penjaga.",
+              caregiverCitizenshipRequired: "Sila nyatakan kewarganegaraan penjaga.",
+              caregiverRelationshipRequired: "Sila nyatakan hubungan penjaga dengan pesakit.",
               caregiverInformationRequired: "Sila lengkapkan maklumat penjaga.",
 
               differentIdentificationRequired: "Pesakit dan penjaga mestilah individu yang berbeza.",
 
-              intensiveCareRequired: "Penjaga mesti mengesahkan bahawa penjagaan rapi diberikan.",
-              bedriddenPatientRequired: "Kategori permohonan ini memerlukan pesakit yang terlantar.",
+              okuDeclarationRequired: "Sila nyatakan sama ada pesakit merupakan Orang Kurang Upaya (OKU).",
+              okuRegistrationRequired: "Sila nyatakan sama ada pesakit berdaftar sebagai OKU.",
 
-              nonBedriddenPatientRequired: "Kategori permohonan ini memerlukan pesakit yang tidak terlantar.",
-              chronicIllnessRequired: "Sila sahkan penyakit kronik pesakit.",
-              continuousTreatmentRequired: "Sila sahkan bahawa rawatan berterusan diperlukan.",
-              treatmentStartDateRequired: "Sila berikan tarikh mula rawatan.",
+              intensiveCareRequired: "Sila nyatakan sama ada penjaga memberikan penjagaan rapi.",
 
-              selfApplicationReasonRequired: "Sila nyatakan sebab permohonan sendiri.",
-              inconsistentCaregiverInformation: "Sila semak maklumat penjaga dan sebab permohonan sendiri.",
+              bedriddenPatientRequired: "Sila nyatakan sama ada pesakit terlantar.",
+              nonBedriddenPatientRequired: "Sila nyatakan sama ada pesakit terlantar.",
+
+              chronicIllnessRequired: "Sila nyatakan sama ada pesakit menghidap penyakit kronik.",
+              continuousTreatmentRequired: "Sila nyatakan sama ada pesakit memerlukan rawatan berterusan.",
+              treatmentStartDateRequired: "Sila masukkan tarikh mula rawatan.",
+
+              eligiblePersonsCaredForRequired: "Sila masukkan nombor bulat yang lebih besar daripada sifar.",
+
+              selfApplicationReasonRequired: "Sila nyatakan sebab permohonan atas nama sendiri.",
+              inconsistentCaregiverInformation: "Sila semak maklumat penjaga dan sebab permohonan atas nama sendiri.",
+
+              medicalConfirmationRequired: "Sila nyatakan sama ada pengesahan perubatan tersedia.",
+              medicalConfirmationDateRequired: "Sila masukkan tarikh pengesahan perubatan.",
             },
           },
 

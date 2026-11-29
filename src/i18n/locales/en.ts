@@ -750,6 +750,7 @@ const en = {
             parent: "Parent",
             sibling: "Sibling",
             grandchild: "Grandchild",
+            grandparent: "Grandparent",
             other: "Other",
           },
         },
@@ -903,7 +904,9 @@ const en = {
                 fullName: "Patient Full Name",
                 identificationNo: "Patient Identification Number",
                 citizenship: "Patient Citizenship",
+                residenceCountry: "Patient's Country of Residence",
                 relationshipToApplicant: "Patient's Relationship to Applicant",
+                hasCaregiver: "Does the patient have a caregiver?",
               },
 
               caregiver: {
@@ -917,6 +920,7 @@ const en = {
 
               medicalConfirmation: {
                 medicalConfirmationAvailable: "Is medical confirmation available?",
+                medicalConfirmationDate: "Medical Confirmation Date",
                 medicalInstitution: "Medical Institution",
                 medicalOfficerName: "Medical Officer's Name",
                 diagnosisDetails: "Diagnosis Details",
@@ -939,6 +943,11 @@ const en = {
                 noCaregiver: "No caregiver is available",
                 nonMalaysianCaregiver: "The caregiver is not a Malaysian citizen",
               },
+
+              residenceCountry: {
+                malaysia: "Malaysia",
+                other: "Other Country",
+              },
             },
 
             messages: {
@@ -948,6 +957,22 @@ const en = {
               nonBedriddenPatientPathway: "Provide information about your chronic illness and continuous treatment.",
               bedriddenPatientPathway: "Provide the reason why you are applying without an eligible caregiver.",
 
+              patientInformation: "Enter the personal information of the patient receiving care.",
+              patientHealthDeclaration: "Declare the patient's actual health condition. Your answers will be used for preliminary eligibility assessment.",
+
+              okuDeclarationRequired: "Please indicate whether the patient is a person with disabilities (OKU).",
+              continuousTreatmentDeclarationRequired: "Please indicate whether the patient requires continuous treatment.",
+
+              applicantIsCaregiver: "Your existing profile information will be used as the caregiver's personal information.",
+
+              multiplePatientsVerification: "If you care for more than one eligible person, JKM may need to verify each person's circumstances. The declared number does not guarantee the approved assistance amount.",
+
+              noCaregiver: "You have declared that no caregiver is available.",
+
+              medicalConfirmationValidity: "Medical confirmation should not be more than two years old. JKM may require updated medical confirmation or further verification.",
+
+              medicalConfirmationUnavailable: "You may continue with your application. However, JKM may require medical confirmation before making a final decision.",
+
               medicalVerification: "JKM may require medical confirmation and verification of the patient's care arrangements.",
             },
 
@@ -955,23 +980,37 @@ const en = {
               applicationPathwayRequired: "Please select an application pathway.",
 
               patientNameRequired: "Please provide the patient's full name.",
+              patientIdentificationRequired: "Please provide the patient's identification number.",
+              patientCitizenshipRequired: "Please specify the patient's citizenship.",
+              patientResidenceRequired: "Please specify the patient's country of residence.",
               patientRelationshipRequired: "Please specify the patient's relationship to you.",
 
               caregiverNameRequired: "Please provide the caregiver's full name.",
+              caregiverCitizenshipRequired: "Please specify the caregiver's citizenship.",
+              caregiverRelationshipRequired: "Please specify the caregiver's relationship to the patient.",
               caregiverInformationRequired: "Please complete the caregiver information.",
 
               differentIdentificationRequired: "The patient and caregiver must be different individuals.",
 
-              intensiveCareRequired: "The caregiver must declare that intensive care is provided.",
-              bedriddenPatientRequired: "This application pathway requires a bedridden patient.",
+              okuDeclarationRequired: "Please indicate whether the patient is a person with disabilities (OKU).",
+              okuRegistrationRequired: "Please indicate whether the patient is registered as OKU.",
 
-              nonBedriddenPatientRequired: "This application pathway requires a non-bedridden patient.",
-              chronicIllnessRequired: "Please confirm the patient's chronic illness.",
-              continuousTreatmentRequired: "Please confirm that continuous treatment is required.",
+              intensiveCareRequired: "Please indicate whether the caregiver provides intensive care.",
+
+              bedriddenPatientRequired: "Please indicate whether the patient is bedridden.",
+              nonBedriddenPatientRequired: "Please indicate whether the patient is bedridden.",
+
+              chronicIllnessRequired: "Please indicate whether the patient has a chronic illness.",
+              continuousTreatmentRequired: "Please indicate whether the patient requires continuous treatment.",
               treatmentStartDateRequired: "Please provide the treatment start date.",
+
+              eligiblePersonsCaredForRequired: "Please enter a whole number greater than zero.",
 
               selfApplicationReasonRequired: "Please specify the reason for self-application.",
               inconsistentCaregiverInformation: "Please review the caregiver information and reason for self-application.",
+
+              medicalConfirmationRequired: "Please indicate whether medical confirmation is available.",
+              medicalConfirmationDateRequired: "Please provide the medical confirmation date.",
             },
           },
 

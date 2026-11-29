@@ -757,6 +757,7 @@ const zh = {
             parent: "父母",
             sibling: "兄弟姐妹",
             grandchild: "孙子女",
+            grandparent: "祖父母 / 外祖父母",
             other: "其他",
           },
         },
@@ -891,7 +892,7 @@ const zh = {
           },
 
           bpt: {
-            title: "护理援助（Bantuan Penjagaan）",
+            title: "护理援助金",
             description: "请提供患者、照护者及医疗证明的相关资料。",
 
             sections: {
@@ -904,26 +905,29 @@ const zh = {
             },
 
             fields: {
-              applicationPathway: "您将以哪种身份申请此项援助？",
+              applicationPathway: "您以哪种身份申请此援助金？",
 
               patient: {
-                fullName: "患者姓名",
+                fullName: "患者全名",
                 identificationNo: "患者身份证明号码",
                 citizenship: "患者国籍",
+                residenceCountry: "患者居住国家",
                 relationshipToApplicant: "患者与申请人的关系",
+                hasCaregiver: "患者是否有照护者？",
               },
 
               caregiver: {
-                fullName: "照护者姓名",
+                fullName: "照护者全名",
                 identificationNo: "照护者身份证明号码",
                 citizenship: "照护者国籍",
                 relationship: "与患者的关系",
                 providesIntensiveCare: "照护者是否提供密集护理？",
-                eligiblePersonsCaredFor: "接受护理的符合资格人数",
+                eligiblePersonsCaredFor: "接受照护的符合资格人数",
               },
 
               medicalConfirmation: {
-                medicalConfirmationAvailable: "是否已有医疗证明？",
+                medicalConfirmationAvailable: "是否持有医疗证明？",
+                medicalConfirmationDate: "医疗证明日期",
                 medicalInstitution: "医疗机构",
                 medicalOfficerName: "医务人员姓名",
                 diagnosisDetails: "诊断详情",
@@ -931,14 +935,14 @@ const zh = {
                 specialistDetails: "专科医生资料",
               },
 
-              reasonForSelfApplication: "自行申请的原因",
-              additionalRemarks: "补充说明",
+              reasonForSelfApplication: "以本人名义申请的原因",
+              additionalRemarks: "补充备注",
             },
 
             options: {
               applicationPathway: {
                 caregiver: "以照护者身份申请",
-                nonBedriddenPatient: "以非卧床慢性疾病患者身份申请",
+                nonBedriddenPatient: "以非卧床慢性病患者身份申请",
                 bedriddenPatientWithoutEligibleCaregiver: "以没有符合资格照护者的卧床患者身份申请",
               },
 
@@ -946,39 +950,74 @@ const zh = {
                 noCaregiver: "没有照护者",
                 nonMalaysianCaregiver: "照护者并非马来西亚公民",
               },
+
+              residenceCountry: {
+                malaysia: "马来西亚",
+                other: "其他国家",
+              },
             },
 
             messages: {
-              caregiverPathway: "请提供您所照护患者的资料。",
-              patientPathway: "您的个人资料将作为患者的资料使用。",
+              caregiverPathway: "请提供您所照护患者的相关资料。",
+              patientPathway: "系统将使用您的个人资料作为患者资料。",
 
-              nonBedriddenPatientPathway: "请提供您的慢性疾病及持续治疗资料。",
-              bedriddenPatientPathway: "请说明您在没有符合资格照护者的情况下自行申请的原因。",
+              nonBedriddenPatientPathway: "请提供您的慢性疾病及持续治疗相关资料。",
+              bedriddenPatientPathway: "请说明您在没有符合资格照护者的情况下申请援助的原因。",
 
-              medicalVerification: "JKM 可能要求提供医疗证明，并核实患者的护理安排。",
+              patientInformation: "请输入接受照护患者的个人资料。",
+              patientHealthDeclaration: "请如实申报患者的健康状况。您的回答将用于初步资格评估。",
+
+              okuDeclarationRequired: "请说明患者是否为残障人士（OKU）。",
+              continuousTreatmentDeclarationRequired: "请说明患者是否需要持续治疗。",
+
+              applicantIsCaregiver: "系统将使用您现有的个人资料作为照护者的个人资料。",
+
+              multiplePatientsVerification: "如果您照护多名符合资格的人士，社会福利局（JKM）可能需要核实每个人的情况。申报人数并不保证最终获批的援助金额。",
+
+              noCaregiver: "您已申报目前没有照护者。",
+
+              medicalConfirmationValidity: "医疗证明的签发日期应在两年以内。社会福利局（JKM）可能要求提供最新医疗证明或进行进一步核实。",
+
+              medicalConfirmationUnavailable: "您仍可继续申请，但社会福利局（JKM）可能要求您在最终审批前提供医疗证明。",
+
+              medicalVerification: "社会福利局（JKM）可能要求提供医疗证明，并核实患者的照护安排。",
             },
 
             validation: {
               applicationPathwayRequired: "请选择申请类别。",
 
-              patientNameRequired: "请输入患者姓名。",
-              patientRelationshipRequired: "请注明患者与您的关系。",
+              patientNameRequired: "请输入患者的全名。",
+              patientIdentificationRequired: "请输入患者的身份证明号码。",
+              patientCitizenshipRequired: "请选择患者的国籍。",
+              patientResidenceRequired: "请选择患者的居住国家。",
+              patientRelationshipRequired: "请选择患者与您的关系。",
 
-              caregiverNameRequired: "请输入照护者姓名。",
-              caregiverInformationRequired: "请完善照护者资料。",
+              caregiverNameRequired: "请输入照护者的全名。",
+              caregiverCitizenshipRequired: "请选择照护者的国籍。",
+              caregiverRelationshipRequired: "请选择照护者与患者的关系。",
+              caregiverInformationRequired: "请填写完整的照护者资料。",
 
               differentIdentificationRequired: "患者与照护者必须为不同人士。",
 
-              intensiveCareRequired: "照护者必须确认已提供密集护理。",
-              bedriddenPatientRequired: "此申请类别要求患者处于卧床状态。",
+              okuDeclarationRequired: "请说明患者是否为残障人士（OKU）。",
+              okuRegistrationRequired: "请说明患者是否已登记为残障人士（OKU）。",
 
-              nonBedriddenPatientRequired: "此申请类别要求患者处于非卧床状态。",
-              chronicIllnessRequired: "请确认患者患有慢性疾病。",
-              continuousTreatmentRequired: "请确认患者需要持续治疗。",
-              treatmentStartDateRequired: "请提供治疗开始日期。",
+              intensiveCareRequired: "请说明照护者是否提供密集护理。",
 
-              selfApplicationReasonRequired: "请注明自行申请的原因。",
-              inconsistentCaregiverInformation: "请检查照护者资料及自行申请的原因。",
+              bedriddenPatientRequired: "请说明患者是否卧床。",
+              nonBedriddenPatientRequired: "请说明患者是否卧床。",
+
+              chronicIllnessRequired: "请说明患者是否患有慢性疾病。",
+              continuousTreatmentRequired: "请说明患者是否需要持续治疗。",
+              treatmentStartDateRequired: "请输入开始治疗的日期。",
+
+              eligiblePersonsCaredForRequired: "请输入大于零的整数。",
+
+              selfApplicationReasonRequired: "请选择以本人名义申请的原因。",
+              inconsistentCaregiverInformation: "请检查照护者资料及以本人名义申请的原因。",
+
+              medicalConfirmationRequired: "请说明是否持有医疗证明。",
+              medicalConfirmationDateRequired: "请输入医疗证明日期。",
             },
           },
 

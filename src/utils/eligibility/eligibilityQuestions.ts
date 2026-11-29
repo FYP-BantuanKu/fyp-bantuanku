@@ -1,8 +1,11 @@
 import { ELIGIBILITY_QUESTIONS } from "../../constants/eligibility/eligibilityQuestions";
-import type { EligibilityQuestion } from "../../types/eligibilityQuestions";
+import type {
+  EligibilityQuestion,
+  EligibilityProgramCode
+} from "../../types/eligibilityQuestions";
 import type { ProgramEligibilityAnswers } from "../../services/eligibility/eligibilityDataService";
 
-type QuestionProgramCode = "BAT" | "BPT";
+type QuestionProgramCode = EligibilityProgramCode;
 
 type AnswerValues = Record<string, unknown>;
 
@@ -31,6 +34,56 @@ function isQuestionVisible(
     question: EligibilityQuestion,
     values: AnswerValues
 ): boolean {
+  // BWE-specific conditional questions
+  if (question.programCode === "BWE") {
+    const isInInstitution =
+        getNestedValue(values, "isInInstitution");
+
+    const institutionType =
+        getNestedValue(values, "institutionType");
+
+    const hasChildren =
+        getNestedValue(values, "hasChildren");
+
+    const livesWithFamilyOrCaregiver =
+        getNestedValue(
+            values,
+            "livesWithFamilyOrCaregiver"
+        );
+
+    const dependsOnFamilyOrCaregiver =
+        getNestedValue(
+            values,
+            "dependsOnFamilyOrCaregiver"
+        );
+
+    if (
+        question.field === "careCentreReceivesRationGrant" ||
+        question.field === "careCentreProvidesFreeServices"
+    ) {
+      return (
+          isInInstitution === true &&
+          (
+              institutionType === "day_care_centre" ||
+              institutionType === "residential_care_centre"
+          )
+      );
+    }
+
+    if (
+        question.field === "familyOrCaregiverMonthlyIncome" ||
+        question.field === "familyOrCaregiverHouseholdSize"
+    ) {
+      return (
+          hasChildren === false &&
+          (
+              livesWithFamilyOrCaregiver === true ||
+              dependsOnFamilyOrCaregiver === true
+          )
+      );
+    }
+  }
+
   if (!question.showWhen) {
     return true;
   }
@@ -54,7 +107,9 @@ export function getQuestionsForProgram(
     answers: ProgramEligibilityAnswers = {}
 ): EligibilityQuestion[] {
   const values = (
-      answers[programCode.toLowerCase() as "bat" | "bpt"] ??
+      answers[
+          programCode.toLowerCase() as "bat" | "bpt" | "bwe"
+          ] ??
       {}
   ) as AnswerValues;
 
@@ -71,7 +126,9 @@ export function getUnansweredQuestions(
     answers: ProgramEligibilityAnswers = {}
 ): EligibilityQuestion[] {
   const values = (
-      answers[programCode.toLowerCase() as "bat" | "bpt"] ??
+      answers[
+          programCode.toLowerCase() as "bat" | "bpt" | "bwe"
+          ] ??
       {}
   ) as AnswerValues;
 

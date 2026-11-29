@@ -241,10 +241,15 @@ export type BptSelfApplicationReason =
     | "no_caregiver"
     | "non_malaysian_caregiver";
 
+export type BptPatientResidenceCountry =
+    | "Malaysia"
+    | "Other";
+
 export interface BptPatientData {
   fullName: string;
   identificationNo: string | null;
   citizenship: string | null;
+  residenceCountry: BptPatientResidenceCountry | null;
   relationshipToApplicant: string | null;
   isOku: boolean | null;
   okuRegistered: boolean | null;
@@ -253,10 +258,21 @@ export interface BptPatientData {
   isBedridden: boolean | null;
   requiresContinuousTreatment: boolean | null;
   treatmentStartDate: string | null;
+  hasCaregiver: boolean | null;
+}
+
+export interface BptCaregiverData {
+  fullName: string | null;
+  identificationNo: string | null;
+  citizenship: string | null;
+  relationship: string | null;
+  providesIntensiveCare: boolean | null;
+  eligiblePersonsCaredFor: number | null;
 }
 
 export interface BptMedicalConfirmationData {
   medicalConfirmationAvailable: boolean | null;
+  medicalConfirmationDate: string | null;
   medicalInstitution: string | null;
   medicalOfficerName: string | null;
   diagnosisDetails: string | null;
@@ -267,7 +283,7 @@ export interface BptMedicalConfirmationData {
 export interface BptProgramSpecificData {
   applicationPathway: BptApplicationPathway;
   patient: BptPatientData;
-  caregiver: JkmCaregiverData | null;
+  caregiver: BptCaregiverData | null;
   medicalConfirmation: BptMedicalConfirmationData;
   reasonForSelfApplication: BptSelfApplicationReason | null;
   additionalRemarks: string | null;
@@ -275,6 +291,7 @@ export interface BptProgramSpecificData {
 
 export interface BptApplicationData
     extends JkmCommonApplicationData {
+  household: JkmHouseholdData;
   health: JkmHealthData;
   programSpecificData: BptProgramSpecificData;
 }

@@ -108,7 +108,7 @@ const testCases: BptTestCase[] = [
     expectedRuleStates: {
       "BPT-001": true,
       "BPT-002": false,
-      "BPT-003": null,
+      "BPT-003": false,
       "BPT-004": null,
       "BPT-005": false,
     },
@@ -196,7 +196,7 @@ const testCases: BptTestCase[] = [
     expectedRuleStates: {
       "BPT-001": true,
       "BPT-002": false,
-      "BPT-003": null,
+      "BPT-003": false,
       "BPT-004": true,
       "BPT-005": false,
     },
@@ -262,6 +262,168 @@ const testCases: BptTestCase[] = [
       "BPT-005": null,
     },
   },
+
+  {
+    id: "BPT-TC-007",
+    name: "Bedridden Patient With Non-Malaysian Caregiver",
+
+    facts: {
+      citizenship: "Malaysian",
+      residenceCountry: "Malaysia",
+      applicantIsPatient: true,
+      applicantIsCaregiver: false,
+
+      patientCitizenship: "Malaysian",
+      patientResidenceCountry: "Malaysia",
+      patientIsBedridden: true,
+      patientIsOku: true,
+      patientHasChronicIllness: false,
+
+      hasCaregiver: true,
+      caregiverCitizenship: "Non-Malaysian",
+      monthlyHouseholdIncome: 3000,
+    },
+
+    expectedStatus: "potentially_eligible",
+
+    expectedRuleStates: {
+      "BPT-001": false,
+      "BPT-002": false,
+      "BPT-003": true,
+      "BPT-004": null,
+      "BPT-005": false,
+    },
+  },
+
+  {
+    id: "BPT-TC-008",
+    name: "Unknown Caregiver Presence Despite Known Citizenship",
+
+    facts: {
+      citizenship: "Malaysian",
+      residenceCountry: "Malaysia",
+      applicantIsPatient: true,
+      applicantIsCaregiver: false,
+
+      patientCitizenship: "Malaysian",
+      patientResidenceCountry: "Malaysia",
+      patientIsBedridden: true,
+      patientIsOku: true,
+      patientHasChronicIllness: false,
+
+      hasCaregiver: null,
+      caregiverCitizenship: "Non-Malaysian",
+      monthlyHouseholdIncome: 3000,
+    },
+
+    expectedStatus: "insufficient_information",
+
+    expectedRuleStates: {
+      "BPT-001": false,
+      "BPT-002": false,
+      "BPT-003": null,
+      "BPT-004": null,
+      "BPT-005": null,
+    },
+  },
+
+  {
+    id: "BPT-TC-009",
+    name: "Non-Patient Applicant Does Not Match Self-Application Pathway",
+
+    facts: {
+      citizenship: "Malaysian",
+      residenceCountry: "Malaysia",
+      applicantIsPatient: false,
+      applicantIsCaregiver: false,
+
+      patientCitizenship: "Malaysian",
+      patientResidenceCountry: "Malaysia",
+      patientIsBedridden: true,
+      patientIsOku: true,
+      patientHasChronicIllness: false,
+
+      hasCaregiver: false,
+      caregiverCitizenship: null,
+      monthlyHouseholdIncome: 3000,
+    },
+
+    expectedStatus: "potentially_ineligible",
+
+    expectedRuleStates: {
+      "BPT-001": false,
+      "BPT-002": false,
+      "BPT-003": false,
+      "BPT-004": false,
+      "BPT-005": true,
+    },
+  },
+
+  {
+    id: "BPT-TC-010",
+    name: "Bedridden Patient Self-Application Requires Further Assessment",
+
+    facts: {
+      citizenship: "Malaysian",
+      residenceCountry: "Malaysia",
+      applicantIsPatient: true,
+      applicantIsCaregiver: false,
+
+      patientCitizenship: "Malaysian",
+      patientResidenceCountry: "Malaysia",
+      patientIsBedridden: true,
+      patientIsOku: true,
+      patientHasChronicIllness: false,
+
+      hasCaregiver: false,
+      caregiverCitizenship: null,
+      monthlyHouseholdIncome: 3000,
+
+      bptMedicalOrCaregiverReviewRequired: true,
+    },
+
+    expectedStatus: "manual_verification",
+
+    expectedRuleStates: {
+      "BPT-001": false,
+      "BPT-002": false,
+      "BPT-003": true,
+      "BPT-004": true,
+      "BPT-005": false,
+    },
+  },
+
+  {
+    id: "BPT-TC-011",
+    name: "Bedridden Patient With Malaysian Caregiver",
+
+    facts: {
+      citizenship: "Malaysian",
+      residenceCountry: "Malaysia",
+      applicantIsPatient: true,
+      applicantIsCaregiver: false,
+
+      patientCitizenship: "Malaysian",
+      patientResidenceCountry: "Malaysia",
+      patientIsBedridden: true,
+      patientIsOku: true,
+      patientHasChronicIllness: false,
+
+      hasCaregiver: true,
+      caregiverCitizenship: "Malaysian",
+      monthlyHouseholdIncome: 3000,
+    },
+
+    expectedStatus: "potentially_ineligible",
+
+    expectedRuleStates: {
+      "BPT-001": false,
+      "BPT-002": false,
+      "BPT-003": false,
+      "BPT-004": false,
+      "BPT-005": true,
+    },
+  },
 ];
 
 const bptRules = adaptJkmEligibilityResponse(
@@ -307,6 +469,7 @@ describe("BantuanKu - BPT Eligibility Engine", () => {
         );
 
         expect(result.ruleResults).toHaveLength(5);
+        expect(Object.keys(expectedRuleStates)).toHaveLength(5);
       }
   );
 });

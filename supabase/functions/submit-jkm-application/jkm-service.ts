@@ -18,7 +18,6 @@ import {
 
 import {
   isRecord,
-  mapNullableCitizenship,
   type JkmCommonMapperInput,
   type JkmSourceRecord,
 } from "./mappers/common-mapper.ts";
@@ -357,36 +356,31 @@ async function loadApplicantData(
         .eq("profile_id", profileId)
         .maybeSingle(),
 
-    programCode !== "BPT"
-        ? supabase
-            .from("household_members")
-            .select(`
-              full_name,
-              identification_no,
-              date_of_birth,
-              relationship,
-              gender,
-              citizenship,
-              is_dependent,
-              employment_status,
-              occupation,
-              monthly_income,
-              is_student,
-              study_mode,
-              institution_type,
-              is_oku,
-              oku_registered
-            `)
-            .eq("profile_id", profileId)
-            .order("created_at", {
-              ascending: true,
-            })
-            .order("id", {
-              ascending: true,
-            })
-        : Promise.resolve({
-          data: [],
-          error: null,
+    supabase
+        .from("household_members")
+        .select(`
+          full_name,
+          identification_no,
+          date_of_birth,
+          relationship,
+          gender,
+          citizenship,
+          is_dependent,
+          employment_status,
+          occupation,
+          monthly_income,
+          is_student,
+          study_mode,
+          institution_type,
+          is_oku,
+          oku_registered
+        `)
+        .eq("profile_id", profileId)
+        .order("created_at", {
+          ascending: true,
+        })
+        .order("id", {
+          ascending: true,
         }),
 
     programCode === "BAT" ||
@@ -881,42 +875,10 @@ function buildJkmPayload(
       const reasonForSelfApplication =
           programSpecificData.reasonForSelfApplication;
 
-      const patientIsApplicant =
-          applicationPathway === "non_bedridden_patient" ||
-          applicationPathway === "bedridden_patient_without_eligible_caregiver";
-
-      const healthProfile = patientIsApplicant
-          ? mergeApplicantHealth(
-              commonInput.healthProfile,
-              patient,
-          )
-          : commonInput.healthProfile;
-
-      if (
-          reasonForSelfApplication ===
-          "non_malaysian_caregiver"
-      ) {
-        const caregiverCitizenship =
-            mapNullableCitizenship(
-                caregiver?.citizenship,
-                "Caregiver citizenship",
-            );
-
-        if (
-            caregiverCitizenship !== "Non-Malaysian"
-        ) {
-          throw new HttpError(
-              422,
-              "Please confirm the non-Malaysian caregiver's citizenship.",
-          );
-        }
-      }
-
       return mapToJkmApplication({
         ...commonInput,
         applicationId,
         programCode: "BPT",
-        healthProfile,
         bptSpecificData: {
           applicationPathway,
           patient,

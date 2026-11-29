@@ -417,6 +417,7 @@ describe("BPT Eligibility Accuracy Validation", () => {
   test("ACC-012 - Bedridden patient without caregiver qualifies", () => {
     const result = evaluate(
         createEligibleBptFacts({
+          applicantIsPatient: true,
           applicantIsCaregiver: false,
           hasCaregiver: false,
         })
@@ -438,6 +439,7 @@ describe("BPT Eligibility Accuracy Validation", () => {
   test("ACC-013 - Bedridden patient has non-Malaysian caregiver", () => {
     const result = evaluate(
         createEligibleBptFacts({
+          applicantIsPatient: true,
           applicantIsCaregiver: false,
           hasCaregiver: true,
           caregiverCitizenship: "Non-Malaysian",
@@ -462,6 +464,7 @@ describe("BPT Eligibility Accuracy Validation", () => {
   test("ACC-014 - Patient citizenship is unknown", () => {
     const result = evaluate(
         createEligibleBptFacts({
+          applicantIsPatient: true,
           applicantIsCaregiver: false,
           hasCaregiver: false,
           patientCitizenship: null,
@@ -662,5 +665,271 @@ describe("BPT Eligibility Accuracy Validation", () => {
 
     expectRule(result, "BPT-CONFLICT-ELIGIBLE", true);
     expectRule(result, "BPT-CONFLICT-INELIGIBLE", true);
+  });
+
+
+  test("ACC-021 - BPT-003 requires the applicant to be the patient", () => {
+    const result = evaluate(
+        createEligibleBptFacts({
+          applicantIsPatient: false,
+          applicantIsCaregiver: false,
+          hasCaregiver: false,
+          caregiverCitizenship: null,
+        })
+    );
+
+    expectStatusAndRules(
+        result,
+        "potentially_ineligible",
+        ["BPT-005"]
+    );
+
+    expectRule(result, "BPT-001", false);
+    expectRule(result, "BPT-002", false);
+    expectRule(result, "BPT-003", false);
+    expectRule(result, "BPT-004", false);
+    expectRule(result, "BPT-005", true);
+
+    expectCondition(
+        result,
+        "BPT-003",
+        "applicantIsPatient",
+        false
+    );
+
+    expect(result.ruleResults).toHaveLength(5);
+  });
+
+  test("ACC-022 - Unknown applicant role preserves insufficient information", () => {
+    const result = evaluate(
+        createEligibleBptFacts({
+          applicantIsPatient: null,
+          applicantIsCaregiver: false,
+          hasCaregiver: false,
+          caregiverCitizenship: null,
+        })
+    );
+
+    expectStatusAndRules(
+        result,
+        "insufficient_information",
+        []
+    );
+
+    expectRule(result, "BPT-001", false);
+    expectRule(result, "BPT-002", false);
+    expectRule(result, "BPT-003", null);
+    expectRule(result, "BPT-004", false);
+    expectRule(result, "BPT-005", null);
+
+    expectCondition(
+        result,
+        "BPT-003",
+        "applicantIsPatient",
+        null
+    );
+
+    expect(result.missingInformation.length).toBeGreaterThan(0);
+    expect(result.ruleResults).toHaveLength(5);
+  });
+
+  test("ACC-023 - Non-Malaysian citizenship alone does not establish caregiver presence", () => {
+    const result = evaluate(
+        createEligibleBptFacts({
+          applicantIsPatient: true,
+          applicantIsCaregiver: false,
+          hasCaregiver: null,
+          caregiverCitizenship: "Non-Malaysian",
+        })
+    );
+
+    expectStatusAndRules(
+        result,
+        "insufficient_information",
+        []
+    );
+
+    expectRule(result, "BPT-001", false);
+    expectRule(result, "BPT-002", false);
+    expectRule(result, "BPT-003", null);
+    expectRule(result, "BPT-004", false);
+    expectRule(result, "BPT-005", null);
+
+    expectCondition(
+        result,
+        "BPT-003",
+        "caregiverCitizenship",
+        true
+    );
+
+    expectCondition(
+        result,
+        "BPT-003",
+        "hasCaregiver",
+        null
+    );
+
+    expect(result.missingInformation.length).toBeGreaterThan(0);
+    expect(result.ruleResults).toHaveLength(5);
+  });
+
+  test("ACC-024 - Existing caregiver with unknown citizenship requires more information", () => {
+    const result = evaluate(
+        createEligibleBptFacts({
+          applicantIsPatient: true,
+          applicantIsCaregiver: false,
+          hasCaregiver: true,
+          caregiverCitizenship: null,
+        })
+    );
+
+    expectStatusAndRules(
+        result,
+        "insufficient_information",
+        []
+    );
+
+    expectRule(result, "BPT-001", false);
+    expectRule(result, "BPT-002", false);
+    expectRule(result, "BPT-003", null);
+    expectRule(result, "BPT-004", false);
+    expectRule(result, "BPT-005", null);
+
+    expectCondition(
+        result,
+        "BPT-003",
+        "caregiverCitizenship",
+        null
+    );
+
+    expect(result.ruleResults).toHaveLength(5);
+  });
+
+  test("ACC-025 - No caregiver does not require caregiver citizenship", () => {
+    const result = evaluate(
+        createEligibleBptFacts({
+          applicantIsPatient: true,
+          applicantIsCaregiver: false,
+          hasCaregiver: false,
+          caregiverCitizenship: null,
+        })
+    );
+
+    expectStatusAndRules(
+        result,
+        "potentially_eligible",
+        ["BPT-003"]
+    );
+
+    expectRule(result, "BPT-001", false);
+    expectRule(result, "BPT-002", false);
+    expectRule(result, "BPT-003", true);
+    expectRule(result, "BPT-004", false);
+    expectRule(result, "BPT-005", false);
+
+    expectCondition(
+        result,
+        "BPT-003",
+        "applicantIsPatient",
+        true
+    );
+
+    expectCondition(
+        result,
+        "BPT-003",
+        "hasCaregiver",
+        true
+    );
+
+    expect(
+        result.missingInformation.some(
+            (condition) =>
+                condition.field === "caregiverCitizenship"
+        )
+    ).toBe(false);
+
+    expect(result.ruleResults).toHaveLength(5);
+  });
+
+  test("ACC-026 - Explicit non-Malaysian residence is not missing information", () => {
+    const result = evaluate(
+        createEligibleBptFacts({
+          applicantIsPatient: true,
+          applicantIsCaregiver: false,
+          hasCaregiver: false,
+          caregiverCitizenship: null,
+          patientResidenceCountry: "Other",
+        })
+    );
+
+    expectStatusAndRules(
+        result,
+        "potentially_ineligible",
+        ["BPT-005"]
+    );
+
+    expectRule(result, "BPT-003", false);
+    expectRule(result, "BPT-005", true);
+
+    expectCondition(
+        result,
+        "BPT-003",
+        "patientResidenceCountry",
+        false
+    );
+
+    expect(result.ruleResults).toHaveLength(5);
+  });
+
+  test("ACC-027 - BPT-003 preliminary match requires further assessment when flagged", () => {
+    const result = evaluate(
+        createEligibleBptFacts({
+          applicantIsPatient: true,
+          applicantIsCaregiver: false,
+          hasCaregiver: true,
+          caregiverCitizenship: "Non-Malaysian",
+          bptMedicalOrCaregiverReviewRequired: true,
+        })
+    );
+
+    expectStatusAndRules(
+        result,
+        "manual_verification",
+        ["BPT-003", "BPT-004"]
+    );
+
+    expectRule(result, "BPT-001", false);
+    expectRule(result, "BPT-002", false);
+    expectRule(result, "BPT-003", true);
+    expectRule(result, "BPT-004", true);
+    expectRule(result, "BPT-005", false);
+
+    expect(result.manualVerification.length).toBeGreaterThan(0);
+    expect(result.ruleResults).toHaveLength(5);
+  });
+
+  test("ACC-028 - BPT V2 fixture preserves all five documented rules", () => {
+    const rules = getBptRules();
+
+    expect(bptApiResponse.data.version).toBe(2);
+    expect(bptApiResponse.data.criteria.schemaVersion).toBe(1);
+
+    expect(rules).toHaveLength(5);
+
+    expect(rules.map((rule) => rule.id)).toEqual([
+      "BPT-001",
+      "BPT-002",
+      "BPT-003",
+      "BPT-004",
+      "BPT-005",
+    ]);
+
+    const rule = rules.find(
+        (item) => item.id === "BPT-003"
+    );
+
+    expect(rule).toBeDefined();
+    expect(rule?.programCode).toBe("BPT");
+    expect(rule?.outcome).toBe("potentially_eligible");
   });
 });

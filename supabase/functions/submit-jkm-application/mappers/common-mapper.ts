@@ -49,6 +49,7 @@ export interface JkmCommonMapperInput {
 export interface JkmCommonMapperOptions {
   includeEmployment?: boolean;
   includeHousehold?: boolean;
+  requireHouseholdComplete?: boolean;
   includeHealth?: boolean;
   includeLivingArrangement?: boolean;
   includeCaregivers?: boolean;
@@ -1073,7 +1074,9 @@ export function mapCommonApplicationData(
   }
 
   if (options.includeHousehold) {
-    requireCompleteHousehold(input);
+    if (options.requireHouseholdComplete !== false) {
+      requireCompleteHousehold(input);
+    }
 
     applicationData.household =
         mapHousehold(input.householdMembers);

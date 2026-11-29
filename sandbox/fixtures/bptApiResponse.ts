@@ -6,8 +6,8 @@ export const bptApiResponse: JkmEligibilityApiResponse = {
   data: {
     programCode: "BPT",
     programName: "Bantuan Penjagaan OKU Terlantar / Pesakit Kronik Terlantar",
-    version: 1,
-    updatedAt: "2026-10-24 14:42:40",
+    version: 2,
+    updatedAt: "2026-11-29 05:43:29",
 
     criteria: {
       schemaVersion: 1,
@@ -131,12 +131,13 @@ export const bptApiResponse: JkmEligibilityApiResponse = {
         {
           ruleCode: "BPT-003",
           name: "Bedridden Patient Without Eligible Malaysian Caregiver",
-          result: "preliminary_match",
-          assessmentNotes:
-              "Potential match in patient's own name; caregiver arrangement requires JKM assessment.",
-
           conditions: {
             all: [
+              {
+                field: "applicant.isPatient",
+                operator: "eq",
+                value: true,
+              },
               {
                 field: "patient.citizenship",
                 operator: "eq",
@@ -174,9 +175,18 @@ export const bptApiResponse: JkmEligibilityApiResponse = {
                     value: false,
                   },
                   {
-                    field: "caregiver.citizenship",
-                    operator: "neq",
-                    value: "Malaysian",
+                    all: [
+                      {
+                        field: "patient.hasCaregiver",
+                        operator: "eq",
+                        value: true,
+                      },
+                      {
+                        field: "caregiver.citizenship",
+                        operator: "neq",
+                        value: "Malaysian",
+                      },
+                    ],
                   },
                 ],
               },
@@ -187,6 +197,8 @@ export const bptApiResponse: JkmEligibilityApiResponse = {
               },
             ],
           },
+          result: "preliminary_match",
+          assessmentNotes: "Potential match in patient's own name; caregiver arrangement requires JKM assessment.",
         },
 
         {

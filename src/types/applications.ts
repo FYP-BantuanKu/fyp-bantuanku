@@ -186,6 +186,7 @@ export interface BptPatientDeclaration {
   fullName?: string | null;
   identificationNo?: string | null;
   citizenship?: string | null;
+  residenceCountry?: string | null;
   relationshipToApplicant?: string | null;
 
   isOku?: boolean | null;
@@ -195,6 +196,7 @@ export interface BptPatientDeclaration {
   isBedridden?: boolean | null;
   requiresContinuousTreatment?: boolean | null;
   treatmentStartDate?: string | null;
+  hasCaregiver?: boolean | null;
 }
 
 export interface BptCaregiverDeclaration {
@@ -208,6 +210,7 @@ export interface BptCaregiverDeclaration {
 
 export interface BptMedicalConfirmationDeclaration {
   medicalConfirmationAvailable?: boolean | null;
+  medicalConfirmationDate?: string | null;
   medicalInstitution?: string | null;
   medicalOfficerName?: string | null;
   diagnosisDetails?: string | null;

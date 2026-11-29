@@ -1,7 +1,12 @@
 import { supabase } from "../../lib/supabase";
 import { getCurrentProfileId } from "../profile/profileService";
 import { getSavedEligibilityAnswers } from "./eligibilityQuestionnaireService";
-import { BatEligibilityInput, BptEligibilityInput, EligibilityFactsInput } from "../../utils/eligibility/eligibilityFacts";
+import {
+  BatEligibilityInput,
+  BptEligibilityInput,
+  BweEligibilityInput,
+  EligibilityFactsInput
+} from "../../utils/eligibility/eligibilityFacts";
 import {
   INVALID_COUNTRY_PLACEHOLDERS,
   MALAYSIA_COUNTRY_VALUES,
@@ -12,13 +17,14 @@ export interface ProgramEligibilityAnswers {
   receivesJkmMonthlyAssistance?: boolean | null;
   bat?: BatEligibilityInput | null;
   bpt?: BptEligibilityInput | null;
+  bwe?: BweEligibilityInput | null;
 }
 
 // Retrieve saved questionnaire answers when none are explicitly provided
 async function resolveEligibilityAnswers(
     answers: ProgramEligibilityAnswers = {}
 ): Promise<ProgramEligibilityAnswers> {
-  const [savedBat, savedBpt] = await Promise.allSettled([
+  const [savedBat, savedBpt, savedBwe] = await Promise.allSettled([
     answers.bat === undefined
         ? getSavedEligibilityAnswers("BAT")
         : Promise.resolve(answers.bat),
@@ -26,6 +32,10 @@ async function resolveEligibilityAnswers(
     answers.bpt === undefined
         ? getSavedEligibilityAnswers("BPT")
         : Promise.resolve(answers.bpt),
+
+    answers.bwe === undefined
+        ? getSavedEligibilityAnswers("BWE")
+        : Promise.resolve(answers.bwe),
   ]);
 
   if (savedBat.status === "rejected") {
@@ -42,6 +52,13 @@ async function resolveEligibilityAnswers(
     );
   }
 
+  if (savedBwe.status === "rejected") {
+    console.error(
+        "[Eligibility] Unable to retrieve BWE questionnaire answers:",
+        savedBwe.reason
+    );
+  }
+
   return {
     receivesJkmMonthlyAssistance:
         answers.receivesJkmMonthlyAssistance ?? null,
@@ -52,6 +69,10 @@ async function resolveEligibilityAnswers(
 
     bpt: savedBpt.status === "fulfilled"
         ? savedBpt.value ?? null
+        : null,
+
+    bwe: savedBwe.status === "fulfilled"
+        ? savedBwe.value ?? null
         : null,
   };
 }
@@ -152,6 +173,7 @@ function normalizeProgramEligibilityAnswers(
 ): ProgramEligibilityAnswers {
   const bat = answers.bat;
   const bpt = answers.bpt;
+  const bwe = answers.bwe;
 
   return {
     receivesJkmMonthlyAssistance:
@@ -199,7 +221,123 @@ function normalizeProgramEligibilityAnswers(
           medicalOrCaregiverReviewRequired: bpt.medicalOrCaregiverReviewRequired ?? null,
         }
         : null,
+
+    bwe: bwe
+        ? {
+          assessmentSource:
+              bwe.assessmentSource === "application"
+                  ? "application"
+                  : "questionnaire",
+
+          hasChildren:
+              normalizeBweBoolean(bwe.hasChildren),
+
+          livesWithFamilyOrCaregiver:
+              normalizeBweBoolean(
+                  bwe.livesWithFamilyOrCaregiver
+              ),
+
+          dependsOnFamilyOrCaregiver:
+              normalizeBweBoolean(
+                  bwe.dependsOnFamilyOrCaregiver
+              ),
+
+          isInInstitution:
+              normalizeBweBoolean(
+                  bwe.isInInstitution
+              ),
+
+          institutionType:
+              normalizeBweInstitutionType(
+                  bwe.institutionType
+              ),
+
+          careCentreReceivesRationGrant:
+              normalizeBweBoolean(
+                  bwe.careCentreReceivesRationGrant
+              ),
+
+          careCentreProvidesFreeServices:
+              normalizeBweBoolean(
+                  bwe.careCentreProvidesFreeServices
+              ),
+
+          familyOrCaregiverMonthlyIncome:
+              normalizeBweIncome(
+                  bwe.familyOrCaregiverMonthlyIncome
+              ),
+
+          familyOrCaregiverHouseholdSize:
+              normalizeBweHouseholdSize(
+                  bwe.familyOrCaregiverHouseholdSize
+              ),
+        }
+        : null,
   };
+}
+
+function normalizeBweBoolean(
+    value: unknown
+): boolean | null {
+  return typeof value === "boolean"
+      ? value
+      : null;
+}
+
+function normalizeBweInstitutionType(
+    value: unknown
+): string | null {
+  if (typeof value !== "string") {
+    return null;
+  }
+
+  switch (value.trim().toLowerCase()) {
+    case "jkm_institution":
+      return "jkm_institution";
+
+    case "day_care_centre":
+      return "day_care_centre";
+
+    case "residential_care_centre":
+      return "residential_care_centre";
+
+    case "other":
+      return "other";
+
+    default:
+      return null;
+  }
+}
+
+function normalizeBweIncome(
+    value: unknown
+): number | null {
+  if (
+      typeof value !== "number" &&
+      typeof value !== "string"
+  ) {
+    return null;
+  }
+
+  const number = toNullableNumber(value);
+
+  return number !== null && number >= 0
+      ? number
+      : null;
+}
+
+function normalizeBweHouseholdSize(
+    value: unknown
+): number | null {
+  const number = normalizeBweIncome(value);
+
+  return (
+      number !== null &&
+      Number.isSafeInteger(number) &&
+      number >= 1
+  )
+      ? number
+      : null;
 }
 
 // Retrieve all information required to build eligibility facts
@@ -302,12 +440,15 @@ export async function getApplicantEligibilityData(
     supabase
         .from("living_arrangements")
         .select(`
-        lives_with_family,
-        depends_on_family,
-        depends_on_caregiver,
-        is_in_institution,
-        institution_type
-      `)
+         arrangement_type,
+         lives_with_family,
+         depends_on_family,
+         depends_on_caregiver,
+         is_in_institution,
+         institution_type,
+         receives_free_services,
+         receives_ration_grant
+        `)
         .eq("profile_id", profileId)
         .maybeSingle(),
 
@@ -430,41 +571,25 @@ export async function getApplicantEligibilityData(
     healthProfile: healthResult.data
         ? {
           is_oku: healthResult.data.is_oku,
-
-          oku_registered:
-          healthResult.data.oku_registered,
-
-          has_chronic_illness:
-          healthResult.data.has_chronic_illness,
-
-          is_bedridden:
-          healthResult.data.is_bedridden,
-
-          requires_continuous_treatment:
-          healthResult.data.requires_continuous_treatment,
-
-          treatment_start_date:
-          healthResult.data.treatment_start_date,
+          oku_registered: healthResult.data.oku_registered,
+          has_chronic_illness: healthResult.data.has_chronic_illness,
+          is_bedridden: healthResult.data.is_bedridden,
+          requires_continuous_treatment: healthResult.data.requires_continuous_treatment,
+          treatment_start_date: healthResult.data.treatment_start_date,
         }
         : null,
 
     // Living arrangement information
     livingArrangement: livingResult.data
         ? {
-          lives_with_family:
-          livingResult.data.lives_with_family,
-
-          depends_on_family:
-          livingResult.data.depends_on_family,
-
-          depends_on_caregiver:
-          livingResult.data.depends_on_caregiver,
-
-          is_in_institution:
-          livingResult.data.is_in_institution,
-
-          institution_type:
-          livingResult.data.institution_type,
+          arrangement_type: livingResult.data.arrangement_type,
+          lives_with_family: livingResult.data.lives_with_family,
+          depends_on_family: livingResult.data.depends_on_family,
+          depends_on_caregiver: livingResult.data.depends_on_caregiver,
+          is_in_institution: livingResult.data.is_in_institution,
+          institution_type: livingResult.data.institution_type,
+          receives_free_services: livingResult.data.receives_free_services,
+          receives_ration_grant: livingResult.data.receives_ration_grant,
         }
         : null,
 
@@ -505,5 +630,6 @@ export async function getApplicantEligibilityData(
     // Program-specific eligibility answers
     bat: programAnswers.bat ?? null,
     bpt: programAnswers.bpt ?? null,
+    bwe: programAnswers.bwe ?? null,
   };
 }

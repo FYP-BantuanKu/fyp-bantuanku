@@ -69,6 +69,7 @@ function normalizeCitizenship(
       return "Malaysian";
 
     case "non_malaysian":
+    case "non-malaysian":
       return "Non-Malaysian";
 
     default:
@@ -116,6 +117,17 @@ function normalizeCountry(
   }
 }
 
+// Normalize BPT patient residence declarations
+function normalizeBptPatientResidence(
+    value: string | null
+): string | null {
+  if (value?.trim().toLowerCase() === "other") {
+    return "Other";
+  }
+
+  return normalizeCountry(value);
+}
+
 // Convert numeric database values safely
 function toNullableNumber(
     value: number | string | null | undefined
@@ -158,15 +170,21 @@ function normalizeProgramEligibilityAnswers(
 
     bpt: bpt
         ? {
+          assessmentSource:
+              bpt.assessmentSource === "application"
+                  ? "application"
+                  : "questionnaire",
+
           applicantRole:
-              bpt.applicantRole === "patient" || bpt.applicantRole === "caregiver"
+              bpt.applicantRole === "patient" ||
+              bpt.applicantRole === "caregiver"
                   ? bpt.applicantRole
                   : null,
 
           patient: bpt.patient
               ? {
                 citizenship: normalizeCitizenship(bpt.patient.citizenship ?? null),
-                residenceCountry: normalizeCountry(bpt.patient.residenceCountry ?? null),
+                residenceCountry: normalizeBptPatientResidence(bpt.patient.residenceCountry ?? null),
                 isOku: bpt.patient.isOku ?? null,
                 hasChronicIllness: bpt.patient.hasChronicIllness ?? null,
                 isBedridden: bpt.patient.isBedridden ?? null,

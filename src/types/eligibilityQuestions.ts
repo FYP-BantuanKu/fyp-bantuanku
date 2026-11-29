@@ -1,4 +1,4 @@
-export type EligibilityProgramCode = "BAT" | "BPT";
+export type EligibilityProgramCode = "BAT" | "BPT" | "BWE";
 export type EligibilityQuestionType = "boolean" | "number" | "date" | "select";
 
 export interface EligibilityQuestionOption {

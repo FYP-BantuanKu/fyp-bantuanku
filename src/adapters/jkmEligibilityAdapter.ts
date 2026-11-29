@@ -97,6 +97,7 @@ const JKM_FIELD_MAP = {
   "applicant.residenceState": "state",
   "applicant.ageByBirthYear": "ageByBirthYear",
   "applicant.hasChildren": "hasChildren",
+  "applicant.livesWithFamilyOrCaregiver": "livesWithFamilyOrCaregiver",
   "applicant.dependsOnFamilyOrCaregiver": "dependsOnFamilyOrCaregiver",
   "applicant.familyOrCaregiverIncomeExceedsApplicablePGK": "familyOrCaregiverIncomeExceedsPgk",
   "applicant.residesInExcludedInstitution": "residesInExcludedInstitution",

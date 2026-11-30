@@ -146,6 +146,25 @@ Per-Capita PGK threshold
 These values are used by BantuanKu for preliminary rule-based assessment only
 Final eligibility remains subject to JKM's investigation and assessment
 
+### Supporting Household PGK Assessment
+For the BWE-002 special consideration pathway, BantuanKu applies the existing 2024 household and per-capita PGK references
+to the supporting family or caregiver's household.
+
+The supporting household is considered to exceed the preliminary PGK references when both conditions are satisfied:
+
+- Monthly household income exceeds RM1,236; AND
+- Monthly per-capita household income exceeds RM348.
+
+Supporting household per-capita income is calculated by dividing the declared monthly household income by the corresponding
+household size.
+
+Missing or invalid information is handled using three-valued eligibility logic and is not automatically interpreted as zero income.
+
+This calculation represents a BantuanKu preliminary assessment modeling assumption rather than a confirmed official JKM
+calculation method for supporting households.
+
+A successful BWE-002 match requires further assessment and manual verification by JKM and does not establish final eligibility.
+
 ## External-Verification Requirements
 | Verification                     | Official Source / Authority               | BantuanKu Implementation                      |
 |----------------------------------|-------------------------------------------|-----------------------------------------------|

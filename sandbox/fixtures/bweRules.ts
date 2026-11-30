@@ -102,11 +102,23 @@ export const bweRules: EligibilityRule[] = [
           description: "Applicant has no children.",
         },
         {
-          id: "BWE-002-C05",
-          field: "dependsOnFamilyOrCaregiver",
-          operator: "eq",
-          value: true,
-          description: "Applicant depends on family or caregiver.",
+          operator: "OR",
+          conditions: [
+            {
+              id: "BWE-002-C05A",
+              field: "livesWithFamilyOrCaregiver",
+              operator: "eq",
+              value: true,
+              description: "Applicant lives with family or caregiver.",
+            },
+            {
+              id: "BWE-002-C05B",
+              field: "dependsOnFamilyOrCaregiver",
+              operator: "eq",
+              value: true,
+              description: "Applicant depends on family or caregiver.",
+            },
+          ],
         },
         {
           id: "BWE-002-C06",

@@ -1016,33 +1016,69 @@ const ms = {
             },
           },
 
+
           bwe: {
             title: "Bantuan Warga Emas",
-            description: "Berikan maklumat tentang sokongan keluarga, keadaan kewangan dan pertimbangan khas.",
+            description: "Berikan maklumat mengenai sokongan keluarga, keadaan tempat tinggal, keadaan kewangan dan pertimbangan khas anda.",
 
             sections: {
               familySupport: "Sokongan Keluarga dan Penjaga",
+              supportingHousehold: "Isi Rumah yang Memberikan Sokongan",
+              institutionalResidence: "Tempat Tinggal di Institusi",
               incomeDeclaration: "Pengisytiharan Pendapatan",
               specialConsideration: "Pertimbangan Khas",
             },
 
             fields: {
               hasChildren: "Adakah anda mempunyai anak?",
+              livesWithFamilyOrCaregiver: "Adakah anda tinggal bersama ahli keluarga atau penjaga?",
               dependsOnFamilyOrCaregiver: "Adakah anda bergantung kepada ahli keluarga atau penjaga?",
 
-              familyOrCaregiverMonthlyIncome: "Pendapatan Bulanan Keluarga atau Penjaga (RM)",
+              familyOrCaregiverMonthlyIncome: "Pendapatan Bulanan Isi Rumah yang Memberikan Sokongan (RM)",
+              familyOrCaregiverHouseholdSize: "Bilangan Ahli Isi Rumah yang Memberikan Sokongan",
+
+              isInInstitution: "Adakah anda sedang menetap di institusi?",
+              institutionType: "Jenis Institusi",
+              careCentreReceivesRationGrant: "Adakah pusat jagaan menerima Geran Rangsum?",
+              careCentreProvidesFreeServices: "Adakah pusat jagaan menyediakan kemudahan atau perkhidmatan secara percuma?",
+
               incomeDeclarationDetails: "Butiran Tambahan Pengisytiharan Pendapatan",
 
               specialConsiderationRequested: "Adakah anda memohon pertimbangan khas daripada JKM?",
-              specialConsiderationReason: "Sebab Pertimbangan Khas",
+              specialConsiderationReason: "Sebab Permohonan Pertimbangan Khas",
+            },
+
+            options: {
+              institutionType: {
+                jkmInstitution: "Institusi JKM",
+                dayCareCentre: "Pusat Jagaan Harian",
+                residentialCareCentre: "Pusat Jagaan Berkediaman",
+                other: "Institusi Lain",
+              },
             },
 
             messages: {
-              incomeDeclarationHelper: "Berikan maklumat pendapatan keluarga atau penjaga jika diketahui.",
-              specialConsiderationHelper: "Terangkan sebarang keadaan yang anda ingin JKM pertimbangkan semasa menyemak permohonan anda.",
+              childrenDeclarationHelper: "Sertakan semua anak anda, termasuk anak yang tidak tinggal bersama anda.",
+              familySupportHelper: "Pemohon yang tidak mempunyai anak dan tinggal bersama atau bergantung kepada ahli keluarga atau penjaga boleh dipertimbangkan untuk pertimbangan khas oleh JKM.",
+              supportingHouseholdHelper: "Berikan jumlah pendapatan bulanan dan bilangan ahli isi rumah yang memberikan sokongan kepada anda. Maklumat ini adalah berasingan daripada pengisytiharan pendapatan isi rumah anda sendiri.",
+              institutionalResidenceHelper: "Nyatakan sama ada anda sedang menetap di institusi, termasuk institusi JKM atau pusat jagaan berkediaman.",
+              careCentreHelper: "Berikan maklumat mengenai Geran Rangsum serta kemudahan atau perkhidmatan percuma yang disediakan oleh pusat jagaan. Maklumat ini mungkin memerlukan pengesahan daripada JKM.",
+              incomeDeclarationHelper: "Berikan maklumat tambahan mengenai pendapatan, sokongan kewangan atau keadaan kewangan anda, jika berkenaan.",
+              specialConsiderationHelper: "Terangkan sebarang keadaan yang anda ingin JKM pertimbangkan semasa menyemak permohonan anda. Permohonan pertimbangan khas tidak menjamin kelayakan atau kelulusan.",
             },
 
             validation: {
+              hasChildrenRequired: "Sila nyatakan sama ada anda mempunyai anak.",
+              livesWithFamilyOrCaregiverRequired: "Sila nyatakan sama ada anda tinggal bersama ahli keluarga atau penjaga.",
+              dependsOnFamilyOrCaregiverRequired: "Sila nyatakan sama ada anda bergantung kepada ahli keluarga atau penjaga.",
+              familyOrCaregiverMonthlyIncomeRequired: "Sila berikan pendapatan bulanan isi rumah yang memberikan sokongan.",
+              familyOrCaregiverMonthlyIncomeInvalid: "Sila masukkan pendapatan bulanan yang sah sebanyak RM0 atau lebih.",
+              familyOrCaregiverHouseholdSizeRequired: "Sila berikan bilangan ahli isi rumah yang memberikan sokongan.",
+              familyOrCaregiverHouseholdSizeInvalid: "Sila masukkan nombor bulat sekurang-kurangnya 1.",
+              isInInstitutionRequired: "Sila nyatakan sama ada anda sedang menetap di institusi.",
+              institutionTypeRequired: "Sila pilih jenis institusi.",
+              careCentreReceivesRationGrantRequired: "Sila nyatakan sama ada pusat jagaan menerima Geran Rangsum.",
+              careCentreProvidesFreeServicesRequired: "Sila nyatakan sama ada pusat jagaan menyediakan kemudahan atau perkhidmatan secara percuma.",
               specialConsiderationRequired: "Sila nyatakan sama ada pertimbangan khas dipohon.",
               specialConsiderationReasonRequired: "Sila berikan sebab permohonan pertimbangan khas.",
             },

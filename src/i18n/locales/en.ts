@@ -1014,33 +1014,69 @@ const en = {
             },
           },
 
+
           bwe: {
             title: "Bantuan Warga Emas",
-            description: "Provide information about your family support, financial circumstances and special consideration.",
+            description: "Provide information about your family support, living arrangements, financial circumstances and special consideration.",
 
             sections: {
               familySupport: "Family and Caregiver Support",
+              supportingHousehold: "Supporting Household",
+              institutionalResidence: "Institutional Residence",
               incomeDeclaration: "Income Declaration",
               specialConsideration: "Special Consideration",
             },
 
             fields: {
               hasChildren: "Do you have children?",
+              livesWithFamilyOrCaregiver: "Do you live with family members or a caregiver?",
               dependsOnFamilyOrCaregiver: "Do you depend on family members or a caregiver?",
 
-              familyOrCaregiverMonthlyIncome: "Family or Caregiver Monthly Income (RM)",
+              familyOrCaregiverMonthlyIncome: "Supporting Household Monthly Income (RM)",
+              familyOrCaregiverHouseholdSize: "Supporting Household Size",
+
+              isInInstitution: "Are you currently residing in an institution?",
+              institutionType: "Institution Type",
+              careCentreReceivesRationGrant: "Does the care centre receive a ration grant (Geran Rangsum)?",
+              careCentreProvidesFreeServices: "Does the care centre provide free facilities or services?",
+
               incomeDeclarationDetails: "Additional Income Declaration Details",
 
               specialConsiderationRequested: "Are you requesting special consideration from JKM?",
               specialConsiderationReason: "Reason for Special Consideration",
             },
 
+            options: {
+              institutionType: {
+                jkmInstitution: "JKM Institution",
+                dayCareCentre: "Day Care Centre",
+                residentialCareCentre: "Residential Care Centre",
+                other: "Other Institution",
+              },
+            },
+
             messages: {
-              incomeDeclarationHelper: "Provide the family or caregiver income information if known.",
-              specialConsiderationHelper: "Explain any circumstances that you would like JKM to consider when reviewing your application.",
+              childrenDeclarationHelper: "Include all your children, even if they do not live in your household.",
+              familySupportHelper: "Applicants without children who live with or depend on family members or a caregiver may be considered for special consideration by JKM.",
+              supportingHouseholdHelper: "Provide the total monthly income and number of members in the household supporting you. This information is separate from your own household income declaration.",
+              institutionalResidenceHelper: "Declare whether you currently reside in an institution, including a JKM institution or a residential care centre.",
+              careCentreHelper: "Provide information about the care centre's ration grant and free facilities or services. These declarations may require verification by JKM.",
+              incomeDeclarationHelper: "Provide any additional information about your income, financial support or financial circumstances, if applicable.",
+              specialConsiderationHelper: "Explain any circumstances that you would like JKM to consider when reviewing your application. Requesting special consideration does not guarantee eligibility or approval.",
             },
 
             validation: {
+              hasChildrenRequired: "Please indicate whether you have children.",
+              livesWithFamilyOrCaregiverRequired: "Please indicate whether you live with family members or a caregiver.",
+              dependsOnFamilyOrCaregiverRequired: "Please indicate whether you depend on family members or a caregiver.",
+              familyOrCaregiverMonthlyIncomeRequired: "Please provide the supporting household's monthly income.",
+              familyOrCaregiverMonthlyIncomeInvalid: "Please enter a valid monthly income of RM0 or above.",
+              familyOrCaregiverHouseholdSizeRequired: "Please provide the supporting household size.",
+              familyOrCaregiverHouseholdSizeInvalid: "Please enter a whole number of at least 1.",
+              isInInstitutionRequired: "Please indicate whether you currently reside in an institution.",
+              institutionTypeRequired: "Please select the institution type.",
+              careCentreReceivesRationGrantRequired: "Please indicate whether the care centre receives a ration grant.",
+              careCentreProvidesFreeServicesRequired: "Please indicate whether the care centre provides free facilities or services.",
               specialConsiderationRequired: "Please indicate whether special consideration is requested.",
               specialConsiderationReasonRequired: "Please provide a reason for requesting special consideration.",
             },

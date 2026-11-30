@@ -1021,34 +1021,70 @@ const zh = {
             },
           },
 
+
           bwe: {
-            title: "乐龄人士援助（Bantuan Warga Emas）",
-            description: "请提供家庭支持、经济状况及特殊考虑事项的相关资料。",
+            title: "老年人援助金（Bantuan Warga Emas）",
+            description: "请提供有关您的家庭支持、居住安排、经济状况及特殊考虑申请的信息。",
 
             sections: {
               familySupport: "家庭及照护者支持",
+              supportingHousehold: "提供支持的家庭",
+              institutionalResidence: "机构居住情况",
               incomeDeclaration: "收入申报",
               specialConsideration: "特殊考虑",
             },
 
             fields: {
               hasChildren: "您是否有子女？",
+              livesWithFamilyOrCaregiver: "您是否与家庭成员或照护者同住？",
               dependsOnFamilyOrCaregiver: "您是否依赖家庭成员或照护者的支持？",
 
-              familyOrCaregiverMonthlyIncome: "家庭成员或照护者每月收入（RM）",
-              incomeDeclarationDetails: "额外收入申报详情",
+              familyOrCaregiverMonthlyIncome: "提供支持的家庭每月总收入（RM）",
+              familyOrCaregiverHouseholdSize: "提供支持的家庭成员人数",
+
+              isInInstitution: "您目前是否居住在机构内？",
+              institutionType: "机构类型",
+              careCentreReceivesRationGrant: "该照护中心是否获得膳食补助金（Geran Rangsum）？",
+              careCentreProvidesFreeServices: "该照护中心是否免费提供设施或服务？",
+
+              incomeDeclarationDetails: "其他收入申报详情",
 
               specialConsiderationRequested: "您是否希望 JKM 给予特殊考虑？",
               specialConsiderationReason: "申请特殊考虑的原因",
             },
 
+            options: {
+              institutionType: {
+                jkmInstitution: "JKM 福利机构",
+                dayCareCentre: "日间照护中心",
+                residentialCareCentre: "住宿式照护中心",
+                other: "其他机构",
+              },
+            },
+
             messages: {
-              incomeDeclarationHelper: "如您知晓家庭成员或照护者的收入，请提供相关资料。",
-              specialConsiderationHelper: "请说明您希望 JKM 在审核申请时考虑的特殊情况。",
+              childrenDeclarationHelper: "请申报您的所有子女，包括未与您同住的子女。",
+              familySupportHelper: "没有子女且与家庭成员或照护者同住，或依赖其支持的申请人，可能获得 JKM 的特殊考虑。",
+              supportingHouseholdHelper: "请提供为您提供支持的家庭每月总收入及家庭成员人数。此信息与您自身的家庭收入申报分开记录。",
+              institutionalResidenceHelper: "请申报您目前是否居住在机构内，包括 JKM 福利机构或住宿式照护中心。",
+              careCentreHelper: "请提供照护中心获得膳食补助金及免费提供设施或服务的相关信息。这些信息可能需要由 JKM 核实。",
+              incomeDeclarationHelper: "如适用，请提供有关您的收入、经济支持或经济状况的其他信息。",
+              specialConsiderationHelper: "请说明您希望 JKM 在审核申请时考虑的特殊情况。申请特殊考虑并不保证符合资格或获得批准。",
             },
 
             validation: {
-              specialConsiderationRequired: "请注明是否申请特殊考虑。",
+              hasChildrenRequired: "请注明您是否有子女。",
+              livesWithFamilyOrCaregiverRequired: "请注明您是否与家庭成员或照护者同住。",
+              dependsOnFamilyOrCaregiverRequired: "请注明您是否依赖家庭成员或照护者的支持。",
+              familyOrCaregiverMonthlyIncomeRequired: "请提供为您提供支持的家庭每月总收入。",
+              familyOrCaregiverMonthlyIncomeInvalid: "请输入大于或等于 RM0 的有效每月收入。",
+              familyOrCaregiverHouseholdSizeRequired: "请提供为您提供支持的家庭成员人数。",
+              familyOrCaregiverHouseholdSizeInvalid: "请输入至少为 1 的整数。",
+              isInInstitutionRequired: "请注明您目前是否居住在机构内。",
+              institutionTypeRequired: "请选择机构类型。",
+              careCentreReceivesRationGrantRequired: "请注明该照护中心是否获得膳食补助金。",
+              careCentreProvidesFreeServicesRequired: "请注明该照护中心是否免费提供设施或服务。",
+              specialConsiderationRequired: "请注明您是否申请特殊考虑。",
               specialConsiderationReasonRequired: "请提供申请特殊考虑的原因。",
             },
           },

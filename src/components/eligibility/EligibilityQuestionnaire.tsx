@@ -1,4 +1,11 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useState,
+} from "react";
+
 import {
   ActivityIndicator,
   Keyboard,
@@ -35,6 +42,10 @@ interface Props {
   programCode: ProgramCode;
   onSaved?: () => void;
   onCancel?: () => void;
+}
+
+export interface EligibilityQuestionnaireHandle {
+  goBack: () => void;
 }
 
 const BASE = "eligibility.questionnaire";
@@ -266,11 +277,13 @@ function visibleAnswers(
       );
 }
 
-export default function EligibilityQuestionnaire({
+const EligibilityQuestionnaire = forwardRef<
+    EligibilityQuestionnaireHandle,
+    Props
+>(function EligibilityQuestionnaire({
     programCode,
     onSaved,
-    onCancel
-}: Props) {
+    onCancel}, ref) {
   const { t } = useTranslation();
 
   const [answers, setAnswers] = useState<Answers>({});
@@ -432,8 +445,15 @@ export default function EligibilityQuestionnaire({
   };
 
   const back = () => {
+    if (saving) return;
+
     Keyboard.dismiss();
     setError(null);
+
+    if (loading || loadFailed) {
+      onCancel?.();
+      return;
+    }
 
     if (review) {
       setReview(false);
@@ -447,6 +467,10 @@ export default function EligibilityQuestionnaire({
       onCancel?.();
     }
   };
+
+  useImperativeHandle(ref, () => ({
+    goBack: back,
+  }));
 
   const save = async () => {
     if (saving || loadFailed) return;
@@ -927,4 +951,6 @@ export default function EligibilityQuestionnaire({
         </Text>
       </ScrollView>
   );
-}
+});
+
+export default EligibilityQuestionnaire;

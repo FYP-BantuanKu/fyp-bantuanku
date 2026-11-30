@@ -1,6 +1,8 @@
 import { EligibilityFacts } from "../../types/eligibility";
 import { RELATIONSHIP_CHILD_LABELS } from "../../constants/eligibility/eligibility";
 
+import { JKM_PGK_HOUSEHOLD, JKM_PGK_PER_CAPITA } from "../../constants/eligibility/eligibilityPgk";
+
 export interface BatEligibilityInput {
   isJkmTargetGroup?: boolean | null;
   hasMedicalOrJkmRecommendation?: boolean | null;
@@ -494,6 +496,24 @@ function evaluateAny(
   return false;
 }
 
+function reconcileBweFact<T extends boolean | string>(
+    recordedValue: T | null | undefined,
+    declaredValue: T | null | undefined
+): T | null {
+  const recorded = recordedValue ?? null;
+  const declared = declaredValue ?? null;
+
+  if (recorded === null) {
+    return declared;
+  }
+
+  if (declared === null) {
+    return recorded;
+  }
+
+  return recorded === declared ? recorded : null;
+}
+
 function normalizeBweInstitutionType(
     value: string | null | undefined
 ): string | null {
@@ -513,6 +533,40 @@ function normalizeBweInstitutionType(
     default:
       return null;
   }
+}
+
+function evaluateBweSupportingHouseholdPgk(
+    monthlyIncome: number | null | undefined,
+    householdSize: number | null | undefined
+): boolean | null {
+  const income =
+      typeof monthlyIncome === "number" &&
+      Number.isFinite(monthlyIncome) &&
+      monthlyIncome >= 0
+          ? monthlyIncome
+          : null;
+
+  const size =
+      typeof householdSize === "number" &&
+      Number.isSafeInteger(householdSize) &&
+      householdSize > 0
+          ? householdSize
+          : null;
+
+  const perCapitaIncome =
+      income !== null && size !== null
+          ? income / size
+          : null;
+
+  return evaluateAll([
+    income === null
+        ? null
+        : income > JKM_PGK_HOUSEHOLD,
+
+    perCapitaIncome === null
+        ? null
+        : perCapitaIncome > JKM_PGK_PER_CAPITA,
+  ]);
 }
 
 // Build eligibility facts from applicant records
@@ -630,44 +684,102 @@ export function buildEligibilityFacts(
   const livesWithFamilyOrCaregiver =
       isBweApplicationAssessment
           ? bwe?.livesWithFamilyOrCaregiver ?? null
-          : recordedLivesWithFamilyOrCaregiver ??
-          bwe?.livesWithFamilyOrCaregiver ??
-          null;
+          : reconcileBweFact(
+              recordedLivesWithFamilyOrCaregiver,
+              bwe?.livesWithFamilyOrCaregiver
+          );
 
   const dependsOnFamilyOrCaregiver =
       isBweApplicationAssessment
           ? bwe?.dependsOnFamilyOrCaregiver ?? null
-          : recordedDependsOnFamilyOrCaregiver ??
-          bwe?.dependsOnFamilyOrCaregiver ??
-          null;
+          : reconcileBweFact(
+              recordedDependsOnFamilyOrCaregiver,
+              bwe?.dependsOnFamilyOrCaregiver
+          );
 
   const isInInstitution =
       isBweApplicationAssessment
           ? bwe?.isInInstitution ?? null
-          : livingArrangement?.is_in_institution ??
-          bwe?.isInInstitution ??
-          null;
+          : reconcileBweFact(
+              livingArrangement?.is_in_institution,
+              bwe?.isInInstitution
+          );
 
-  const institutionType = normalizeBweInstitutionType(
-      isBweApplicationAssessment
-          ? bwe?.institutionType
-          : livingArrangement?.institution_type ??
-          bwe?.institutionType
-  );
+  const recordedInstitutionType =
+      livingArrangement?.is_in_institution === true
+          ? normalizeBweInstitutionType(
+              livingArrangement.institution_type
+          )
+          : null;
+
+  const declaredInstitutionType =
+      bwe?.isInInstitution === true
+          ? normalizeBweInstitutionType(
+              bwe.institutionType
+          )
+          : null;
+
+  const institutionType =
+      isInInstitution !== true
+          ? null
+          : isBweApplicationAssessment
+              ? declaredInstitutionType
+              : reconcileBweFact(
+                  recordedInstitutionType,
+                  declaredInstitutionType
+              );
+
+  const isCareCentre =
+      institutionType === "day_care_centre" ||
+      institutionType === "residential_care_centre";
+
+  const recordedIsCareCentre =
+      recordedInstitutionType === "day_care_centre" ||
+      recordedInstitutionType === "residential_care_centre";
+
+  const declaredIsCareCentre =
+      declaredInstitutionType === "day_care_centre" ||
+      declaredInstitutionType === "residential_care_centre";
+
+  const recordedCareCentreReceivesRationGrant =
+      recordedIsCareCentre
+          ? livingArrangement?.receives_ration_grant ?? null
+          : null;
+
+  const declaredCareCentreReceivesRationGrant =
+      declaredIsCareCentre
+          ? bwe?.careCentreReceivesRationGrant ?? null
+          : null;
+
+  const recordedCareCentreProvidesFreeServices =
+      recordedIsCareCentre
+          ? livingArrangement?.receives_free_services ?? null
+          : null;
+
+  const declaredCareCentreProvidesFreeServices =
+      declaredIsCareCentre
+          ? bwe?.careCentreProvidesFreeServices ?? null
+          : null;
 
   const careCentreReceivesRationGrant =
-      isBweApplicationAssessment
-          ? bwe?.careCentreReceivesRationGrant ?? null
-          : livingArrangement?.receives_ration_grant ??
-          bwe?.careCentreReceivesRationGrant ??
-          null;
+      isInInstitution !== true || !isCareCentre
+          ? null
+          : isBweApplicationAssessment
+              ? declaredCareCentreReceivesRationGrant
+              : reconcileBweFact(
+                  recordedCareCentreReceivesRationGrant,
+                  declaredCareCentreReceivesRationGrant
+              );
 
   const careCentreProvidesFreeServices =
-      isBweApplicationAssessment
-          ? bwe?.careCentreProvidesFreeServices ?? null
-          : livingArrangement?.receives_free_services ??
-          bwe?.careCentreProvidesFreeServices ??
-          null;
+      isInInstitution !== true || !isCareCentre
+          ? null
+          : isBweApplicationAssessment
+              ? declaredCareCentreProvidesFreeServices
+              : reconcileBweFact(
+                  recordedCareCentreProvidesFreeServices,
+                  declaredCareCentreProvidesFreeServices
+              );
 
   const residesInJkmInstitution = evaluateAll([
     isInInstitution,
@@ -680,8 +792,7 @@ export function buildEligibilityFacts(
     isInInstitution,
     institutionType === null
         ? null
-        : institutionType === "day_care_centre" ||
-        institutionType === "residential_care_centre",
+        : isCareCentre,
   ]);
 
   const residesInExcludedCareCentre = evaluateAll([
@@ -694,6 +805,18 @@ export function buildEligibilityFacts(
     residesInJkmInstitution,
     residesInExcludedCareCentre,
   ]);
+
+  const familyOrCaregiverIncomeExceedsPgk =
+      hasChildren === false &&
+      evaluateAny([
+        livesWithFamilyOrCaregiver,
+        dependsOnFamilyOrCaregiver,
+      ]) === true
+          ? evaluateBweSupportingHouseholdPgk(
+              bwe?.familyOrCaregiverMonthlyIncome,
+              bwe?.familyOrCaregiverHouseholdSize
+          )
+          : null;
 
   // Caregiver information
   // An empty list doesn't establish that no caregiver exists
@@ -862,7 +985,7 @@ export function buildEligibilityFacts(
     residesInExcludedInstitution,
     livesWithFamilyOrCaregiver,
     dependsOnFamilyOrCaregiver,
-    familyOrCaregiverIncomeExceedsPgk: null,
+    familyOrCaregiverIncomeExceedsPgk,
 
     // Caregiver and patient information
     applicantIsPatient,

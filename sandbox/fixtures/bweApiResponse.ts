@@ -6,20 +6,22 @@ export const bweApiResponse: JkmEligibilityApiResponse = {
   data: {
     programCode: "BWE",
     programName: "Bantuan Warga Emas",
-    version: 1,
+    version: 2,
     updatedAt: "2026-10-01",
 
     criteria: {
       schemaVersion: 1,
       programCode: "BWE",
-      source: "JKM Mock API",
-      scope: "Preliminary eligibility assessment",
+      source: "BantuanKu V1.0 program specification",
+      scope: "preliminary_guidance_only",
+      thresholdNotes: "Hardcore Poor PGK references: RM1,236 household or RM348 per capita (2026 BantuanKu reference).",
 
       rules: [
         {
           ruleCode: "BWE-001",
-          name: "Standard Preliminary Eligibility",
+          name: "Standard Eligibility",
           result: "preliminary_match",
+          assessmentNotes: "JKM investigation and means-tested assessment remain required.",
 
           conditions: {
             all: [
@@ -63,8 +65,9 @@ export const bweApiResponse: JkmEligibilityApiResponse = {
 
         {
           ruleCode: "BWE-002",
-          name: "Special Consideration",
+          name: "Elderly Without Children Special Consideration",
           result: "further_assessment_required",
+          assessmentNotes: "Special consideration by JKM; PGK assessment must be verified.",
 
           conditions: {
             all: [
@@ -89,9 +92,18 @@ export const bweApiResponse: JkmEligibilityApiResponse = {
                 value: false,
               },
               {
-                field: "applicant.dependsOnFamilyOrCaregiver",
-                operator: "eq",
-                value: true,
+                any: [
+                  {
+                    field: "applicant.livesWithFamilyOrCaregiver",
+                    operator: "eq",
+                    value: true,
+                  },
+                  {
+                    field: "applicant.dependsOnFamilyOrCaregiver",
+                    operator: "eq",
+                    value: true,
+                  },
+                ],
               },
               {
                 field:

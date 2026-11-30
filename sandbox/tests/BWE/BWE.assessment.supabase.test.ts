@@ -5,9 +5,12 @@ import { buildEligibilityFacts } from "../../../src/utils/eligibility/eligibilit
 import { evaluateProgramEligibility } from "../../../src/utils/eligibility/eligibilityEngine.ts";
 import { jest } from "@jest/globals";
 
+import { bweApiResponse } from "../../fixtures/bweApiResponse.ts";
+import { adaptJkmEligibilityResponse } from "../../../src/adapters/jkmEligibilityAdapter.ts";
+
 jest.mock("../../../src/lib/supabase.ts", () => {
   const { supabaseTestClient } = require(
-      "../helpers/supabaseTestClient"
+      "../../helpers/supabaseTestClient"
   );
 
   return {
@@ -74,9 +77,9 @@ describe("BantuanKu - Real BWE Eligibility Assessment", () => {
         Number.isInteger(assessment.criteriaVersion)
     ).toBe(true);
 
-    expect(assessment.criteriaVersion).toBeGreaterThan(0);
+    expect(assessment.criteriaVersion).toBeGreaterThan(2);
 
-    expect(assessment.rules.length).toBeGreaterThan(0);
+    expect(assessment.rules.length).toBeGreaterThan(3);
 
     const ruleIds = assessment.rules.map(
         (rule) => rule.id
@@ -193,6 +196,66 @@ describe("BantuanKu - Real BWE Eligibility Assessment", () => {
 
     expect(timestamp.getTime()).toBeLessThanOrEqual(
         Date.now()
+    );
+  });
+
+  test("BWE-REAL-009 - Live JKM criteria match the version 2 fixture", () => {
+    const expectedRules = adaptJkmEligibilityResponse(
+        structuredClone(bweApiResponse),
+        "BWE"
+    );
+
+    expect(assessment.criteriaVersion).toBe(
+        bweApiResponse.data.version
+    );
+
+    expect(assessment.rules).toEqual(expectedRules);
+  });
+
+  test("BWE-REAL-010 - Live BWE special consideration requires manual verification", () => {
+    const rule = assessment.rules.find(
+        (item) => item.id === "BWE-002"
+    );
+
+    expect(rule).toBeDefined();
+
+    expect(rule?.governmentOutcome).toBe(
+        "further_assessment_required"
+    );
+
+    expect(rule?.outcome).toBe(
+        "manual_verification"
+    );
+
+    expect(rule?.requiresManualVerification).toBe(true);
+  });
+
+  test("BWE-REAL-011 - Saved questionnaire is included in assessment facts", async () => {
+    const applicant = await getApplicantEligibilityData();
+
+    const expectedFacts = buildEligibilityFacts(
+        applicant,
+        new Date(assessment.assessedAt)
+    );
+
+    expect(assessment.facts.hasChildren).toBe(
+        expectedFacts.hasChildren
+    );
+
+    expect(assessment.facts.livesWithFamilyOrCaregiver).toBe(
+        expectedFacts.livesWithFamilyOrCaregiver
+    );
+
+    expect(assessment.facts.dependsOnFamilyOrCaregiver).toBe(
+        expectedFacts.dependsOnFamilyOrCaregiver
+    );
+
+    expect(assessment.facts.residesInExcludedInstitution).toBe(
+        expectedFacts.residesInExcludedInstitution
+    );
+
+    expect(assessment.facts.familyOrCaregiverIncomeExceedsPgk).toBe(
+        expectedFacts.familyOrCaregiverIncomeExceedsPgk
     );
   });
 });

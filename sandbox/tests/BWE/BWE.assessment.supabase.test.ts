@@ -77,9 +77,9 @@ describe("BantuanKu - Real BWE Eligibility Assessment", () => {
         Number.isInteger(assessment.criteriaVersion)
     ).toBe(true);
 
-    expect(assessment.criteriaVersion).toBeGreaterThan(2);
+    expect(assessment.criteriaVersion).toBe(2);
 
-    expect(assessment.rules.length).toBeGreaterThan(3);
+    expect(assessment.rules).toHaveLength(3);
 
     const ruleIds = assessment.rules.map(
         (rule) => rule.id

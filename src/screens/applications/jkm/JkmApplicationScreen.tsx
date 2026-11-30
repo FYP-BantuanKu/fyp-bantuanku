@@ -271,6 +271,11 @@ function JkmApplicationContent({
           ? applicationData.programSpecificData
           : null;
 
+  const bweData =
+      applicationData?.programCode === "BWE"
+          ? applicationData.programSpecificData
+          : null;
+
   // BA program-specific validation
   const baDataComplete =
       !!baData &&
@@ -671,6 +676,100 @@ function JkmApplicationContent({
       bptCaregiverComplete &&
       bptMedicalConfirmationComplete;
 
+
+// BWE children declaration validation
+  const bweChildrenDeclarationComplete =
+      typeof bweData?.hasChildren === "boolean";
+
+  const bweHasNoChildren =
+      bweData?.hasChildren === false;
+
+// BWE family and caregiver support validation
+  const bweFamilySupportComplete =
+      !bweHasNoChildren ||
+      (
+          typeof bweData?.livesWithFamilyOrCaregiver === "boolean" &&
+          typeof bweData?.dependsOnFamilyOrCaregiver === "boolean"
+      );
+
+  const bweHasFamilyOrCaregiverSupport =
+      bweData?.livesWithFamilyOrCaregiver === true ||
+      bweData?.dependsOnFamilyOrCaregiver === true;
+
+  const bweRequiresSupportingHouseholdInformation =
+      bweHasNoChildren &&
+      bweHasFamilyOrCaregiverSupport;
+
+// BWE supporting household income validation
+  const bweSupportingHouseholdMonthlyIncome =
+      bweData?.familyOrCaregiverMonthlyIncome;
+
+  const bweSupportingHouseholdMonthlyIncomeValid =
+      typeof bweSupportingHouseholdMonthlyIncome === "number" &&
+      Number.isFinite(bweSupportingHouseholdMonthlyIncome) &&
+      bweSupportingHouseholdMonthlyIncome >= 0;
+
+// BWE supporting household size validation
+  const bweSupportingHouseholdSize =
+      bweData?.familyOrCaregiverHouseholdSize;
+
+  const bweSupportingHouseholdSizeValid =
+      typeof bweSupportingHouseholdSize === "number" &&
+      Number.isSafeInteger(bweSupportingHouseholdSize) &&
+      bweSupportingHouseholdSize >= 1;
+
+  const bweSupportingHouseholdComplete =
+      !bweRequiresSupportingHouseholdInformation ||
+      (
+          bweSupportingHouseholdMonthlyIncomeValid &&
+          bweSupportingHouseholdSizeValid
+      );
+
+  // BWE institutional residence validation
+  const bweInstitutionalResidenceComplete = typeof bweData?.isInInstitution === "boolean";
+  const bweInstitutionType = bweData?.institutionType;
+
+  const bweInstitutionTypeValid =
+      bweInstitutionType === "jkm_institution" ||
+      bweInstitutionType === "day_care_centre" ||
+      bweInstitutionType === "residential_care_centre" ||
+      bweInstitutionType === "other";
+
+  const bweInstitutionTypeComplete = bweData?.isInInstitution !== true || bweInstitutionTypeValid;
+
+  // BWE care centre declaration validation
+  const bweIsCareCentre = bweInstitutionType === "day_care_centre" || bweInstitutionType === "residential_care_centre";
+  const bweRequiresCareCentreInformation = bweData?.isInInstitution === true && bweIsCareCentre;
+
+  const bweCareCentreInformationComplete =
+      !bweRequiresCareCentreInformation ||
+      (
+          typeof bweData?.careCentreReceivesRationGrant === "boolean" &&
+          typeof bweData?.careCentreProvidesFreeServices === "boolean"
+      );
+
+  // BWE special consideration validation
+  const bweSpecialConsiderationDeclarationComplete = typeof bweData?.specialConsiderationRequested === "boolean";
+  const bweSpecialConsiderationReasonComplete = bweData?.specialConsiderationRequested !== true || !!bweData.specialConsiderationReason?.trim();
+
+  // BWE additional declaration length validation
+  const bweIncomeDeclarationDetailsValid = (bweData?.incomeDeclarationDetails?.length ?? 0) <= 3000;
+  const bweSpecialConsiderationReasonValid = bweData?.specialConsiderationRequested !== true || (bweData.specialConsiderationReason?.length ?? 0) <= 3000;
+
+  // BWE program-specific validation
+  const bweDataComplete =
+      !!bweData &&
+      bweChildrenDeclarationComplete &&
+      bweFamilySupportComplete &&
+      bweSupportingHouseholdComplete &&
+      bweInstitutionalResidenceComplete &&
+      bweInstitutionTypeComplete &&
+      bweCareCentreInformationComplete &&
+      bweSpecialConsiderationDeclarationComplete &&
+      bweSpecialConsiderationReasonComplete &&
+      bweIncomeDeclarationDetailsValid &&
+      bweSpecialConsiderationReasonValid;
+
   // Determine programme-specific application readiness
   const programSpecificDataComplete =
       applicationData?.programCode === "BA"
@@ -679,7 +778,9 @@ function JkmApplicationContent({
               ? batDataComplete
               : applicationData?.programCode === "BPT"
                   ? bptDataComplete
-                  : false;
+                  : applicationData?.programCode === "BWE"
+                      ? bweDataComplete
+                      : false;
 
   const applicationReady =
       applicant?.profileReady === true &&
@@ -690,7 +791,8 @@ function JkmApplicationContent({
       (
           applicationData?.programCode === "BA" ||
           applicationData?.programCode === "BAT" ||
-          applicationData?.programCode === "BPT"
+          applicationData?.programCode === "BPT" ||
+          applicationData?.programCode === "BWE"
       );
 
   const canSubmit = getCanSubmit(
@@ -981,6 +1083,84 @@ function JkmApplicationContent({
           };
         }
 
+        // Use the latest BWE application declarations
+        if (latestApplicationData.programCode === "BWE") {
+          const bweData = latestApplicationData.programSpecificData;
+
+          const hasChildren = bweData.hasChildren ?? null;
+          const hasNoChildren = hasChildren === false;
+
+          // Family and caregiver support declarations
+          const livesWithFamilyOrCaregiver =
+              hasNoChildren
+                  ? bweData.livesWithFamilyOrCaregiver ?? null
+                  : null;
+
+          const dependsOnFamilyOrCaregiver =
+              hasNoChildren
+                  ? bweData.dependsOnFamilyOrCaregiver ?? null
+                  : null;
+
+          const hasFamilyOrCaregiverSupport =
+              livesWithFamilyOrCaregiver === true ||
+              dependsOnFamilyOrCaregiver === true;
+
+          const requiresSupportingHouseholdInformation =
+              hasNoChildren &&
+              hasFamilyOrCaregiverSupport;
+
+          // Supporting household financial declarations
+          const familyOrCaregiverMonthlyIncome =
+              requiresSupportingHouseholdInformation
+                  ? bweData.familyOrCaregiverMonthlyIncome ?? null
+                  : null;
+
+          const familyOrCaregiverHouseholdSize =
+              requiresSupportingHouseholdInformation
+                  ? bweData.familyOrCaregiverHouseholdSize ?? null
+                  : null;
+
+          // Institutional residence declarations
+          const isInInstitution = bweData.isInInstitution ?? null;
+
+          const institutionType =
+              isInInstitution === true
+                  ? bweData.institutionType ?? null
+                  : null;
+
+          const isCareCentre = institutionType === "day_care_centre" || institutionType === "residential_care_centre";
+          const requiresCareCentreInformation = isInInstitution === true && isCareCentre;
+
+          const careCentreReceivesRationGrant =
+              requiresCareCentreInformation
+                  ? bweData.careCentreReceivesRationGrant ?? null
+                  : null;
+
+          const careCentreProvidesFreeServices =
+              requiresCareCentreInformation
+                  ? bweData.careCentreProvidesFreeServices ?? null
+                  : null;
+
+          eligibilityAnswers = {
+            bwe: {
+              assessmentSource: "application",
+
+              hasChildren,
+
+              livesWithFamilyOrCaregiver,
+              dependsOnFamilyOrCaregiver,
+
+              familyOrCaregiverMonthlyIncome,
+              familyOrCaregiverHouseholdSize,
+
+              isInInstitution,
+              institutionType,
+              careCentreReceivesRationGrant,
+              careCentreProvidesFreeServices,
+            },
+          };
+        }
+
         const assessment =
             await assessApplicantEligibility(
                 programCode,
@@ -1065,7 +1245,8 @@ function JkmApplicationContent({
                   (
                       applicationData?.programCode === "BA" ||
                       applicationData?.programCode === "BAT" ||
-                      applicationData?.programCode === "BPT"
+                      applicationData?.programCode === "BPT" ||
+                      applicationData?.programCode === "BWE"
                   )
                       ? handleSaveDraft
                       : undefined

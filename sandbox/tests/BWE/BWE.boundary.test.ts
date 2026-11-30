@@ -530,9 +530,263 @@ const boundaryTestCases: BoundaryTestCase[] = [
       "BWE-003": null,
     },
   },
+
+  // Birth-year age calculation
+  {
+    id: "BWE-BT-025",
+    name: "Completed Age 59 but Birth-Year Age 60",
+
+    overrides: {
+      age: 59,
+      ageByBirthYear: 60,
+    },
+
+    expectedStatus: "potentially_eligible",
+
+    expectedRuleStates: {
+      "BWE-001": true,
+      "BWE-002": false,
+      "BWE-003": false,
+    },
+  },
+
+  {
+    id: "BWE-BT-026",
+    name: "Birth-Year Age Unknown",
+
+    overrides: {
+      age: 65,
+      ageByBirthYear: null,
+    },
+
+    expectedStatus: "insufficient_information",
+
+    expectedRuleStates: {
+      "BWE-001": null,
+      "BWE-002": false,
+      "BWE-003": null,
+    },
+  },
+
+// Special consideration boundaries
+  {
+    id: "BWE-BT-027",
+    name: "Special Consideration Age 59",
+
+    overrides: {
+      age: 59,
+      ageByBirthYear: 59,
+      monthlyHouseholdIncome: 2000,
+      perCapitaHouseholdIncome: 1000,
+      hasChildren: false,
+      livesWithFamilyOrCaregiver: true,
+      dependsOnFamilyOrCaregiver: false,
+      familyOrCaregiverIncomeExceedsPgk: true,
+    },
+
+    expectedStatus: "potentially_ineligible",
+
+    expectedRuleStates: {
+      "BWE-001": false,
+      "BWE-002": false,
+      "BWE-003": true,
+    },
+  },
+
+  {
+    id: "BWE-BT-028",
+    name: "Special Consideration Age Exactly 60",
+
+    overrides: {
+      age: 59,
+      ageByBirthYear: 60,
+      monthlyHouseholdIncome: 2000,
+      perCapitaHouseholdIncome: 1000,
+      hasChildren: false,
+      livesWithFamilyOrCaregiver: true,
+      dependsOnFamilyOrCaregiver: false,
+      familyOrCaregiverIncomeExceedsPgk: true,
+    },
+
+    expectedStatus: "manual_verification",
+
+    expectedRuleStates: {
+      "BWE-001": false,
+      "BWE-002": true,
+      "BWE-003": false,
+    },
+  },
+
+  {
+    id: "BWE-BT-029",
+    name: "Supporting Household Does Not Exceed PGK",
+
+    overrides: {
+      monthlyHouseholdIncome: 2000,
+      perCapitaHouseholdIncome: 1000,
+      hasChildren: false,
+      livesWithFamilyOrCaregiver: true,
+      dependsOnFamilyOrCaregiver: false,
+      familyOrCaregiverIncomeExceedsPgk: false,
+    },
+
+    expectedStatus: "potentially_ineligible",
+
+    expectedRuleStates: {
+      "BWE-001": false,
+      "BWE-002": false,
+      "BWE-003": true,
+    },
+  },
+
+  {
+    id: "BWE-BT-030",
+    name: "Supporting Household Exceeds PGK",
+
+    overrides: {
+      monthlyHouseholdIncome: 2000,
+      perCapitaHouseholdIncome: 1000,
+      hasChildren: false,
+      livesWithFamilyOrCaregiver: true,
+      dependsOnFamilyOrCaregiver: false,
+      familyOrCaregiverIncomeExceedsPgk: true,
+    },
+
+    expectedStatus: "manual_verification",
+
+    expectedRuleStates: {
+      "BWE-001": false,
+      "BWE-002": true,
+      "BWE-003": false,
+    },
+  },
+
+  {
+    id: "BWE-BT-031",
+    name: "Supporting Household PGK Unknown",
+
+    overrides: {
+      monthlyHouseholdIncome: 2000,
+      perCapitaHouseholdIncome: 1000,
+      hasChildren: false,
+      livesWithFamilyOrCaregiver: true,
+      dependsOnFamilyOrCaregiver: false,
+      familyOrCaregiverIncomeExceedsPgk: null,
+    },
+
+    expectedStatus: "insufficient_information",
+
+    expectedRuleStates: {
+      "BWE-001": false,
+      "BWE-002": null,
+      "BWE-003": null,
+    },
+  },
+
+  {
+    id: "BWE-BT-032",
+    name: "Children Status Unknown",
+
+    overrides: {
+      monthlyHouseholdIncome: 2000,
+      perCapitaHouseholdIncome: 1000,
+      hasChildren: null,
+      livesWithFamilyOrCaregiver: true,
+      dependsOnFamilyOrCaregiver: true,
+      familyOrCaregiverIncomeExceedsPgk: null,
+    },
+
+    expectedStatus: "insufficient_information",
+
+    expectedRuleStates: {
+      "BWE-001": false,
+      "BWE-002": null,
+      "BWE-003": null,
+    },
+  },
+
+  {
+    id: "BWE-BT-033",
+    name: "Both Family Support Conditions Unknown",
+
+    overrides: {
+      monthlyHouseholdIncome: 2000,
+      perCapitaHouseholdIncome: 1000,
+      hasChildren: false,
+      livesWithFamilyOrCaregiver: null,
+      dependsOnFamilyOrCaregiver: null,
+      familyOrCaregiverIncomeExceedsPgk: null,
+    },
+
+    expectedStatus: "insufficient_information",
+
+    expectedRuleStates: {
+      "BWE-001": false,
+      "BWE-002": null,
+      "BWE-003": null,
+    },
+  },
+
+  {
+    id: "BWE-BT-034",
+    name: "Confirmed Dependency with Unknown Co-residence",
+
+    overrides: {
+      monthlyHouseholdIncome: 2000,
+      perCapitaHouseholdIncome: 1000,
+      hasChildren: false,
+      livesWithFamilyOrCaregiver: null,
+      dependsOnFamilyOrCaregiver: true,
+      familyOrCaregiverIncomeExceedsPgk: true,
+    },
+
+    expectedStatus: "manual_verification",
+
+    expectedRuleStates: {
+      "BWE-001": false,
+      "BWE-002": true,
+      "BWE-003": false,
+    },
+  },
+
+  {
+    id: "BWE-BT-035",
+    name: "Standard Household Income One Sen Above PGK",
+
+    overrides: {
+      monthlyHouseholdIncome: 1236.01,
+      perCapitaHouseholdIncome: 500,
+    },
+
+    expectedStatus: "potentially_ineligible",
+
+    expectedRuleStates: {
+      "BWE-001": false,
+      "BWE-002": false,
+      "BWE-003": true,
+    },
+  },
+
+  {
+    id: "BWE-BT-036",
+    name: "Standard Per-Capita Income One Sen Above PGK",
+
+    overrides: {
+      monthlyHouseholdIncome: 1500,
+      perCapitaHouseholdIncome: 348.01,
+    },
+
+    expectedStatus: "potentially_ineligible",
+
+    expectedRuleStates: {
+      "BWE-001": false,
+      "BWE-002": false,
+      "BWE-003": true,
+    },
+  },
 ];
 
-// AUTOMATED BOUNDARY TESTS Automated boundary tests
+// Automated boundary tests
 describe("BantuanKu - BWE Boundary Testing", () => {
   test.each(boundaryTestCases)(
       "$id - $name",

@@ -31,7 +31,8 @@ type MockTableName =
     | "health_profiles"
     | "living_arrangements"
     | "caregivers"
-    | "welfare_assistance";
+    | "welfare_assistance"
+    | "eligibility_questionnaire_answers";
 
 type MockRow = Record<string, unknown>;
 
@@ -92,8 +93,8 @@ function createDefaultDatabase(): MockDatabase {
     },
 
     caregivers: [],
-
     welfare_assistance: [],
+    eligibility_questionnaire_answers: [],
   };
 }
 
@@ -274,6 +275,19 @@ function updateLivingArrangement(
     ...(mockDatabase.living_arrangements as MockRow),
     ...changes,
   };
+}
+
+function setBweQuestionnaireAnswers(
+    answers: Record<string, unknown>
+): void {
+  updateTable("eligibility_questionnaire_answers", [
+    {
+      profile_id: PROFILE_ID,
+      program_code: "BWE",
+      schema_version: 1,
+      answers,
+    },
+  ]);
 }
 
 function createHouseholdMember(
@@ -819,7 +833,7 @@ describe("PDA-018 — Institution exclusion", () => {
 
     expect(
         facts.residesInExcludedInstitution
-    ).toBeNull();
+    ).toBe(false);
   });
 
   it("preserves unknown institution information", async () => {
@@ -979,3 +993,391 @@ describe("Additional — Supabase error handling", () => {
     ).rejects.toBeTruthy();
   });
 });
+
+describe("PDA-021 — Saved BWE questionnaire retrieval", () => {
+  it("retrieves saved BWE questionnaire answers", async () => {
+    setBweQuestionnaireAnswers({
+      hasChildren: false,
+      livesWithFamilyOrCaregiver: true,
+      dependsOnFamilyOrCaregiver: false,
+      isInInstitution: false,
+      familyOrCaregiverMonthlyIncome: 3000,
+      familyOrCaregiverHouseholdSize: 3,
+    });
+
+    const applicant = await loadApplicantData();
+
+    expect(applicant.bwe).toMatchObject({
+      assessmentSource: "questionnaire",
+      hasChildren: false,
+      livesWithFamilyOrCaregiver: true,
+      dependsOnFamilyOrCaregiver: false,
+      isInInstitution: false,
+      familyOrCaregiverMonthlyIncome: 3000,
+      familyOrCaregiverHouseholdSize: 3,
+    });
+  });
+
+  it("preserves missing questionnaire answers", async () => {
+    const applicant = await loadApplicantData();
+
+    expect(applicant.bwe).toBeNull();
+  });
+
+  it("ignores unsupported questionnaire schema versions", async () => {
+    updateTable("eligibility_questionnaire_answers", [
+      {
+        profile_id: PROFILE_ID,
+        program_code: "BWE",
+        schema_version: 999,
+        answers: {
+          hasChildren: false,
+        },
+      },
+    ]);
+
+    const applicant = await loadApplicantData();
+
+    expect(applicant.bwe).toBeNull();
+  });
+
+  it("does not load another applicant's questionnaire", async () => {
+    updateTable("eligibility_questionnaire_answers", [
+      {
+        profile_id: "another-profile",
+        program_code: "BWE",
+        schema_version: 1,
+        answers: {
+          hasChildren: false,
+        },
+      },
+    ]);
+
+    const applicant = await loadApplicantData();
+
+    expect(applicant.bwe).toBeNull();
+  });
+
+  it("does not use another programme's questionnaire", async () => {
+    updateTable("eligibility_questionnaire_answers", [
+      {
+        profile_id: PROFILE_ID,
+        program_code: "BAT",
+        schema_version: 1,
+        answers: {
+          hasChildren: false,
+        },
+      },
+    ]);
+
+    const applicant = await loadApplicantData();
+
+    expect(applicant.bwe).toBeNull();
+  });
+});
+
+describe("PDA-022 — BWE questionnaire normalization", () => {
+  it("normalizes valid supporting household information", async () => {
+    setBweQuestionnaireAnswers({
+      hasChildren: false,
+      livesWithFamilyOrCaregiver: true,
+      familyOrCaregiverMonthlyIncome: "3000.50",
+      familyOrCaregiverHouseholdSize: "3",
+    });
+
+    const applicant = await loadApplicantData();
+
+    expect(
+        applicant.bwe?.familyOrCaregiverMonthlyIncome
+    ).toBe(3000.5);
+
+    expect(
+        applicant.bwe?.familyOrCaregiverHouseholdSize
+    ).toBe(3);
+  });
+
+  it("normalizes institution type", async () => {
+    setBweQuestionnaireAnswers({
+      isInInstitution: true,
+      institutionType: " DAY_CARE_CENTRE ",
+    });
+
+    const applicant = await loadApplicantData();
+
+    expect(applicant.bwe?.institutionType).toBe(
+        "day_care_centre"
+    );
+  });
+
+  it("preserves false boolean declarations", async () => {
+    setBweQuestionnaireAnswers({
+      hasChildren: false,
+      livesWithFamilyOrCaregiver: false,
+      dependsOnFamilyOrCaregiver: false,
+      isInInstitution: false,
+      careCentreReceivesRationGrant: false,
+      careCentreProvidesFreeServices: false,
+    });
+
+    const applicant = await loadApplicantData();
+
+    expect(applicant.bwe).toMatchObject({
+      hasChildren: false,
+      livesWithFamilyOrCaregiver: false,
+      dependsOnFamilyOrCaregiver: false,
+      isInInstitution: false,
+      careCentreReceivesRationGrant: false,
+      careCentreProvidesFreeServices: false,
+    });
+  });
+
+  it("does not interpret invalid booleans as confirmed facts", async () => {
+    setBweQuestionnaireAnswers({
+      hasChildren: "false",
+      livesWithFamilyOrCaregiver: "true",
+      dependsOnFamilyOrCaregiver: 1,
+      isInInstitution: 0,
+    });
+
+    const applicant = await loadApplicantData();
+
+    expect(applicant.bwe).toMatchObject({
+      hasChildren: null,
+      livesWithFamilyOrCaregiver: null,
+      dependsOnFamilyOrCaregiver: null,
+      isInInstitution: null,
+    });
+  });
+
+  it.each([
+    "",
+    "INVALID",
+    -1,
+    true,
+    null,
+  ])(
+      "preserves invalid supporting income %p as null",
+      async (income) => {
+        setBweQuestionnaireAnswers({
+          familyOrCaregiverMonthlyIncome: income,
+        });
+
+        const applicant = await loadApplicantData();
+
+        expect(
+            applicant.bwe?.familyOrCaregiverMonthlyIncome
+        ).toBeNull();
+      }
+  );
+
+  it.each([
+    "",
+    "INVALID",
+    0,
+    -1,
+    2.5,
+    true,
+    null,
+  ])(
+      "preserves invalid supporting household size %p as null",
+      async (householdSize) => {
+        setBweQuestionnaireAnswers({
+          familyOrCaregiverHouseholdSize: householdSize,
+        });
+
+        const applicant = await loadApplicantData();
+
+        expect(
+            applicant.bwe?.familyOrCaregiverHouseholdSize
+        ).toBeNull();
+      }
+  );
+
+  it("preserves zero supporting household income", async () => {
+    setBweQuestionnaireAnswers({
+      familyOrCaregiverMonthlyIncome: 0,
+      familyOrCaregiverHouseholdSize: 1,
+    });
+
+    const applicant = await loadApplicantData();
+
+    expect(
+        applicant.bwe?.familyOrCaregiverMonthlyIncome
+    ).toBe(0);
+  });
+});
+
+describe("PDA-023 — BWE questionnaire and profile reconciliation", () => {
+  it("uses questionnaire answers when living records are missing", async () => {
+    updateTable("living_arrangements", null);
+
+    setBweQuestionnaireAnswers({
+      hasChildren: false,
+      livesWithFamilyOrCaregiver: true,
+      dependsOnFamilyOrCaregiver: false,
+      isInInstitution: false,
+      familyOrCaregiverMonthlyIncome: 3000,
+      familyOrCaregiverHouseholdSize: 3,
+    });
+
+    const facts = await loadFacts();
+
+    expect(facts.hasChildren).toBe(false);
+    expect(facts.livesWithFamilyOrCaregiver).toBe(true);
+    expect(facts.dependsOnFamilyOrCaregiver).toBe(false);
+    expect(facts.residesInExcludedInstitution).toBe(false);
+    expect(facts.familyOrCaregiverIncomeExceedsPgk).toBe(true);
+  });
+
+  it("preserves conflicting institutional residence as unknown", async () => {
+    updateLivingArrangement({
+      is_in_institution: true,
+      institution_type: "jkm_institution",
+    });
+
+    setBweQuestionnaireAnswers({
+      isInInstitution: false,
+    });
+
+    const facts = await loadFacts();
+
+    expect(facts.residesInExcludedInstitution).toBeNull();
+  });
+
+  it("preserves conflicting children information as unknown", async () => {
+    updateTable("household_members", [
+      createHouseholdMember({
+        relationship: "child",
+      }),
+    ]);
+
+    setBweQuestionnaireAnswers({
+      hasChildren: false,
+    });
+
+    const facts = await loadFacts();
+
+    expect(facts.hasChildren).toBeNull();
+  });
+
+  it("does not infer absence of children from a complete household", async () => {
+    updateProfile({
+      household_members_complete: true,
+    });
+
+    updateTable("household_members", []);
+
+    const facts = await loadFacts();
+
+    expect(facts.hasChildren).toBeNull();
+  });
+
+  it("retrieves recorded care centre exclusion information", async () => {
+    updateLivingArrangement({
+      is_in_institution: true,
+      institution_type: "day_care_centre",
+      receives_ration_grant: true,
+      receives_free_services: true,
+    });
+
+    const applicant = await loadApplicantData();
+
+    expect(
+        applicant.livingArrangement?.receives_ration_grant
+    ).toBe(true);
+
+    expect(
+        applicant.livingArrangement?.receives_free_services
+    ).toBe(true);
+
+    const facts = await loadFacts();
+
+    expect(facts.residesInExcludedCareCentre).toBe(true);
+    expect(facts.residesInExcludedInstitution).toBe(true);
+  });
+});
+
+describe("PDA-024 — BWE assessment using saved questionnaire data", () => {
+  beforeEach(() => {
+    updateTable("household_members", []);
+    updateTable("living_arrangements", null);
+
+    updateFinancialProfile({
+      monthly_household_income: 2000,
+    });
+  });
+
+  it.each([
+    [true, false],
+    [false, true],
+  ])(
+      "supports co-residence %p or dependency %p",
+      async (livesWithFamilyOrCaregiver, dependsOnFamilyOrCaregiver) => {
+        setBweQuestionnaireAnswers({
+          hasChildren: false,
+          livesWithFamilyOrCaregiver,
+          dependsOnFamilyOrCaregiver,
+          isInInstitution: false,
+          familyOrCaregiverMonthlyIncome: 3000,
+          familyOrCaregiverHouseholdSize: 3,
+        });
+
+        const { facts, result } = await evaluateBwe();
+
+        expect(facts.familyOrCaregiverIncomeExceedsPgk).toBe(true);
+
+        expect(result.status).toBe(
+            "manual_verification"
+        );
+
+        expect(result.matchedRuleIds).toEqual([
+          "BWE-002",
+        ]);
+      }
+  );
+
+  it("preserves uncertainty when supporting household size is missing", async () => {
+    setBweQuestionnaireAnswers({
+      hasChildren: false,
+      livesWithFamilyOrCaregiver: true,
+      dependsOnFamilyOrCaregiver: false,
+      isInInstitution: false,
+      familyOrCaregiverMonthlyIncome: 3000,
+    });
+
+    const { facts, result } = await evaluateBwe();
+
+    expect(facts.familyOrCaregiverIncomeExceedsPgk).toBeNull();
+
+    expect(result.status).toBe(
+        "insufficient_information"
+    );
+  });
+
+  it("prevents special consideration for excluded institutional residence", async () => {
+    setBweQuestionnaireAnswers({
+      hasChildren: false,
+      livesWithFamilyOrCaregiver: true,
+      dependsOnFamilyOrCaregiver: false,
+      isInInstitution: true,
+      institutionType: "residential_care_centre",
+      careCentreReceivesRationGrant: true,
+      careCentreProvidesFreeServices: true,
+      familyOrCaregiverMonthlyIncome: 3000,
+      familyOrCaregiverHouseholdSize: 3,
+    });
+
+    const { facts, result } = await evaluateBwe();
+
+    expect(facts.residesInExcludedInstitution).toBe(true);
+
+    expect(result.status).toBe(
+        "potentially_ineligible"
+    );
+
+    expect(result.matchedRuleIds).toEqual([
+      "BWE-003",
+    ]);
+  });
+});
+

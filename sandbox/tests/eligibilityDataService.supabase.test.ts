@@ -732,4 +732,296 @@ describe("BantuanKu - Real Supabase Eligibility Data", () => {
         expect(after.bpt).toEqual(before.bpt);
       }
   );
+
+  test(
+      "SUP-018 - Production service retrieves saved BWE questionnaire",
+      async () => {
+        const profileId = await getTestProfileId();
+
+        const { data: questionnaire, error } =
+            await supabaseTestClient
+                .from("eligibility_questionnaire_answers")
+                .select("schema_version, answers")
+                .eq("profile_id", profileId)
+                .eq("program_code", "BWE")
+                .maybeSingle();
+
+        expect(error).toBeNull();
+
+        const applicant = await getApplicantEligibilityData();
+
+        if (!questionnaire || questionnaire.schema_version !== 1) {
+          expect(applicant.bwe).toBeNull();
+          return;
+        }
+
+        expect(applicant.bwe).not.toBeNull();
+
+        expect(applicant.bwe?.assessmentSource).toBe(
+            "questionnaire"
+        );
+
+        const answers = questionnaire.answers;
+
+        expect(applicant.bwe?.hasChildren).toBe(
+            typeof answers.hasChildren === "boolean"
+                ? answers.hasChildren
+                : null
+        );
+
+        expect(applicant.bwe?.isInInstitution).toBe(
+            typeof answers.isInInstitution === "boolean"
+                ? answers.isInInstitution
+                : null
+        );
+      }
+  );
+
+  test(
+      "SUP-019 - BWE application assessment source is preserved",
+      async () => {
+        const applicant = await getApplicantEligibilityData({
+          bwe: {
+            assessmentSource: "application",
+            livesWithFamilyOrCaregiver: true,
+            dependsOnFamilyOrCaregiver: false,
+            isInInstitution: false,
+          },
+        });
+
+        expect(applicant.bwe?.assessmentSource).toBe(
+            "application"
+        );
+
+        const facts = buildEligibilityFacts(applicant);
+
+        expect(facts.livesWithFamilyOrCaregiver).toBe(true);
+        expect(facts.dependsOnFamilyOrCaregiver).toBe(false);
+        expect(facts.residesInExcludedInstitution).toBe(false);
+      }
+  );
+
+  test(
+      "SUP-020 - BWE questionnaire is the default assessment source",
+      async () => {
+        const applicant = await getApplicantEligibilityData({
+          bwe: {
+            hasChildren: false,
+          },
+        });
+
+        expect(applicant.bwe?.assessmentSource).toBe(
+            "questionnaire"
+        );
+      }
+  );
+
+  test(
+      "SUP-021 - Final BWE declaration preserves false and null values",
+      async () => {
+        const applicant = await getApplicantEligibilityData({
+          bwe: {
+            assessmentSource: "application",
+            livesWithFamilyOrCaregiver: false,
+            dependsOnFamilyOrCaregiver: null,
+            isInInstitution: null,
+          },
+        });
+
+        const facts = buildEligibilityFacts(applicant);
+
+        expect(facts.livesWithFamilyOrCaregiver).toBe(false);
+        expect(facts.dependsOnFamilyOrCaregiver).toBeNull();
+        expect(facts.residesInExcludedInstitution).toBeNull();
+      }
+  );
+
+  test.each([
+    "jkm_institution",
+    "day_care_centre",
+    "residential_care_centre",
+    "other",
+  ])(
+      "SUP-022 - Preserves valid BWE institution type %s",
+      async (institutionType) => {
+        const applicant = await getApplicantEligibilityData({
+          bwe: {
+            assessmentSource: "application",
+            isInInstitution: true,
+            institutionType,
+          },
+        });
+
+        expect(applicant.bwe?.institutionType).toBe(
+            institutionType
+        );
+      }
+  );
+
+  test(
+      "SUP-023 - Final BWE application excludes a JKM institution",
+      async () => {
+        const applicant = await getApplicantEligibilityData({
+          bwe: {
+            assessmentSource: "application",
+            isInInstitution: true,
+            institutionType: "jkm_institution",
+          },
+        });
+
+        const facts = buildEligibilityFacts(applicant);
+
+        expect(facts.residesInJkmInstitution).toBe(true);
+        expect(facts.residesInExcludedInstitution).toBe(true);
+      }
+  );
+
+  test.each([
+    [true, true, true],
+    [true, false, false],
+    [false, true, false],
+    [false, false, false],
+    [true, null, null],
+    [null, true, null],
+  ])(
+      "SUP-024 - BWE care centre grant %p and free services %p produce exclusion %p",
+      async (
+          careCentreReceivesRationGrant,
+          careCentreProvidesFreeServices,
+          expected
+      ) => {
+        const applicant = await getApplicantEligibilityData({
+          bwe: {
+            assessmentSource: "application",
+            isInInstitution: true,
+            institutionType: "residential_care_centre",
+            careCentreReceivesRationGrant,
+            careCentreProvidesFreeServices,
+          },
+        });
+
+        const facts = buildEligibilityFacts(applicant);
+
+        expect(facts.residesInExcludedInstitution).toBe(
+            expected
+        );
+      }
+  );
+
+  test(
+      "SUP-025 - Explicit BWE null override does not load saved answers",
+      async () => {
+        const applicant = await getApplicantEligibilityData({
+          bwe: null,
+        });
+
+        expect(applicant.bwe).toBeNull();
+      }
+  );
+
+  test(
+      "SUP-026 - Final BWE assessment does not overwrite saved questionnaire",
+      async () => {
+        const before = await getApplicantEligibilityData();
+
+        const application = await getApplicantEligibilityData({
+          bwe: {
+            assessmentSource: "application",
+            hasChildren: false,
+            livesWithFamilyOrCaregiver: true,
+            dependsOnFamilyOrCaregiver: false,
+            isInInstitution: false,
+            familyOrCaregiverMonthlyIncome: 3000,
+            familyOrCaregiverHouseholdSize: 3,
+          },
+        });
+
+        expect(application.bwe?.assessmentSource).toBe(
+            "application"
+        );
+
+        expect(
+            application.bwe?.familyOrCaregiverMonthlyIncome
+        ).toBe(3000);
+
+        expect(
+            application.bwe?.familyOrCaregiverHouseholdSize
+        ).toBe(3);
+
+        const after = await getApplicantEligibilityData();
+
+        expect(after.bwe).toEqual(before.bwe);
+      }
+  );
+
+  test(
+      "SUP-027 - Supporting household income does not replace applicant income",
+      async () => {
+        const before = await getApplicantEligibilityData();
+
+        const applicant = await getApplicantEligibilityData({
+          bwe: {
+            assessmentSource: "application",
+            hasChildren: false,
+            livesWithFamilyOrCaregiver: true,
+            familyOrCaregiverMonthlyIncome: 5000,
+            familyOrCaregiverHouseholdSize: 3,
+          },
+        });
+
+        const facts = buildEligibilityFacts(applicant);
+
+        expect(facts.monthlyHouseholdIncome).toBe(
+            before.financialProfile?.monthly_household_income ?? null
+        );
+
+        expect(applicant.bwe?.familyOrCaregiverMonthlyIncome).toBe(
+            5000
+        );
+      }
+  );
+
+  test(
+      "SUP-028 - Living arrangement retrieval includes BWE institution fields",
+      async () => {
+        const profileId = await getTestProfileId();
+
+        const { data: livingArrangement, error } =
+            await supabaseTestClient
+                .from("living_arrangements")
+                .select(`
+                is_in_institution,
+                institution_type,
+                receives_ration_grant,
+                receives_free_services
+              `)
+                .eq("profile_id", profileId)
+                .maybeSingle();
+
+        expect(error).toBeNull();
+
+        const applicant = await getApplicantEligibilityData();
+
+        if (!livingArrangement) {
+          expect(applicant.livingArrangement).toBeNull();
+          return;
+        }
+
+        expect(
+            applicant.livingArrangement?.is_in_institution
+        ).toBe(livingArrangement.is_in_institution);
+
+        expect(
+            applicant.livingArrangement?.institution_type
+        ).toBe(livingArrangement.institution_type);
+
+        expect(
+            applicant.livingArrangement?.receives_ration_grant
+        ).toBe(livingArrangement.receives_ration_grant);
+
+        expect(
+            applicant.livingArrangement?.receives_free_services
+        ).toBe(livingArrangement.receives_free_services);
+      }
+  );
 });

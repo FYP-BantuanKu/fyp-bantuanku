@@ -5,6 +5,7 @@ import EligibilityQuestionnaireScreen from "../screens/eligibility/EligibilityQu
 import StrApplicationScreen from "../screens/applications/str/StrApplicationScreen";
 import JkmApplicationScreen from "../screens/applications/jkm/JkmApplicationScreen";
 import type { JkmProgramCode } from "../types/applications";
+import type { EligibilityProgramCode } from "../types/eligibilityQuestions";
 
 export type HomeStackParamList = {
   HomeScreen: {
@@ -12,7 +13,7 @@ export type HomeStackParamList = {
   } | undefined;
 
   EligibilityQuestionnaire: {
-    programCode: "BAT" | "BPT";
+    programCode: EligibilityProgramCode;
   };
 
   StrApplication: {

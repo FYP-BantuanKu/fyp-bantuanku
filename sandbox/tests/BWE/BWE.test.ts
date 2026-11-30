@@ -203,6 +203,150 @@ const testCases: BweTestCase[] = [
       "BWE-003": null,
     },
   },
+  {
+    id: "BWE-TC-006",
+    name: "Special Consideration Through Co-residence",
+
+    facts: {
+      age: 65,
+      ageByBirthYear: 65,
+      citizenship: "Malaysian",
+      residenceCountry: "Malaysia",
+
+      monthlyHouseholdIncome: 2000,
+      perCapitaHouseholdIncome: 1000,
+
+      hasChildren: false,
+      livesWithFamilyOrCaregiver: true,
+      dependsOnFamilyOrCaregiver: false,
+      familyOrCaregiverIncomeExceedsPgk: true,
+      residesInExcludedInstitution: false,
+    },
+
+    expectedStatus: "manual_verification",
+
+    expectedRuleStates: {
+      "BWE-001": false,
+      "BWE-002": true,
+      "BWE-003": false,
+    },
+  },
+
+  {
+    id: "BWE-TC-007",
+    name: "Special Consideration Through Dependency",
+
+    facts: {
+      age: 65,
+      ageByBirthYear: 65,
+      citizenship: "Malaysian",
+      residenceCountry: "Malaysia",
+
+      monthlyHouseholdIncome: 2000,
+      perCapitaHouseholdIncome: 1000,
+
+      hasChildren: false,
+      livesWithFamilyOrCaregiver: false,
+      dependsOnFamilyOrCaregiver: true,
+      familyOrCaregiverIncomeExceedsPgk: true,
+      residesInExcludedInstitution: false,
+    },
+
+    expectedStatus: "manual_verification",
+
+    expectedRuleStates: {
+      "BWE-001": false,
+      "BWE-002": true,
+      "BWE-003": false,
+    },
+  },
+
+  {
+    id: "BWE-TC-008",
+    name: "No Family or Caregiver Support",
+
+    facts: {
+      age: 65,
+      ageByBirthYear: 65,
+      citizenship: "Malaysian",
+      residenceCountry: "Malaysia",
+
+      monthlyHouseholdIncome: 2000,
+      perCapitaHouseholdIncome: 1000,
+
+      hasChildren: false,
+      livesWithFamilyOrCaregiver: false,
+      dependsOnFamilyOrCaregiver: false,
+      familyOrCaregiverIncomeExceedsPgk: null,
+      residesInExcludedInstitution: false,
+    },
+
+    expectedStatus: "potentially_ineligible",
+
+    expectedRuleStates: {
+      "BWE-001": false,
+      "BWE-002": false,
+      "BWE-003": true,
+    },
+  },
+
+  {
+    id: "BWE-TC-009",
+    name: "Unknown Supporting Household PGK",
+
+    facts: {
+      age: 65,
+      ageByBirthYear: 65,
+      citizenship: "Malaysian",
+      residenceCountry: "Malaysia",
+
+      monthlyHouseholdIncome: 2000,
+      perCapitaHouseholdIncome: 1000,
+
+      hasChildren: false,
+      livesWithFamilyOrCaregiver: true,
+      dependsOnFamilyOrCaregiver: false,
+      familyOrCaregiverIncomeExceedsPgk: null,
+      residesInExcludedInstitution: false,
+    },
+
+    expectedStatus: "insufficient_information",
+
+    expectedRuleStates: {
+      "BWE-001": false,
+      "BWE-002": null,
+      "BWE-003": null,
+    },
+  },
+
+  {
+    id: "BWE-TC-010",
+    name: "Standard and Special Consideration Pathways Overlap",
+
+    facts: {
+      age: 65,
+      ageByBirthYear: 65,
+      citizenship: "Malaysian",
+      residenceCountry: "Malaysia",
+
+      monthlyHouseholdIncome: 1000,
+      perCapitaHouseholdIncome: 500,
+
+      hasChildren: false,
+      livesWithFamilyOrCaregiver: true,
+      dependsOnFamilyOrCaregiver: false,
+      familyOrCaregiverIncomeExceedsPgk: true,
+      residesInExcludedInstitution: false,
+    },
+
+    expectedStatus: "manual_verification",
+
+    expectedRuleStates: {
+      "BWE-001": true,
+      "BWE-002": true,
+      "BWE-003": false,
+    },
+  },
 ];
 
 describe("BantuanKu - BWE Eligibility Engine", () => {

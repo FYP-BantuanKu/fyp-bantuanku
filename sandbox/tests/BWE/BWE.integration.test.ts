@@ -214,7 +214,7 @@ describe("BantuanKu - BWE Assessment Integration", () => {
   test("BWE-INT-007 - Criteria Version", async () => {
     const assessment = await assessApplicantEligibility("BWE");
 
-    expect(assessment.criteriaVersion).toBe(1);
+    expect(assessment.criteriaVersion).toBe(2);
     expect(assessment.programCode).toBe("BWE");
   });
 
@@ -238,7 +238,7 @@ describe("BantuanKu - BWE Assessment Integration", () => {
     ).toBe("preliminary_match");
   });
 
-  test("BWE-INT-009 - Dynamic Thresholds", async () => {
+  test("009 - Dynamic Thresholds", async () => {
     const assessment = await assessApplicantEligibility(
         "BWE",
         {
@@ -263,5 +263,257 @@ describe("BantuanKu - BWE Assessment Integration", () => {
     expect(
         new Date(assessment.assessedAt).toISOString()
     ).toBe(assessment.assessedAt);
+  });
+
+  test.each([
+    [true, false],
+    [false, true],
+    [true, null],
+    [null, true],
+  ])(
+      "BWE-INT-011 - Special consideration with co-residence %p and dependency %p",
+      async (livesWithFamilyOrCaregiver, dependsOnFamilyOrCaregiver) => {
+        mockGetApplicantEligibilityData.mockResolvedValue(
+            createApplicant({
+              householdMembers: [],
+              livingArrangement: null,
+
+              financialProfile: {
+                monthly_personal_income: 500,
+                monthly_household_income: 2000,
+              },
+
+              bwe: {
+                assessmentSource: "questionnaire",
+                hasChildren: false,
+                livesWithFamilyOrCaregiver,
+                dependsOnFamilyOrCaregiver,
+                isInInstitution: false,
+                familyOrCaregiverMonthlyIncome: 3000,
+                familyOrCaregiverHouseholdSize: 3,
+              },
+            })
+        );
+
+        const assessment = await assessApplicantEligibility("BWE");
+
+        expect(assessment.facts.hasChildren).toBe(false);
+
+        expect(
+            assessment.facts.livesWithFamilyOrCaregiver
+        ).toBe(livesWithFamilyOrCaregiver);
+
+        expect(
+            assessment.facts.dependsOnFamilyOrCaregiver
+        ).toBe(dependsOnFamilyOrCaregiver);
+
+        expect(
+            assessment.facts.familyOrCaregiverIncomeExceedsPgk
+        ).toBe(true);
+
+        expect(assessment.result.status).toBe(
+            "manual_verification"
+        );
+
+        expect(assessment.result.matchedRuleIds).toEqual([
+          "BWE-002",
+        ]);
+      }
+  );
+
+  test("BWE-INT-012 - Missing supporting household size", async () => {
+    mockGetApplicantEligibilityData.mockResolvedValue(
+        createApplicant({
+          householdMembers: [],
+          livingArrangement: null,
+
+          financialProfile: {
+            monthly_personal_income: 500,
+            monthly_household_income: 2000,
+          },
+
+          bwe: {
+            hasChildren: false,
+            livesWithFamilyOrCaregiver: true,
+            dependsOnFamilyOrCaregiver: false,
+            isInInstitution: false,
+            familyOrCaregiverMonthlyIncome: 3000,
+            familyOrCaregiverHouseholdSize: null,
+          },
+        })
+    );
+
+    const assessment = await assessApplicantEligibility("BWE");
+
+    expect(
+        assessment.facts.familyOrCaregiverIncomeExceedsPgk
+    ).toBeNull();
+
+    expect(assessment.result.status).toBe(
+        "insufficient_information"
+    );
+  });
+
+  test("BWE-INT-013 - Supporting household does not exceed PGK", async () => {
+    mockGetApplicantEligibilityData.mockResolvedValue(
+        createApplicant({
+          householdMembers: [],
+          livingArrangement: null,
+
+          financialProfile: {
+            monthly_personal_income: 500,
+            monthly_household_income: 2000,
+          },
+
+          bwe: {
+            hasChildren: false,
+            livesWithFamilyOrCaregiver: true,
+            dependsOnFamilyOrCaregiver: false,
+            isInInstitution: false,
+            familyOrCaregiverMonthlyIncome: 1236,
+            familyOrCaregiverHouseholdSize: 2,
+          },
+        })
+    );
+
+    const assessment = await assessApplicantEligibility("BWE");
+
+    expect(
+        assessment.facts.familyOrCaregiverIncomeExceedsPgk
+    ).toBe(false);
+
+    expect(assessment.result.status).toBe(
+        "potentially_ineligible"
+    );
+
+    expect(assessment.result.matchedRuleIds).toEqual([
+      "BWE-003",
+    ]);
+  });
+
+  test("BWE-INT-014 - Conflicting institution declarations", async () => {
+    mockGetApplicantEligibilityData.mockResolvedValue(
+        createApplicant({
+          livingArrangement: {
+            ...createApplicant().livingArrangement!,
+            is_in_institution: true,
+            institution_type: "jkm_institution",
+          },
+
+          bwe: {
+            assessmentSource: "questionnaire",
+            isInInstitution: false,
+          },
+        })
+    );
+
+    const assessment = await assessApplicantEligibility("BWE");
+
+    expect(
+        assessment.facts.residesInExcludedInstitution
+    ).toBeNull();
+
+    expect(assessment.result.status).toBe(
+        "insufficient_information"
+    );
+  });
+
+  test("BWE-INT-015 - Final application institution declaration takes precedence", async () => {
+    mockGetApplicantEligibilityData.mockResolvedValue(
+        createApplicant({
+          livingArrangement: {
+            ...createApplicant().livingArrangement!,
+            is_in_institution: true,
+            institution_type: "jkm_institution",
+          },
+
+          bwe: {
+            assessmentSource: "application",
+            isInInstitution: false,
+          },
+        })
+    );
+
+    const assessment = await assessApplicantEligibility("BWE");
+
+    expect(
+        assessment.facts.residesInExcludedInstitution
+    ).toBe(false);
+
+    expect(assessment.result.status).toBe(
+        "potentially_eligible"
+    );
+
+    expect(assessment.result.matchedRuleIds).toEqual([
+      "BWE-001",
+    ]);
+  });
+
+  test("BWE-INT-016 - Recorded child conflicts with questionnaire declaration", async () => {
+    mockGetApplicantEligibilityData.mockResolvedValue(
+        createApplicant({
+          livingArrangement: null,
+
+          financialProfile: {
+            monthly_personal_income: 500,
+            monthly_household_income: 2000,
+          },
+
+          bwe: {
+            hasChildren: false,
+            livesWithFamilyOrCaregiver: true,
+            dependsOnFamilyOrCaregiver: true,
+            isInInstitution: false,
+            familyOrCaregiverMonthlyIncome: 3000,
+            familyOrCaregiverHouseholdSize: 3,
+          },
+        })
+    );
+
+    const assessment = await assessApplicantEligibility("BWE");
+
+    expect(assessment.facts.hasChildren).toBeNull();
+
+    expect(assessment.result.status).toBe(
+        "insufficient_information"
+    );
+  });
+
+  test("BWE-INT-017 - Applicant residing overseas cannot qualify for special consideration", async () => {
+    mockGetApplicantEligibilityData.mockResolvedValue(
+        createApplicant({
+          householdMembers: [],
+          livingArrangement: null,
+
+          address: {
+            state_territory: null,
+            country_code: "SG",
+          },
+
+          financialProfile: {
+            monthly_personal_income: 500,
+            monthly_household_income: 2000,
+          },
+
+          bwe: {
+            hasChildren: false,
+            livesWithFamilyOrCaregiver: true,
+            dependsOnFamilyOrCaregiver: true,
+            isInInstitution: false,
+            familyOrCaregiverMonthlyIncome: 3000,
+            familyOrCaregiverHouseholdSize: 3,
+          },
+        })
+    );
+
+    const assessment = await assessApplicantEligibility("BWE");
+
+    expect(assessment.result.status).toBe(
+        "potentially_ineligible"
+    );
+
+    expect(assessment.result.matchedRuleIds).toEqual([
+      "BWE-003",
+    ]);
   });
 });

@@ -1416,3 +1416,540 @@ describe("Eligibility Facts - BA", () => {
     });
   });
 });
+
+// BWE tests
+describe("Eligibility Facts - BWE", () => {
+  type BweInput = NonNullable<EligibilityFactsInput["bwe"]>;
+
+  type LivingArrangement = NonNullable<
+      EligibilityFactsInput["livingArrangement"]
+  >;
+
+  function createBweApplicant(
+      overrides: Partial<BweInput> = {},
+      applicantOverrides: Partial<EligibilityFactsInput> = {}
+  ): EligibilityFactsInput {
+    return createApplicant({
+      householdMembers: [],
+      householdMembersComplete: true,
+      livingArrangement: null,
+
+      ...applicantOverrides,
+
+      bwe: {
+        assessmentSource: "questionnaire",
+        hasChildren: false,
+        livesWithFamilyOrCaregiver: true,
+        dependsOnFamilyOrCaregiver: false,
+        isInInstitution: false,
+        familyOrCaregiverMonthlyIncome: 3000,
+        familyOrCaregiverHouseholdSize: 3,
+
+        ...overrides,
+      },
+    });
+  }
+
+  function createLivingArrangement(
+      overrides: Partial<LivingArrangement> = {}
+  ): LivingArrangement {
+    return {
+      lives_with_family: null,
+      depends_on_family: null,
+      depends_on_caregiver: null,
+      is_in_institution: null,
+      institution_type: null,
+      receives_ration_grant: null,
+      receives_free_services: null,
+
+      ...overrides,
+    };
+  }
+
+  function getFacts(
+      overrides: Partial<BweInput> = {},
+      applicantOverrides: Partial<EligibilityFactsInput> = {}
+  ) {
+    return buildEligibilityFacts(
+        createBweApplicant(overrides, applicantOverrides),
+        REFERENCE_DATE
+    );
+  }
+
+  // Supporting household PGK assessment
+  test.each<[number | null, number | null, boolean | null]>([
+    [3000, 3, true],
+    [1235, 2, false],
+    [1236, 2, false],
+    [1236.01, 2, true],
+    [1237, 2, true],
+    [1391, 4, false],
+    [1392, 4, false],
+    [1392.01, 4, true],
+    [1393, 4, true],
+    [2000, 6, false],
+    [1500, 3, true],
+    [0, 1, false],
+    [3000, null, null],
+    [1000, null, false],
+    [null, 3, null],
+    [null, null, null],
+    [3000, 0, null],
+    [3000, -1, null],
+    [3000, 2.5, null],
+    [-100, 3, null],
+    [Number.NaN, 3, null],
+    [Number.POSITIVE_INFINITY, 3, null],
+    [3000, Number.NaN, null],
+    [3000, Number.POSITIVE_INFINITY, null],
+  ])(
+      "BWE-FACT-PGK - Income %s, household size %s produces %s",
+      (income, householdSize, expected) => {
+        const facts = getFacts({
+          familyOrCaregiverMonthlyIncome: income,
+          familyOrCaregiverHouseholdSize: householdSize,
+        });
+
+        expect(
+            facts.familyOrCaregiverIncomeExceedsPgk
+        ).toBe(expected);
+      }
+  );
+
+  test("BWE-FACT-001 - Supporting income is assessed for co-residence", () => {
+    const facts = getFacts({
+      livesWithFamilyOrCaregiver: true,
+      dependsOnFamilyOrCaregiver: false,
+    });
+
+    expect(facts.livesWithFamilyOrCaregiver).toBe(true);
+    expect(facts.dependsOnFamilyOrCaregiver).toBe(false);
+    expect(facts.familyOrCaregiverIncomeExceedsPgk).toBe(true);
+  });
+
+  test("BWE-FACT-002 - Supporting income is assessed for dependency", () => {
+    const facts = getFacts({
+      livesWithFamilyOrCaregiver: false,
+      dependsOnFamilyOrCaregiver: true,
+    });
+
+    expect(facts.livesWithFamilyOrCaregiver).toBe(false);
+    expect(facts.dependsOnFamilyOrCaregiver).toBe(true);
+    expect(facts.familyOrCaregiverIncomeExceedsPgk).toBe(true);
+  });
+
+  test("BWE-FACT-003 - Supporting income is not assessed without family support", () => {
+    const facts = getFacts({
+      livesWithFamilyOrCaregiver: false,
+      dependsOnFamilyOrCaregiver: false,
+    });
+
+    expect(facts.familyOrCaregiverIncomeExceedsPgk).toBeNull();
+  });
+
+  test("BWE-FACT-004 - Supporting income is not assessed when applicant has children", () => {
+    const facts = getFacts({
+      hasChildren: true,
+    });
+
+    expect(facts.hasChildren).toBe(true);
+    expect(facts.familyOrCaregiverIncomeExceedsPgk).toBeNull();
+  });
+
+  test("BWE-FACT-005 - Supporting income is not assessed when children status is unknown", () => {
+    const facts = getFacts({
+      hasChildren: null,
+    });
+
+    expect(facts.hasChildren).toBeNull();
+    expect(facts.familyOrCaregiverIncomeExceedsPgk).toBeNull();
+  });
+
+  test("BWE-FACT-006 - Unknown support status remains unresolved", () => {
+    const facts = getFacts({
+      livesWithFamilyOrCaregiver: null,
+      dependsOnFamilyOrCaregiver: false,
+    });
+
+    expect(facts.familyOrCaregiverIncomeExceedsPgk).toBeNull();
+  });
+
+  test("BWE-FACT-007 - Supporting income does not replace applicant household income", () => {
+    const facts = getFacts({
+      familyOrCaregiverMonthlyIncome: 6000,
+      familyOrCaregiverHouseholdSize: 3,
+    });
+
+    expect(facts.monthlyHouseholdIncome).toBe(1000);
+    expect(facts.householdSize).toBe(1);
+    expect(facts.perCapitaHouseholdIncome).toBe(1000);
+    expect(facts.familyOrCaregiverIncomeExceedsPgk).toBe(true);
+  });
+
+  // Children information
+  test("BWE-FACT-008 - Questionnaire confirms absence of children", () => {
+    const facts = getFacts({
+      hasChildren: false,
+    });
+
+    expect(facts.hasChildren).toBe(false);
+  });
+
+  test("BWE-FACT-009 - Questionnaire identifies children outside household", () => {
+    const facts = getFacts({
+      hasChildren: true,
+    });
+
+    expect(facts.hasChildren).toBe(true);
+  });
+
+  test("BWE-FACT-010 - Recorded child conflicts with questionnaire declaration", () => {
+    const facts = getFacts(
+        {
+          hasChildren: false,
+        },
+        {
+          householdMembers: [
+            createHouseholdMember(),
+          ],
+        }
+    );
+
+    expect(facts.hasChildren).toBeNull();
+    expect(facts.familyOrCaregiverIncomeExceedsPgk).toBeNull();
+  });
+
+  test("BWE-FACT-011 - Complete household does not establish absence of children", () => {
+    const facts = getFacts({
+      hasChildren: null,
+    });
+
+    expect(facts.hasChildren).toBeNull();
+  });
+
+  // Institution status reconciliation
+  test.each<[boolean | null, boolean | null, boolean | null]>([
+    [false, false, false],
+    [true, false, null],
+    [false, true, null],
+    [null, false, false],
+    [false, null, false],
+    [null, null, null],
+  ])(
+      "BWE-FACT-RESIDENCE - Profile %s and questionnaire %s produce exclusion %s",
+      (recorded, declared, expected) => {
+        const facts = getFacts(
+            {
+              isInInstitution: declared,
+            },
+            {
+              livingArrangement: createLivingArrangement({
+                is_in_institution: recorded,
+              }),
+            }
+        );
+
+        expect(
+            facts.residesInExcludedInstitution
+        ).toBe(expected);
+      }
+  );
+
+  // Institution exclusion conditions
+  test.each<[
+        string | null,
+        boolean | null,
+        boolean | null,
+        boolean | null
+  ]>([
+    ["jkm_institution", null, null, true],
+    ["other", null, null, false],
+    [null, null, null, null],
+    ["day_care_centre", true, true, true],
+    ["day_care_centre", true, false, false],
+    ["day_care_centre", false, true, false],
+    ["day_care_centre", false, false, false],
+    ["day_care_centre", true, null, null],
+    ["day_care_centre", null, true, null],
+    ["day_care_centre", false, null, false],
+    ["day_care_centre", null, false, false],
+    ["day_care_centre", null, null, null],
+    ["residential_care_centre", true, true, true],
+    ["residential_care_centre", true, false, false],
+    ["residential_care_centre", false, true, false],
+    ["residential_care_centre", null, null, null],
+  ])(
+      "BWE-FACT-INSTITUTION - Type %s, grant %s, free services %s produces %s",
+      (institutionType, grant, freeServices, expected) => {
+        const facts = getFacts({
+          isInInstitution: true,
+          institutionType:
+              institutionType as BweInput["institutionType"],
+          careCentreReceivesRationGrant: grant,
+          careCentreProvidesFreeServices: freeServices,
+        });
+
+        expect(
+            facts.residesInExcludedInstitution
+        ).toBe(expected);
+      }
+  );
+
+  test("BWE-FACT-012 - Conflicting institution types remain unresolved", () => {
+    const facts = getFacts(
+        {
+          isInInstitution: true,
+          institutionType: "other",
+        },
+        {
+          livingArrangement: createLivingArrangement({
+            is_in_institution: true,
+            institution_type: "jkm_institution",
+          }),
+        }
+    );
+
+    expect(facts.residesInJkmInstitution).toBeNull();
+    expect(facts.residesInExcludedInstitution).toBeNull();
+  });
+
+  test("BWE-FACT-013 - Conflicting ration grant declarations remain unresolved", () => {
+    const facts = getFacts(
+        {
+          isInInstitution: true,
+          institutionType: "day_care_centre",
+          careCentreReceivesRationGrant: false,
+          careCentreProvidesFreeServices: true,
+        },
+        {
+          livingArrangement: createLivingArrangement({
+            is_in_institution: true,
+            institution_type: "day_care_centre",
+            receives_ration_grant: true,
+            receives_free_services: true,
+          }),
+        }
+    );
+
+    expect(facts.residesInExcludedCareCentre).toBeNull();
+    expect(facts.residesInExcludedInstitution).toBeNull();
+  });
+
+  test("BWE-FACT-014 - Conflicting free service declarations remain unresolved", () => {
+    const facts = getFacts(
+        {
+          isInInstitution: true,
+          institutionType: "residential_care_centre",
+          careCentreReceivesRationGrant: true,
+          careCentreProvidesFreeServices: false,
+        },
+        {
+          livingArrangement: createLivingArrangement({
+            is_in_institution: true,
+            institution_type: "residential_care_centre",
+            receives_ration_grant: true,
+            receives_free_services: true,
+          }),
+        }
+    );
+
+    expect(facts.residesInExcludedCareCentre).toBeNull();
+    expect(facts.residesInExcludedInstitution).toBeNull();
+  });
+
+  test("BWE-FACT-015 - Stale institution details are ignored outside an institution", () => {
+    const facts = getFacts({
+      isInInstitution: false,
+      institutionType: "jkm_institution",
+      careCentreReceivesRationGrant: true,
+      careCentreProvidesFreeServices: true,
+    });
+
+    expect(facts.residesInJkmInstitution).toBe(false);
+    expect(facts.residesInExcludedCareCentre).toBe(false);
+    expect(facts.residesInExcludedInstitution).toBe(false);
+  });
+
+  test("BWE-FACT-016 - Stale institution type does not resolve unknown residence", () => {
+    const facts = getFacts({
+      isInInstitution: null,
+      institutionType: "other",
+    });
+
+    expect(facts.residesInExcludedInstitution).toBeNull();
+  });
+
+  // Family and caregiver reconciliation
+  test("BWE-FACT-017 - Conflicting family co-residence remains unresolved", () => {
+    const facts = getFacts(
+        {
+          livesWithFamilyOrCaregiver: false,
+        },
+        {
+          livingArrangement: createLivingArrangement({
+            lives_with_family: true,
+          }),
+        }
+    );
+
+    expect(facts.livesWithFamilyOrCaregiver).toBeNull();
+    expect(facts.familyOrCaregiverIncomeExceedsPgk).toBeNull();
+  });
+
+  test("BWE-FACT-018 - Not living with family does not exclude caregiver co-residence", () => {
+    const facts = getFacts(
+        {
+          livesWithFamilyOrCaregiver: true,
+        },
+        {
+          livingArrangement: createLivingArrangement({
+            lives_with_family: false,
+          }),
+        }
+    );
+
+    expect(facts.livesWithFamilyOrCaregiver).toBe(true);
+  });
+
+  test("BWE-FACT-019 - Conflicting dependency declarations remain unresolved", () => {
+    const facts = getFacts(
+        {
+          livesWithFamilyOrCaregiver: false,
+          dependsOnFamilyOrCaregiver: false,
+        },
+        {
+          livingArrangement: createLivingArrangement({
+            depends_on_family: true,
+            depends_on_caregiver: false,
+          }),
+        }
+    );
+
+    expect(facts.dependsOnFamilyOrCaregiver).toBeNull();
+    expect(facts.familyOrCaregiverIncomeExceedsPgk).toBeNull();
+  });
+
+  test("BWE-FACT-020 - Confirmed co-residence satisfies support despite unknown dependency", () => {
+    const facts = getFacts({
+      livesWithFamilyOrCaregiver: true,
+      dependsOnFamilyOrCaregiver: null,
+    });
+
+    expect(facts.familyOrCaregiverIncomeExceedsPgk).toBe(true);
+  });
+
+  // Final application assessment
+  test("BWE-FACT-021 - Final application overrides recorded institution residence", () => {
+    const facts = getFacts(
+        {
+          assessmentSource: "application",
+          isInInstitution: false,
+        },
+        {
+          livingArrangement: createLivingArrangement({
+            is_in_institution: true,
+            institution_type: "jkm_institution",
+          }),
+        }
+    );
+
+    expect(facts.residesInExcludedInstitution).toBe(false);
+  });
+
+  test("BWE-FACT-022 - Final application preserves unknown institution residence", () => {
+    const facts = getFacts(
+        {
+          assessmentSource: "application",
+          isInInstitution: null,
+        },
+        {
+          livingArrangement: createLivingArrangement({
+            is_in_institution: false,
+          }),
+        }
+    );
+
+    expect(facts.residesInExcludedInstitution).toBeNull();
+  });
+
+  test("BWE-FACT-023 - Final application overrides recorded institution type", () => {
+    const facts = getFacts(
+        {
+          assessmentSource: "application",
+          isInInstitution: true,
+          institutionType: "other",
+        },
+        {
+          livingArrangement: createLivingArrangement({
+            is_in_institution: true,
+            institution_type: "jkm_institution",
+          }),
+        }
+    );
+
+    expect(facts.residesInExcludedInstitution).toBe(false);
+  });
+
+  test("BWE-FACT-024 - Final application overrides recorded care centre information", () => {
+    const facts = getFacts(
+        {
+          assessmentSource: "application",
+          isInInstitution: true,
+          institutionType: "day_care_centre",
+          careCentreReceivesRationGrant: true,
+          careCentreProvidesFreeServices: false,
+        },
+        {
+          livingArrangement: createLivingArrangement({
+            is_in_institution: true,
+            institution_type: "day_care_centre",
+            receives_ration_grant: true,
+            receives_free_services: true,
+          }),
+        }
+    );
+
+    expect(facts.residesInExcludedCareCentre).toBe(false);
+    expect(facts.residesInExcludedInstitution).toBe(false);
+  });
+
+  test("BWE-FACT-025 - Final application overrides recorded family support", () => {
+    const facts = getFacts(
+        {
+          assessmentSource: "application",
+          livesWithFamilyOrCaregiver: false,
+          dependsOnFamilyOrCaregiver: false,
+        },
+        {
+          livingArrangement: createLivingArrangement({
+            lives_with_family: true,
+            depends_on_family: true,
+          }),
+        }
+    );
+
+    expect(facts.livesWithFamilyOrCaregiver).toBe(false);
+    expect(facts.dependsOnFamilyOrCaregiver).toBe(false);
+    expect(facts.familyOrCaregiverIncomeExceedsPgk).toBeNull();
+  });
+
+  test("BWE-FACT-026 - Final application preserves unknown family support", () => {
+    const facts = getFacts(
+        {
+          assessmentSource: "application",
+          livesWithFamilyOrCaregiver: null,
+          dependsOnFamilyOrCaregiver: null,
+        },
+        {
+          livingArrangement: createLivingArrangement({
+            lives_with_family: true,
+            depends_on_family: true,
+          }),
+        }
+    );
+
+    expect(facts.livesWithFamilyOrCaregiver).toBeNull();
+    expect(facts.dependsOnFamilyOrCaregiver).toBeNull();
+    expect(facts.familyOrCaregiverIncomeExceedsPgk).toBeNull();
+  });
+});

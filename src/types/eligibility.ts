@@ -56,6 +56,10 @@ export interface EligibilityFacts {
   continuousTreatmentMonths: number | null;
 
   // Living arrangement information
+  isInInstitution?: boolean | null;
+  institutionType?: string | null;
+  careCentreReceivesRationGrant?: boolean | null;
+  careCentreProvidesFreeServices?: boolean | null;
   residesInJkmInstitution: boolean | null;
   residesInExcludedCareCentre: boolean | null;
   residesInExcludedInstitution: boolean | null;

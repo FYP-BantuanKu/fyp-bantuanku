@@ -327,4 +327,215 @@ describe("BWE Eligibility Accuracy Validation", () => {
     expectRule(result, "BWE-CONFLICT-ELIGIBLE", true);
     expectRule(result, "BWE-CONFLICT-INELIGIBLE", true);
   });
+
+  test("ACC-015 - Co-residence alone satisfies the family support condition", () => {
+    const result = evaluate(createEligibleBweFacts({
+      monthlyHouseholdIncome: 2000,
+      perCapitaHouseholdIncome: 1000,
+      hasChildren: false,
+      livesWithFamilyOrCaregiver: true,
+      dependsOnFamilyOrCaregiver: false,
+      familyOrCaregiverIncomeExceedsPgk: true,
+    }));
+
+    expectStatusAndRules(result, "manual_verification", ["BWE-002"]);
+    expectRule(result, "BWE-001", false);
+    expectRule(result, "BWE-002", true);
+    expectRule(result, "BWE-003", false);
+
+    expectCondition(result, "BWE-002", "livesWithFamilyOrCaregiver", true);
+    expectCondition(result, "BWE-002", "familyOrCaregiverIncomeExceedsPgk", true);
+
+    expect(result.manualVerification.length).toBeGreaterThan(0);
+  });
+
+  test("ACC-016 - Dependency alone satisfies the family support condition", () => {
+    const result = evaluate(createEligibleBweFacts({
+      monthlyHouseholdIncome: 2000,
+      perCapitaHouseholdIncome: 1000,
+      hasChildren: false,
+      livesWithFamilyOrCaregiver: false,
+      dependsOnFamilyOrCaregiver: true,
+      familyOrCaregiverIncomeExceedsPgk: true,
+    }));
+
+    expectStatusAndRules(result, "manual_verification", ["BWE-002"]);
+    expectRule(result, "BWE-002", true);
+    expectRule(result, "BWE-003", false);
+
+    expectCondition(result, "BWE-002", "dependsOnFamilyOrCaregiver", true);
+  });
+
+  test("ACC-017 - Confirmed co-residence resolves unknown dependency", () => {
+    const result = evaluate(createEligibleBweFacts({
+      monthlyHouseholdIncome: 2000,
+      perCapitaHouseholdIncome: 1000,
+      hasChildren: false,
+      livesWithFamilyOrCaregiver: true,
+      dependsOnFamilyOrCaregiver: null,
+      familyOrCaregiverIncomeExceedsPgk: true,
+    }));
+
+    expectStatusAndRules(result, "manual_verification", ["BWE-002"]);
+    expectRule(result, "BWE-002", true);
+    expectRule(result, "BWE-003", false);
+  });
+
+  test("ACC-018 - Unknown co-residence and no dependency remain unresolved", () => {
+    const result = evaluate(createEligibleBweFacts({
+      monthlyHouseholdIncome: 2000,
+      perCapitaHouseholdIncome: 1000,
+      hasChildren: false,
+      livesWithFamilyOrCaregiver: null,
+      dependsOnFamilyOrCaregiver: false,
+      familyOrCaregiverIncomeExceedsPgk: null,
+    }));
+
+    expectStatusAndRules(result, "insufficient_information", []);
+    expectRule(result, "BWE-001", false);
+    expectRule(result, "BWE-002", null);
+    expectRule(result, "BWE-003", null);
+  });
+
+  test("ACC-019 - Supporting household within PGK does not satisfy special consideration", () => {
+    const result = evaluate(createEligibleBweFacts({
+      monthlyHouseholdIncome: 2000,
+      perCapitaHouseholdIncome: 1000,
+      hasChildren: false,
+      livesWithFamilyOrCaregiver: true,
+      dependsOnFamilyOrCaregiver: true,
+      familyOrCaregiverIncomeExceedsPgk: false,
+    }));
+
+    expectStatusAndRules(result, "potentially_ineligible", ["BWE-003"]);
+    expectRule(result, "BWE-002", false);
+    expectRule(result, "BWE-003", true);
+
+    expectCondition(result, "BWE-002", "familyOrCaregiverIncomeExceedsPgk", false);
+  });
+
+  test("ACC-020 - Applicant with children does not satisfy special consideration", () => {
+    const result = evaluate(createEligibleBweFacts({
+      monthlyHouseholdIncome: 2000,
+      perCapitaHouseholdIncome: 1000,
+      hasChildren: true,
+      livesWithFamilyOrCaregiver: true,
+      dependsOnFamilyOrCaregiver: true,
+      familyOrCaregiverIncomeExceedsPgk: true,
+    }));
+
+    expectStatusAndRules(result, "potentially_ineligible", ["BWE-003"]);
+    expectRule(result, "BWE-002", false);
+    expectCondition(result, "BWE-002", "hasChildren", false);
+  });
+
+  test("ACC-021 - Institutional exclusion prevents special consideration", () => {
+    const result = evaluate(createEligibleBweFacts({
+      monthlyHouseholdIncome: 2000,
+      perCapitaHouseholdIncome: 1000,
+      hasChildren: false,
+      livesWithFamilyOrCaregiver: true,
+      dependsOnFamilyOrCaregiver: true,
+      familyOrCaregiverIncomeExceedsPgk: true,
+      residesInExcludedInstitution: true,
+    }));
+
+    expectStatusAndRules(result, "potentially_ineligible", ["BWE-003"]);
+    expectRule(result, "BWE-001", false);
+    expectRule(result, "BWE-002", false);
+    expectCondition(result, "BWE-002", "residesInExcludedInstitution", false);
+  });
+
+  test("ACC-022 - Unknown institutional exclusion prevents a confirmed match", () => {
+    const result = evaluate(createEligibleBweFacts({
+      monthlyHouseholdIncome: 2000,
+      perCapitaHouseholdIncome: 1000,
+      hasChildren: false,
+      livesWithFamilyOrCaregiver: true,
+      dependsOnFamilyOrCaregiver: true,
+      familyOrCaregiverIncomeExceedsPgk: true,
+      residesInExcludedInstitution: null,
+    }));
+
+    expectStatusAndRules(result, "insufficient_information", []);
+    expectRule(result, "BWE-001", false);
+    expectRule(result, "BWE-002", null);
+    expectRule(result, "BWE-003", null);
+  });
+
+  test("ACC-023 - Overlapping qualifying pathways retain manual verification", () => {
+    const result = evaluate(createEligibleBweFacts({
+      monthlyHouseholdIncome: 1000,
+      perCapitaHouseholdIncome: 500,
+      hasChildren: false,
+      livesWithFamilyOrCaregiver: true,
+      dependsOnFamilyOrCaregiver: false,
+      familyOrCaregiverIncomeExceedsPgk: true,
+    }));
+
+    expectStatusAndRules(result, "manual_verification", [
+      "BWE-001",
+      "BWE-002",
+    ]);
+
+    expectRule(result, "BWE-001", true);
+    expectRule(result, "BWE-002", true);
+    expectRule(result, "BWE-003", false);
+
+    expect(result.manualVerification.length).toBeGreaterThan(0);
+  });
+
+  test("ACC-024 - Standard pathway remains valid when special consideration is unresolved", () => {
+    const result = evaluate(createEligibleBweFacts({
+      hasChildren: false,
+      livesWithFamilyOrCaregiver: true,
+      dependsOnFamilyOrCaregiver: false,
+      familyOrCaregiverIncomeExceedsPgk: null,
+    }));
+
+    expectStatusAndRules(result, "potentially_eligible", ["BWE-001"]);
+    expectRule(result, "BWE-001", true);
+    expectRule(result, "BWE-002", null);
+    expectRule(result, "BWE-003", false);
+  });
+
+  test("ACC-025 - Non-Malaysian applicant cannot satisfy special consideration", () => {
+    const result = evaluate(createEligibleBweFacts({
+      citizenship: "Non-Malaysian",
+      monthlyHouseholdIncome: 2000,
+      perCapitaHouseholdIncome: 1000,
+      hasChildren: false,
+      livesWithFamilyOrCaregiver: true,
+      dependsOnFamilyOrCaregiver: true,
+      familyOrCaregiverIncomeExceedsPgk: true,
+    }));
+
+    expectStatusAndRules(result, "potentially_ineligible", ["BWE-003"]);
+
+    expectRule(result, "BWE-001", false);
+    expectRule(result, "BWE-002", false);
+    expectRule(result, "BWE-003", true);
+
+    expectCondition(result, "BWE-002", "citizenship", false);
+  });
+
+  test("ACC-026 - Applicant residing outside Malaysia cannot satisfy special consideration", () => {
+    const result = evaluate(createEligibleBweFacts({
+      residenceCountry: "Singapore",
+      monthlyHouseholdIncome: 2000,
+      perCapitaHouseholdIncome: 1000,
+      hasChildren: false,
+      livesWithFamilyOrCaregiver: true,
+      dependsOnFamilyOrCaregiver: true,
+      familyOrCaregiverIncomeExceedsPgk: true,
+    }));
+
+    expectStatusAndRules(result, "potentially_ineligible", ["BWE-003"]);
+
+    expectRule(result, "BWE-001", false);
+    expectRule(result, "BWE-002", false);
+    expectRule(result, "BWE-003", true);
+
+    expectCondition(result, "BWE-002", "residenceCountry", false);
+  });
 });

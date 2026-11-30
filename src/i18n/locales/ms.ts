@@ -1175,6 +1175,57 @@ const ms = {
               label: "Adakah penjaga menyediakan penjagaan intensif?",
             },
           },
+
+          BWE: {
+            bwe_institution: {
+              label: "Adakah anda kini tinggal di institusi atau pusat jagaan?",
+              description: "Ini termasuk institusi kendalian JKM, pusat jagaan harian dan pusat jagaan berkediaman.",
+            },
+
+            bwe_institution_type: {
+              label: "Apakah jenis institusi atau pusat jagaan yang anda diami?",
+              options: {
+                jkm_institution: "Institusi kendalian JKM",
+                day_care_centre: "Pusat jagaan harian",
+                residential_care_centre: "Pusat jagaan berkediaman",
+                other: "Institusi lain",
+              },
+            },
+
+            bwe_ration_grant: {
+              label: "Adakah pusat jagaan tersebut menerima Geran Rangsum?",
+              description: "Biarkan soalan ini tanpa jawapan jika anda tidak pasti.",
+            },
+
+            bwe_free_services: {
+              label: "Adakah pusat jagaan tersebut menyediakan kemudahan dan perkhidmatan secara percuma?",
+              description: "Biarkan soalan ini tanpa jawapan jika anda tidak pasti.",
+            },
+
+            bwe_has_children: {
+              label: "Adakah anda mempunyai anak?",
+              description: "Termasuk anak yang tidak tinggal bersama anda pada masa ini.",
+            },
+
+            bwe_lives_with_family_or_caregiver: {
+              label: "Adakah anda tinggal bersama ahli keluarga lain atau penjaga?",
+            },
+
+            bwe_depends_on_family_or_caregiver: {
+              label: "Adakah anda bergantung kepada ahli keluarga lain atau penjaga?",
+              description: "Ini mungkin termasuk sokongan kewangan, bantuan dalam kehidupan harian atau penjagaan diri.",
+            },
+
+            bwe_family_or_caregiver_income: {
+              label: "Berapakah jumlah pendapatan bulanan isi rumah keluarga atau penjaga yang menyokong anda?",
+              description: "Masukkan pendapatan isi rumah jika diketahui, bukan hanya gaji peribadi penjaga.",
+            },
+
+            bwe_family_or_caregiver_household_size: {
+              label: "Berapakah bilangan ahli isi rumah keluarga atau penjaga tersebut?",
+              description: "Masukkan bilangan ahli isi rumah yang sepadan dengan pendapatan isi rumah yang diberikan.",
+            },
+          },
         },
       },
     },

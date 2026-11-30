@@ -1180,6 +1180,57 @@ const zh = {
               label: "照顾者是否提供密集照护？",
             },
           },
+
+          BWE: {
+            bwe_institution: {
+              label: "您目前是否居住在福利机构或照护中心？",
+              description: "包括由社会福利局（JKM）运营的机构、日间照护中心及住宿型照护中心。",
+            },
+
+            bwe_institution_type: {
+              label: "您居住在哪一类机构或照护中心？",
+              options: {
+                jkm_institution: "社会福利局（JKM）运营的机构",
+                day_care_centre: "日间照护中心",
+                residential_care_centre: "住宿型照护中心",
+                other: "其他机构",
+              },
+            },
+
+            bwe_ration_grant: {
+              label: "该照护中心是否获得膳食补助金（Geran Rangsum）？",
+              description: "如果您不确定，可以暂不回答此问题。",
+            },
+
+            bwe_free_services: {
+              label: "该照护中心是否免费提供设施和服务？",
+              description: "如果您不确定，可以暂不回答此问题。",
+            },
+
+            bwe_has_children: {
+              label: "您是否有子女？",
+              description: "包括目前未与您同住的子女。",
+            },
+
+            bwe_lives_with_family_or_caregiver: {
+              label: "您是否与其他家庭成员或照护者同住？",
+            },
+
+            bwe_depends_on_family_or_caregiver: {
+              label: "您是否依赖其他家庭成员或照护者的帮助？",
+              description: "包括经济支持、日常生活协助或个人护理。",
+            },
+
+            bwe_family_or_caregiver_income: {
+              label: "为您提供支持的家庭成员或照护者，其家庭每月总收入是多少？",
+              description: "如果知道，请填写其家庭总收入，而非仅填写照护者的个人薪资。",
+            },
+
+            bwe_family_or_caregiver_household_size: {
+              label: "该家庭成员或照护者的家庭共有多少人？",
+              description: "请填写与上述家庭收入相对应的家庭成员人数。",
+            },
+          },
         },
       },
     },

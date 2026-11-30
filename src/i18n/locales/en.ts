@@ -1173,6 +1173,57 @@ const en = {
               label: "Does the caregiver provide intensive care?",
             },
           },
+
+          BWE: {
+            bwe_institution: {
+              label: "Do you currently reside in an institution or care centre?",
+              description: "This includes JKM-operated institutions, day care centres and residential care centres.",
+            },
+
+            bwe_institution_type: {
+              label: "What type of institution or care centre do you reside in?",
+              options: {
+                jkm_institution: "JKM-operated institution",
+                day_care_centre: "Day care centre",
+                residential_care_centre: "Residential care centre",
+                other: "Other institution",
+              },
+            },
+
+            bwe_ration_grant: {
+              label: "Does the care centre receive a ration grant?",
+              description: "Leave this unanswered if you are unsure.",
+            },
+
+            bwe_free_services: {
+              label: "Does the care centre provide facilities and services free of charge?",
+              description: "Leave this unanswered if you are unsure.",
+            },
+
+            bwe_has_children: {
+              label: "Do you have any children?",
+              description: "Include children who do not currently live in your household.",
+            },
+
+            bwe_lives_with_family_or_caregiver: {
+              label: "Do you live with other family members or a caregiver?",
+            },
+
+            bwe_depends_on_family_or_caregiver: {
+              label: "Do you depend on other family members or a caregiver?",
+              description: "This may include financial support, daily living assistance or personal care.",
+            },
+
+            bwe_family_or_caregiver_income: {
+              label: "What is the total monthly household income of your supporting family or caregiver?",
+              description: "Enter the household income if known, rather than only the caregiver's personal salary.",
+            },
+
+            bwe_family_or_caregiver_household_size: {
+              label: "How many people belong to that family or caregiver's household?",
+              description: "Enter the household size corresponding to the household income provided.",
+            },
+          },
         },
       },
     },

@@ -5,6 +5,7 @@ import CollapsibleSection from "../../layout/CollapsibleSection";
 import BaApplicationForm from "../jkm/forms/BaApplicationForm";
 import BatApplicationForm from "../jkm/forms/BatApplicationForm";
 import BptApplicationForm from "../jkm/forms/BptApplicationForm";
+import BweApplicationForm from "../jkm/forms/BweApplicationForm";
 
 import type {JkmApplicationDraftData} from "../../../types/applications";
 
@@ -81,9 +82,16 @@ export default function JkmProgramSpecificSection({
 
       case "BWE":
         return (
-            <Text className="text-sm text-muted-foreground">
-              {t("applications.jkm.messages.notAvailable")}
-            </Text>
+            <BweApplicationForm
+                data={data.programSpecificData}
+                disabled={disabled}
+                onChange={(programSpecificData) =>
+                    onChange({
+                      ...data,
+                      programSpecificData
+                    })
+                }
+            />
         );
 
       default: {

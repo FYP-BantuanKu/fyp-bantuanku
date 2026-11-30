@@ -228,11 +228,28 @@ export interface BptApplicationSpecificData {
 }
 
 // BWE application declarations
+export type BweInstitutionType =
+    | "jkm_institution"
+    | "day_care_centre"
+    | "residential_care_centre"
+    | "other";
+
 export interface BweApplicationSpecificData {
   hasChildren?: boolean | null;
+
+  livesWithFamilyOrCaregiver?: boolean | null;
   dependsOnFamilyOrCaregiver?: boolean | null;
+
   familyOrCaregiverMonthlyIncome?: number | null;
+  familyOrCaregiverHouseholdSize?: number | null;
+
+  isInInstitution?: boolean | null;
+  institutionType?: BweInstitutionType | null;
+  careCentreReceivesRationGrant?: boolean | null;
+  careCentreProvidesFreeServices?: boolean | null;
+
   incomeDeclarationDetails?: string | null;
+
   specialConsiderationRequested: boolean | null;
   specialConsiderationReason?: string | null;
 }

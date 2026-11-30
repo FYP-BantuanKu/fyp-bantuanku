@@ -97,12 +97,86 @@ function hasValidJkmApplicationDraftStructure(
           )
       );
 
-    case "BWE":
-      return (
+    case "BWE": {
+      const booleanFields = [
+        "hasChildren",
+        "livesWithFamilyOrCaregiver",
+        "dependsOnFamilyOrCaregiver",
+        "isInInstitution",
+        "careCentreReceivesRationGrant",
+        "careCentreProvidesFreeServices",
+      ];
+
+      const hasValidBooleanFields = booleanFields.every((field) => {
+        const value = programSpecificData[field];
+
+        return (
+            value === undefined ||
+            value === null ||
+            typeof value === "boolean"
+        );
+      });
+
+      const institutionType = programSpecificData.institutionType;
+
+      const hasValidInstitutionType =
+          institutionType === undefined ||
+          institutionType === null ||
+          institutionType === "jkm_institution" ||
+          institutionType === "day_care_centre" ||
+          institutionType === "residential_care_centre" ||
+          institutionType === "other";
+
+      const monthlyIncome = programSpecificData.familyOrCaregiverMonthlyIncome;
+
+      const hasValidMonthlyIncome =
+          monthlyIncome === undefined ||
+          monthlyIncome === null ||
+          (
+              typeof monthlyIncome === "number" &&
+              Number.isFinite(monthlyIncome) &&
+              monthlyIncome >= 0
+          );
+
+      const householdSize = programSpecificData.familyOrCaregiverHouseholdSize;
+
+      const hasValidHouseholdSize =
+          householdSize === undefined ||
+          householdSize === null ||
+          (
+              typeof householdSize === "number" &&
+              Number.isSafeInteger(householdSize) &&
+              householdSize >= 1
+          );
+
+      const textFields = [
+        "incomeDeclarationDetails",
+        "specialConsiderationReason",
+      ];
+
+      const hasValidTextFields = textFields.every((field) => {
+        const value = programSpecificData[field];
+
+        return (
+            value === undefined ||
+            value === null ||
+            typeof value === "string"
+        );
+      });
+
+      const hasValidSpecialConsideration =
           programSpecificData.specialConsiderationRequested === null ||
-          typeof programSpecificData.specialConsiderationRequested
-          === "boolean"
+          typeof programSpecificData.specialConsiderationRequested === "boolean";
+
+      return (
+          hasValidBooleanFields &&
+          hasValidInstitutionType &&
+          hasValidMonthlyIncome &&
+          hasValidHouseholdSize &&
+          hasValidTextFields &&
+          hasValidSpecialConsideration
       );
+    }
 
     default:
       return false;
@@ -296,9 +370,20 @@ export function buildInitialJkmApplicationData(
         programCode: "BWE",
         programSpecificData: {
           hasChildren: null,
+
+          livesWithFamilyOrCaregiver: null,
           dependsOnFamilyOrCaregiver: null,
+
           familyOrCaregiverMonthlyIncome: null,
+          familyOrCaregiverHouseholdSize: null,
+
+          isInInstitution: null,
+          institutionType: null,
+          careCentreReceivesRationGrant: null,
+          careCentreProvidesFreeServices: null,
+
           incomeDeclarationDetails: null,
+
           specialConsiderationRequested: null,
           specialConsiderationReason: null,
         },
@@ -317,7 +402,7 @@ export async function buildPrefilledJkmApplicationData(
 ): Promise<JkmApplicationDraftData> {
   const applicationData = buildInitialJkmApplicationData(programCode);
 
-  // BAT questionnaire prefilling
+  // 1 - BAT questionnaire prefilling
   if (applicationData.programCode === "BAT") {
     try {
       const answers = await getSavedEligibilityAnswers("BAT");
@@ -360,7 +445,7 @@ export async function buildPrefilledJkmApplicationData(
     }
   }
 
-  // BPT questionnaire and profile prefilling
+  // 2 - BPT questionnaire and profile prefilling
   if (applicationData.programCode === "BPT") {
     try {
       const applicantData = await getApplicantEligibilityData();
@@ -521,6 +606,123 @@ export async function buildPrefilledJkmApplicationData(
     } catch (error) {
       console.warn(
           "[JKM Application] Unable to prefill BPT application data:",
+          error
+      );
+    }
+  }
+
+  // 3 - BWE questionnaire and profile prefilling
+  if (applicationData.programCode === "BWE") {
+    try {
+      const applicantData = await getApplicantEligibilityData();
+
+      const answers = applicantData.bwe;
+      const facts = buildEligibilityFacts(applicantData);
+
+      const hasChildren = facts.hasChildren ?? null;
+      const hasNoChildren = hasChildren === false;
+
+      const livesWithFamilyOrCaregiver =
+          hasNoChildren
+              ? facts.livesWithFamilyOrCaregiver ?? null
+              : null;
+
+      const dependsOnFamilyOrCaregiver =
+          hasNoChildren
+              ? facts.dependsOnFamilyOrCaregiver ?? null
+              : null;
+
+      const hasFamilyOrCaregiverSupport =
+          livesWithFamilyOrCaregiver === true ||
+          dependsOnFamilyOrCaregiver === true;
+
+      const requiresSupportingHouseholdInformation =
+          hasNoChildren && hasFamilyOrCaregiverSupport;
+
+      // Validate supporting household monthly income
+      const monthlyIncome =
+          answers?.familyOrCaregiverMonthlyIncome;
+
+      const hasValidMonthlyIncome =
+          typeof monthlyIncome === "number" &&
+          Number.isFinite(monthlyIncome) &&
+          monthlyIncome >= 0;
+
+      // Validate supporting household size
+      const householdSize =
+          answers?.familyOrCaregiverHouseholdSize;
+
+      const hasValidHouseholdSize =
+          typeof householdSize === "number" &&
+          Number.isSafeInteger(householdSize) &&
+          householdSize >= 1;
+
+      const familyOrCaregiverMonthlyIncome =
+          requiresSupportingHouseholdInformation &&
+          hasValidMonthlyIncome
+              ? monthlyIncome
+              : null;
+
+      const familyOrCaregiverHouseholdSize =
+          requiresSupportingHouseholdInformation &&
+          hasValidHouseholdSize
+              ? householdSize
+              : null;
+
+      // Retrieve reconciled institutional residence information
+      const isInInstitution = facts.isInInstitution ?? null;
+      const recordedInstitutionType = facts.institutionType;
+
+      const institutionType =
+          isInInstitution === true &&
+          (
+              recordedInstitutionType === "jkm_institution" ||
+              recordedInstitutionType === "day_care_centre" ||
+              recordedInstitutionType === "residential_care_centre" ||
+              recordedInstitutionType === "other"
+          )
+              ? recordedInstitutionType
+              : null;
+
+      const isCareCentre =
+          institutionType === "day_care_centre" ||
+          institutionType === "residential_care_centre";
+
+      const requiresCareCentreInformation = isInInstitution === true && isCareCentre;
+
+      const careCentreReceivesRationGrant =
+          requiresCareCentreInformation
+              ? facts.careCentreReceivesRationGrant ?? null
+              : null;
+
+      const careCentreProvidesFreeServices =
+          requiresCareCentreInformation
+              ? facts.careCentreProvidesFreeServices ?? null
+              : null;
+
+      return {
+        ...applicationData,
+
+        programSpecificData: {
+          ...applicationData.programSpecificData,
+
+          hasChildren,
+
+          livesWithFamilyOrCaregiver,
+          dependsOnFamilyOrCaregiver,
+
+          familyOrCaregiverMonthlyIncome,
+          familyOrCaregiverHouseholdSize,
+
+          isInInstitution,
+          institutionType,
+          careCentreReceivesRationGrant,
+          careCentreProvidesFreeServices,
+        },
+      };
+    } catch (error) {
+      console.warn(
+          "[JKM Application] Unable to prefill BWE application data:",
           error
       );
     }

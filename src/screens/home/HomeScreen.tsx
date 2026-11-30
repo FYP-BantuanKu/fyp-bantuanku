@@ -21,6 +21,8 @@ import type {
   SupportedProgramCode,
 } from "../../services/eligibility/eligibility";
 
+import type { EligibilityProgramCode} from "../../types/eligibilityQuestions";
+
 // ============================================================
 // PROGRAM INFORMATION
 // ============================================================
@@ -33,7 +35,7 @@ const PROGRAM_NAMES: Record<SupportedProgramCode, string> = {
   STR: "Sumbangan Tunai Rahmah",
 };
 
-type QuestionnaireProgramCode = "BAT" | "BPT";
+type QuestionnaireProgramCode = EligibilityProgramCode;
 
 type Props = NativeStackScreenProps<
     HomeStackParamList,
@@ -103,7 +105,9 @@ function ProgramResult({
   const missingInformation = result?.missingInformation ?? [];
 
   const hasQuestionnaire =
-      programCode === "BAT" || programCode === "BPT";
+      programCode === "BAT" ||
+      programCode === "BPT" ||
+      programCode === "BWE";
 
   return (
       <View className="gap-3 rounded-xl border border-border bg-background p-4">
@@ -374,7 +378,7 @@ export default function HomeScreen({
 
               <Text className="text-sm text-muted-foreground">
                 Complete these questionnaires to help us assess
-                your eligibility for BAT and BPT more accurately.
+                your eligibility for BAT, BPT and BWE more accurately.
               </Text>
             </View>
 
@@ -411,6 +415,26 @@ export default function HomeScreen({
 
               <Text className="text-xs text-muted-foreground">
                 Patient health and caregiver information
+              </Text>
+
+              <Text className="mt-1 text-xs font-semibold text-primary">
+                Open Questionnaire
+              </Text>
+            </Pressable>
+
+            {/* BWE questionnaire */}
+            <Pressable
+                onPress={() => handleOpenQuestionnaire("BWE")}
+                accessibilityRole="button"
+                accessibilityLabel="Open BWE questionnaire"
+                className="gap-1 rounded-lg border border-border bg-background p-4"
+            >
+              <Text className="text-sm font-semibold text-foreground">
+                BWE Questionnaire
+              </Text>
+
+              <Text className="text-xs text-muted-foreground">
+                Living arrangements, family support and institutional information
               </Text>
 
               <Text className="mt-1 text-xs font-semibold text-primary">

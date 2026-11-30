@@ -1,12 +1,19 @@
+import { useRef } from "react";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useTranslation } from "react-i18next";
 import { HomeStackParamList } from "../../navigation/HomeStackNavigation";
-import EligibilityQuestionnaire from "../../components/eligibility/EligibilityQuestionnaire";
+
+import EligibilityQuestionnaire, {
+  type EligibilityQuestionnaireHandle,
+} from "../../components/eligibility/EligibilityQuestionnaire";
 
 import Screen from "../../components/layout/Screen";
 import ScreenHeader from "../../components/layout/ScreenHeader";
 
-type Props = NativeStackScreenProps<HomeStackParamList, "EligibilityQuestionnaire">;
+type Props = NativeStackScreenProps<
+    HomeStackParamList,
+    "EligibilityQuestionnaire"
+>;
 
 export default function EligibilityQuestionnaireScreen({
     route,
@@ -14,6 +21,8 @@ export default function EligibilityQuestionnaireScreen({
 }: Props) {
   const { t } = useTranslation();
   const { programCode } = route.params;
+
+  const questionnaireRef = useRef<EligibilityQuestionnaireHandle>(null);
 
   const handleSaved = () => {
     navigation.popTo("HomeScreen", {
@@ -25,15 +34,24 @@ export default function EligibilityQuestionnaireScreen({
     navigation.goBack();
   };
 
+  const handleBack = () => {
+    if (questionnaireRef.current) {
+      questionnaireRef.current.goBack();
+    } else {
+      handleCancel();
+    }
+  };
+
   return (
       <Screen scroll={false}>
         <ScreenHeader
             title={t("eligibility.questionnaire.title", { programCode })}
-            onBack={handleCancel}
+            onBack={handleBack}
             className="mb-6"
         />
 
         <EligibilityQuestionnaire
+            ref={questionnaireRef}
             programCode={programCode}
             onSaved={handleSaved}
             onCancel={handleCancel}

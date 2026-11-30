@@ -56,6 +56,10 @@ export interface EligibilityFacts {
   continuousTreatmentMonths: number | null;
 
   // Living arrangement information
+  isInInstitution?: boolean | null;
+  institutionType?: string | null;
+  careCentreReceivesRationGrant?: boolean | null;
+  careCentreProvidesFreeServices?: boolean | null;
   residesInJkmInstitution: boolean | null;
   residesInExcludedCareCentre: boolean | null;
   residesInExcludedInstitution: boolean | null;
@@ -185,4 +189,13 @@ export interface EligibilityResult {
   unmetConditions: EligibilityConditionResult[];
   missingInformation: EligibilityConditionResult[];
   manualVerification: string[];
+}
+
+// Preliminary eligibility snapshot persisted with an application
+export interface PreliminaryEligibilitySnapshot {
+  programCode: AidProgramCode;
+  status: EligibilityStatus;
+  criteriaVersion: number;
+  assessedAt: string;
+  // schemeYear?: number;
 }

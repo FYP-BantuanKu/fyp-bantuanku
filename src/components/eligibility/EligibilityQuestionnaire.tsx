@@ -1,4 +1,11 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useState,
+} from "react";
+
 import {
   ActivityIndicator,
   Keyboard,
@@ -35,6 +42,10 @@ interface Props {
   programCode: ProgramCode;
   onSaved?: () => void;
   onCancel?: () => void;
+}
+
+export interface EligibilityQuestionnaireHandle {
+  goBack: () => void;
 }
 
 const BASE = "eligibility.questionnaire";
@@ -115,9 +126,22 @@ function programAnswers(
     programCode: ProgramCode,
     answers: Answers
 ): ProgramEligibilityAnswers {
-  return programCode === "BAT"
-      ? { bat: answers as ProgramEligibilityAnswers["bat"] }
-      : { bpt: answers as ProgramEligibilityAnswers["bpt"] };
+  switch (programCode) {
+    case "BAT":
+      return {
+        bat: answers as ProgramEligibilityAnswers["bat"],
+      };
+
+    case "BPT":
+      return {
+        bpt: answers as ProgramEligibilityAnswers["bpt"],
+      };
+
+    case "BWE":
+      return {
+        bwe: answers as ProgramEligibilityAnswers["bwe"],
+      };
+  }
 }
 
 function answered(value: unknown): boolean {
@@ -253,11 +277,13 @@ function visibleAnswers(
       );
 }
 
-export default function EligibilityQuestionnaire({
-                                                   programCode,
-                                                   onSaved,
-                                                   onCancel,
-                                                 }: Props) {
+const EligibilityQuestionnaire = forwardRef<
+    EligibilityQuestionnaireHandle,
+    Props
+>(function EligibilityQuestionnaire({
+    programCode,
+    onSaved,
+    onCancel}, ref) {
   const { t } = useTranslation();
 
   const [answers, setAnswers] = useState<Answers>({});
@@ -419,8 +445,15 @@ export default function EligibilityQuestionnaire({
   };
 
   const back = () => {
+    if (saving) return;
+
     Keyboard.dismiss();
     setError(null);
+
+    if (loading || loadFailed) {
+      onCancel?.();
+      return;
+    }
 
     if (review) {
       setReview(false);
@@ -434,6 +467,10 @@ export default function EligibilityQuestionnaire({
       onCancel?.();
     }
   };
+
+  useImperativeHandle(ref, () => ({
+    goBack: back,
+  }));
 
   const save = async () => {
     if (saving || loadFailed) return;
@@ -462,16 +499,27 @@ export default function EligibilityQuestionnaire({
     try {
       const cleanedAnswers = visibleAnswers(programCode, answers);
 
-      if (programCode === "BAT") {
-        await saveEligibilityAnswers(
-            "BAT",
-            cleanedAnswers as NonNullable<ProgramEligibilityAnswers["bat"]>
-        );
-      } else {
-        await saveEligibilityAnswers(
-            "BPT",
-            cleanedAnswers as NonNullable<ProgramEligibilityAnswers["bpt"]>
-        );
+      switch (programCode) {
+        case "BAT":
+          await saveEligibilityAnswers(
+              "BAT",
+              cleanedAnswers as NonNullable<ProgramEligibilityAnswers["bat"]>
+          );
+          break;
+
+        case "BPT":
+          await saveEligibilityAnswers(
+              "BPT",
+              cleanedAnswers as NonNullable<ProgramEligibilityAnswers["bpt"]>
+          );
+          break;
+
+        case "BWE":
+          await saveEligibilityAnswers(
+              "BWE",
+              cleanedAnswers as NonNullable<ProgramEligibilityAnswers["bwe"]>
+          );
+          break;
       }
 
       onSaved?.();
@@ -903,4 +951,6 @@ export default function EligibilityQuestionnaire({
         </Text>
       </ScrollView>
   );
-}
+});
+
+export default EligibilityQuestionnaire;

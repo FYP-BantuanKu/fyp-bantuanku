@@ -2,11 +2,12 @@ import { supabase } from "../../lib/supabase";
 import { getCurrentProfileId } from "../profile/profileService";
 import type { ProgramEligibilityAnswers } from "./eligibilityDataService";
 
-type QuestionnaireProgramCode = "BAT" | "BPT";
+type QuestionnaireProgramCode = "BAT" | "BPT" | "BWE";
 
 type QuestionnaireAnswers = {
   BAT: NonNullable<ProgramEligibilityAnswers["bat"]>;
   BPT: NonNullable<ProgramEligibilityAnswers["bpt"]>;
+  BWE: NonNullable<ProgramEligibilityAnswers["bwe"]>;
 };
 
 const QUESTIONNAIRE_SCHEMA_VERSION = 1;

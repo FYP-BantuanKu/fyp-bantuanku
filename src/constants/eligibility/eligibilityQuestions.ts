@@ -164,7 +164,126 @@ export const BPT_ELIGIBILITY_QUESTIONS: EligibilityQuestion[] = [
   },
 ];
 
+export const BWE_ELIGIBILITY_QUESTIONS: EligibilityQuestion[] = [
+  {
+    id: "bwe_institution",
+    programCode: "BWE",
+    field: "isInInstitution",
+    label: "Do you currently reside in an institution or care centre?",
+    description: "This includes JKM-operated institutions, day care centres and residential care centres.",
+    type: "boolean",
+    required: false,
+  },
+  {
+    id: "bwe_institution_type",
+    programCode: "BWE",
+    field: "institutionType",
+    label: "What type of institution or care centre do you reside in?",
+    type: "select",
+    required: false,
+    options: [
+      {
+        label: "JKM-operated institution",
+        value: "jkm_institution",
+      },
+      {
+        label: "Day care centre",
+        value: "day_care_centre",
+      },
+      {
+        label: "Residential care centre",
+        value: "residential_care_centre",
+      },
+      {
+        label: "Other institution",
+        value: "other",
+      },
+    ],
+    showWhen: {
+      field: "isInInstitution",
+      equals: true,
+    },
+  },
+  {
+    id: "bwe_ration_grant",
+    programCode: "BWE",
+    field: "careCentreReceivesRationGrant",
+    label: "Does the care centre receive a ration grant?",
+    description: "Leave this unanswered if you are unsure.",
+    type: "boolean",
+    required: false,
+  },
+  {
+    id: "bwe_free_services",
+    programCode: "BWE",
+    field: "careCentreProvidesFreeServices",
+    label: "Does the care centre provide facilities and services free of charge?",
+    description: "Leave this unanswered if you are unsure.",
+    type: "boolean",
+    required: false,
+  },
+  {
+    id: "bwe_has_children",
+    programCode: "BWE",
+    field: "hasChildren",
+    label: "Do you have any children?",
+    description: "Include children who do not currently live in your household.",
+    type: "boolean",
+    required: false,
+  },
+  {
+    id: "bwe_lives_with_family_or_caregiver",
+    programCode: "BWE",
+    field: "livesWithFamilyOrCaregiver",
+    label: "Do you live with other family members or a caregiver?",
+    type: "boolean",
+    required: false,
+    showWhen: {
+      field: "hasChildren",
+      equals: false,
+    },
+  },
+  {
+    id: "bwe_depends_on_family_or_caregiver",
+    programCode: "BWE",
+    field: "dependsOnFamilyOrCaregiver",
+    label: "Do you depend on other family members or a caregiver?",
+    description: "This may include financial support, daily living assistance or personal care.",
+    type: "boolean",
+    required: false,
+    showWhen: {
+      field: "hasChildren",
+      equals: false,
+    },
+  },
+  {
+    id: "bwe_family_or_caregiver_income",
+    programCode: "BWE",
+    field: "familyOrCaregiverMonthlyIncome",
+    label: "What is the total monthly household income of your supporting family or caregiver?",
+    description: "Enter the household income if known, rather than only the caregiver's personal salary.",
+    type: "number",
+    required: false,
+    inputMode: "currency",
+    min: 0,
+    decimalPlaces: 2,
+  },
+  {
+    id: "bwe_family_or_caregiver_household_size",
+    programCode: "BWE",
+    field: "familyOrCaregiverHouseholdSize",
+    label: "How many people belong to that family or caregiver's household?",
+    description: "Enter the household size corresponding to the household income provided.",
+    type: "number",
+    required: false,
+    inputMode: "integer",
+    min: 1,
+    decimalPlaces: 0,
+  },
+];
+
 export const ELIGIBILITY_QUESTIONS = [
   ...BAT_ELIGIBILITY_QUESTIONS,
   ...BPT_ELIGIBILITY_QUESTIONS,
+  ...BWE_ELIGIBILITY_QUESTIONS,
 ];

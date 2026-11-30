@@ -12,7 +12,7 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import Screen from "../../components/layout/Screen";
 import ScreenHeader from "../../components/layout/ScreenHeader";
 
-import { useEligibility } from "../../hooks/useEligibility";
+import { useEligibility } from "../../hooks/eligibility/useEligibility.ts";
 
 import type { HomeStackParamList } from "../../navigation/HomeStackNavigation";
 
@@ -20,6 +20,8 @@ import type {
   ProgramEligibilityCheck,
   SupportedProgramCode,
 } from "../../services/eligibility/eligibility";
+
+import type { EligibilityProgramCode} from "../../types/eligibilityQuestions";
 
 // ============================================================
 // PROGRAM INFORMATION
@@ -30,10 +32,10 @@ const PROGRAM_NAMES: Record<SupportedProgramCode, string> = {
   BA: "Bantuan Am",
   BAT: "Bantuan Alat Tiruan / Alat Sokongan",
   BPT: "Bantuan Penjagaan",
-  STR: "Sumbangan Tunai Rahmah (2026)",
+  STR: "Sumbangan Tunai Rahmah",
 };
 
-type QuestionnaireProgramCode = "BAT" | "BPT";
+type QuestionnaireProgramCode = EligibilityProgramCode;
 
 type Props = NativeStackScreenProps<
     HomeStackParamList,
@@ -103,7 +105,9 @@ function ProgramResult({
   const missingInformation = result?.missingInformation ?? [];
 
   const hasQuestionnaire =
-      programCode === "BAT" || programCode === "BPT";
+      programCode === "BAT" ||
+      programCode === "BPT" ||
+      programCode === "BWE";
 
   return (
       <View className="gap-3 rounded-xl border border-border bg-background p-4">
@@ -374,7 +378,7 @@ export default function HomeScreen({
 
               <Text className="text-sm text-muted-foreground">
                 Complete these questionnaires to help us assess
-                your eligibility for BAT and BPT more accurately.
+                your eligibility for BAT, BPT and BWE more accurately.
               </Text>
             </View>
 
@@ -411,6 +415,26 @@ export default function HomeScreen({
 
               <Text className="text-xs text-muted-foreground">
                 Patient health and caregiver information
+              </Text>
+
+              <Text className="mt-1 text-xs font-semibold text-primary">
+                Open Questionnaire
+              </Text>
+            </Pressable>
+
+            {/* BWE questionnaire */}
+            <Pressable
+                onPress={() => handleOpenQuestionnaire("BWE")}
+                accessibilityRole="button"
+                accessibilityLabel="Open BWE questionnaire"
+                className="gap-1 rounded-lg border border-border bg-background p-4"
+            >
+              <Text className="text-sm font-semibold text-foreground">
+                BWE Questionnaire
+              </Text>
+
+              <Text className="text-xs text-muted-foreground">
+                Living arrangements, family support and institutional information
               </Text>
 
               <Text className="mt-1 text-xs font-semibold text-primary">
@@ -470,6 +494,39 @@ export default function HomeScreen({
             >
               <Text className="font-semibold text-white">
                 Test STR Application
+              </Text>
+            </Pressable>
+          </View>
+
+          {/* JKM application integration testing */}
+          <View className="gap-3 rounded-xl border border-border bg-surface p-4">
+            <View className="gap-1">
+              <Text className="text-base font-semibold text-foreground">
+                JKM Application Testing
+              </Text>
+
+              <Text className="text-sm text-muted-foreground">
+                Test the BWE application workflow, including draft creation,
+                applicant information validation, submission to the JKM
+                Mock Web, and application status synchronization.
+              </Text>
+            </View>
+
+            <Pressable
+                onPress={() =>
+                    navigation.navigate("JkmApplication", {
+                      // programCode: "BA",
+                      // programCode: "BAT",
+                      // programCode: "BPT",
+                      programCode: "BWE",
+                    })
+                }
+                accessibilityRole="button"
+                accessibilityLabel="Test BWE application"
+                className="items-center rounded-xl bg-primary px-4 py-4"
+            >
+              <Text className="font-semibold text-white">
+                Test BWE Application
               </Text>
             </Pressable>
           </View>

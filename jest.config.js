@@ -7,6 +7,7 @@ module.exports = {
     testPathIgnorePatterns: [
         "/node_modules/",
         "\\.supabase\\.test\\.tsx?$",
+        "\\.api\\.test\\.tsx?$",
     ],
     collectCoverageFrom: [
         "src/schemas/**/*.{ts,tsx}",

@@ -59,7 +59,8 @@
     "test:ci": "jest --ci --runInBand --coverage",
     "typecheck": "tsc --noEmit",
     "test:supabase": "jest --config jest.supabase.config.cjs --runInBand",
-    "test:api": "jest --config jest.api.config.cjs --runInBand"
+    "test:api": "jest --config jest.api.config.cjs --runInBand",
+    "test:e2e:production": "jest --config jest.production-e2e.config.cjs --runInBand"
   },
   "private": true
 }

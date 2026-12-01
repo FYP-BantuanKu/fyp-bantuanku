@@ -11,7 +11,7 @@
 - Household income does not exceed the current Hardcore Poor Household Average Poverty Line (PGK-Pendapatan Garis Kemiskinan)
 or the current Hardcore
 Poor Per-Capita Average PGK
-- Not residing in a JKM-operated institution or a day/residential care centre that receives a ration grant and provides 
+- Not residing in a JKM-operated institution or a day/residential care center that receives a ration grant and provides 
 facilities or services free of charge
 
 ### Elderly Persons Without Children
@@ -89,9 +89,9 @@ for the latest application information and requirements
 
 ### Care / Institution Information
 - Whether the applicant currently resides in a JKM-operated institution
-- Whether the applicant resides in a day or residential care centre
-- Whether the care centre provides facilities or services free of charge
-- Whether the care centre receives the applicable government ration grant
+- Whether the applicant resides in a day or residential care center
+- Whether the care center provides facilities or services free of charge
+- Whether the care center receives the applicable government ration grant
 
 ## BWE-Specific Application Information
 Where applicable:
@@ -112,9 +112,9 @@ Where applicable:
   - Per-capita household income does not exceed the current Hardcore Poor Per-Capita PGK
 - Applicant does not reside in:
   - A JKM-operated institution; OR
-  - A day/residential care centre receiving the applicable government grant and providing facilities or services free of 
+  - A day/residential care center receiving the applicable government grant and providing facilities or services free of 
 charge  
-**Expected Result:** Preliminary match - BWE
+**Expected Result:** Preliminary match – BWE
 
 ### BWE-002 - Elderly Without Children Special Consideration
 **Conditions**
@@ -124,7 +124,7 @@ charge
 - Applicant has no children
 - Applicant lives with or depends on another family member or caregiver
 - The family member's or caregiver's income exceeds the applicable Hardcore Poor PGK threshold
-- Applicant does not reside in an excluded institution or care centre as defined in BWE-001  
+- Applicant does not reside in an excluded institution or care center as defined in BWE-001  
 **Expected Result:** Further assessment required
 
 ### BWE-003 - No Preliminary Match
@@ -165,23 +165,104 @@ calculation method for supporting households.
 
 A successful BWE-002 match requires further assessment and manual verification by JKM and does not establish final eligibility.
 
-## External-Verification Requirements
-| Verification                     | Official Source / Authority               | BantuanKu Implementation                      |
-|----------------------------------|-------------------------------------------|-----------------------------------------------|
-| Applicant identity               | JPN / MyKad                               | Mock verification                             |
-| Malaysian citizenship            | Government record                         | Mock verification                             |
-| Household member identity        | JPN / MyKad / MyKid                       | Mock verification                             |
-| Household income                 | Income documents / JKM assessment         | User-provided information + mock verification |
-| Residential address              | Utility bill / supporting documents       | User-provided information + document upload   |
-| Living arrangement               | Applicant information / JKM investigation | User-provided information                     |
-| Institution / care-centre status | JKM / relevant care centre                | Mock verification                             |
-| Supporting document authenticity | Relevant authority                        | Not verified                                  |
-| Socioeconomic circumstances      | JKM investigation and assessment          | Not simulated                                 |
-| Final approval                   | JKM                                       | Not simulated                                 |
+## BantuanKu Implementation
+### Eligibility Assessment
 
-### Mock Verification Notice
-Mock verification uses fictional test records to simulate selected external verification processes for development, demo
-and testing. JKM investigation, socioeconomic assessment and final approval remain outside the BantuanKu simulation
+BantuanKu evaluates BWE using the rule-based forward chaining eligibility engine and the eligibility criteria retrieved from the JKM Mock API.
+
+The implemented BWE criteria use version 2 and contain three machine-evaluable rules: BWE-001, BWE-002 and BWE-003.
+
+The supported preliminary eligibility outcomes are:
+
+- `potentially_eligible`
+- `potentially_ineligible`
+- `insufficient_information`
+- `manual_verification`
+
+Missing, invalid or conflicting information is not automatically interpreted as a negative answer or zero income.
+
+A successful special consideration match requires manual verification and does not represent confirmed eligibility.
+
+### BWE Application Declarations
+The simulated BWE application includes the following program-specific fields:
+
+| Field                            | Requirement                                                                                |
+|----------------------------------|--------------------------------------------------------------------------------------------|
+| `hasChildren`                    | Required                                                                                   |
+| `livesWithFamilyOrCaregiver`     | Required when the applicant has no children                                                |
+| `dependsOnFamilyOrCaregiver`     | Required when the applicant has no children                                                |
+| `familyOrCaregiverMonthlyIncome` | Required when an applicant without children lives with or depends on family or a caregiver |
+| `familyOrCaregiverHouseholdSize` | Required when supporting household income is applicable                                    |
+| `isInInstitution`                | Required                                                                                   |
+| `institutionType`                | Required when the applicant resides in an institution                                      |
+| `careCentreReceivesRationGrant`  | Required for day or residential care centres                                               |
+| `careCentreProvidesFreeServices` | Required for day or residential care centres                                               |
+| `incomeDeclarationDetails`       | Optional                                                                                   |
+| `specialConsiderationRequested`  | Required                                                                                   |
+| `specialConsiderationReason`     | Required when special consideration is requested                                           |
+
+Non-applicable conditional fields are represented as null in the submitted application data.
+
+Combined family or caregiver declarations are not automatically interpreted as confirmation of individual family or caregiver arrangements.
+
+### Application Workflow
+1. Retrieve the authenticated applicant's profile and relevant household information.
+2. Prefill applicable BWE declarations using available profile information and eligibility questionnaire answers.
+3. Allow the applicant to review, complete and save the application draft.
+4. Validate the required profile information and conditional BWE declarations.
+5. Perform a preliminary eligibility assessment using the current application declarations.
+6. Persist the preliminary eligibility assessment.
+7. Submit the validated application through the Supabase Edge Function to the JKM Mock API.
+8. Persist the external application identifier, reference number and submission information.
+9. Prevent duplicate submissions and further modification of successfully submitted application data.
+10. Synchronize subsequent simulated JKM application status changes through webhook notifications.
+
+Applicants requiring manual verification are permitted to submit their applications when the required application information is complete.
+
+### External Application Integration
+The JKM Mock API validates and stores the submitted application data in Cloudflare D1.
+
+The JKM Mock Web administrative interface supports application review and simulated status management.
+
+Supported external application statuses include:
+
+- Submitted
+- Under Review
+- Additional Information Required
+- Approved
+- Rejected
+- Cancelled
+
+These statuses represent fictional administrative workflow outcomes and do not constitute official JKM decisions.
+
+### Implementation Verification
+The standard BWE and special consideration application scenarios have passed deployed end-to-end submission testing.
+
+The verification includes application draft persistence, preliminary eligibility assessment, external submission, duplicate protection, post-submission locking and webhook status synchronization.
+
+Detailed testing procedures and results are documented in [JKM Deployed End-to-End Testing](../testing/jkm-e2e-testing.md).
+
+**Implementation Review Date:** 20261201
+
+## External-Verification Requirements
+| Verification                     | Official Source / Authority               | BantuanKu Implementation                                              |
+|----------------------------------|-------------------------------------------|-----------------------------------------------------------------------|
+| Applicant identity               | JPN / MyKad                               | Mock verification                                                     |
+| Malaysian citizenship            | Government record                         | Mock verification                                                     |
+| Household member identity        | JPN / MyKad / MyKid                       | Mock verification                                                     |
+| Household income                 | Income documents / JKM assessment         | User-provided information + mock verification                         |
+| Residential address              | Utility bill / supporting documents       | User-provided information + document upload                           |
+| Living arrangement               | Applicant information / JKM investigation | User-provided information                                             |
+| Institution / care-centre status | JKM / relevant care centre                | Mock verification                                                     |
+| Supporting document authenticity | Relevant authority                        | Not verified                                                          |
+| Socioeconomic circumstances      | JKM investigation and assessment          | Not simulated                                                         |
+| Final approval                   | JKM                                       | Simulated administrative status only; official approval not performed |
+
+Mock verification uses fictional test records to simulate selected external verification processes for development, demonstration and testing.
+
+The JKM Mock Web supports simulated administrative application status changes, including approval and rejection. 
+Actual JKM investigation, socioeconomic assessment, supporting document authentication and official government approval 
+remain outside the BantuanKu simulation.
 
 ## Links / Sources
 1. https://www.malaysia.gov.my/en/personas/keluarga-berpendapatan-rendah/mendapatkan-bantuan-asas/bantuan-warga-emas-bwe

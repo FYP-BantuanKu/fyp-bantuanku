@@ -4,7 +4,7 @@ const dotenv = require("dotenv");
 
 const envPath = path.resolve(
     __dirname,
-    "../.env.e2e.local"
+    ".e2e.env"
 );
 
 if (!fs.existsSync(envPath)) {

@@ -266,6 +266,34 @@ const testApplicants: TestApplicant[] = [
     incomeSource: null,
     householdMembersComplete: null,
   },
+  {
+    testId: "TEST11",
+    fullName: "Test BWE Special Consideration",
+    dateOfBirth: "1956-08-20",
+    gender: "female",
+    maritalStatus: "single",
+    employmentStatus: "retired",
+    stateTerritory: "Selangor",
+    city: "Shah Alam",
+    postcode: "40000",
+    monthlyPersonalIncome: 0,
+    monthlyHouseholdIncome: 2500,
+    incomeSource: "family_support",
+    householdMembersComplete: true,
+    householdMembers: [
+      {
+        fullName: "Test Supporting Sibling",
+        relationship: "sibling",
+        dateOfBirth: "1965-06-15",
+      },
+    ],
+    livingArrangement: {
+      lives_with_family: true,
+      depends_on_family: true,
+      depends_on_caregiver: false,
+      is_in_institution: false,
+    },
+  },
 ];
 
 // Generate a unique synthetic identifier for database testing.
@@ -483,12 +511,12 @@ async function main() {
   console.log("Starting BantuanKu test applicant seeding...");
 
   for (const [index, applicant] of testApplicants.entries()) {
+    if (applicant.testId !== "TEST11") {
+      continue;
+    }
+
     await seedTestApplicants(applicant, index);
   }
-
-  // for (const [index, applicant] of testApplicants.slice(0, 1).entries()) {
-  //   await seedTestApplicants(applicant, index);
-  // }
 
   console.log("Test applicant seeding completed.");
 }

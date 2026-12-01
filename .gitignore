@@ -34,7 +34,9 @@ yarn-error.*
 .env
 .env.*
 !.env.example
+!.env.e2e.example
 sandbox/.supabase-test.env
+sandbox/.e2e.env
 
 # typescript
 *.tsbuildinfo

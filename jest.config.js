@@ -8,6 +8,7 @@ module.exports = {
         "/node_modules/",
         "\\.supabase\\.test\\.tsx?$",
         "\\.api\\.test\\.tsx?$",
+        "\\.e2e\\.test\\.tsx?$",
     ],
     collectCoverageFrom: [
         "src/schemas/**/*.{ts,tsx}",

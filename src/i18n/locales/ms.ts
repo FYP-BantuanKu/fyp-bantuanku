@@ -1313,6 +1313,22 @@ const ms = {
 
       identificationNumberInvalid: "Masukkan nombor pengenalan yang sah.",
     },
+
+    eligibilityExplanation: {
+      action: "Terangkan dengan AI",
+      title: "Penjelasan AI",
+      generating: "Menjana penjelasan...",
+      nextSteps: "Langkah Seterusnya",
+      retry: "Cuba Semula Penjelasan AI",
+      retryIn: "Cuba semula dalam {{seconds}}s",
+      remainingAttempts: "Baki {{count}} percubaan semula",
+      retryLimitReached: "Had percubaan semula AI telah dicapai. Anda masih boleh menggunakan penjelasan asas.",
+      retryUnavailable: "Penjelasan AI tidak tersedia buat masa ini. Anda masih boleh menggunakan penjelasan asas.",
+      aiGenerated: "Dijana oleh AI",
+      fallback: "Penjelasan asas",
+      disclaimer: "Untuk panduan sahaja. Kelayakan akhir ditentukan oleh agensi kerajaan yang berkaitan.",
+      privacyNotice: "Maklumat penilaian diproses oleh AI untuk menjana penjelasan ini.",
+    },
   },
 };
 

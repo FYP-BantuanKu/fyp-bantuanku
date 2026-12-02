@@ -1311,6 +1311,23 @@ const en = {
 
       identificationNumberInvalid: "Enter a valid identification number.",
     },
+
+    eligibilityExplanation: {
+      action: "Explain with AI",
+      title: "AI Explanation",
+      generating: "Generating explanation...",
+      nextSteps: "Next Steps",
+      retry: "Retry AI Explanation",
+      retryIn: "Retry in {{seconds}}s",
+      remainingAttempts_one: "{{count}} retry remaining",
+      remainingAttempts_other: "{{count}} retries remaining",
+      retryLimitReached: "AI retry limit reached. You can still use the basic explanation.",
+      retryUnavailable: "AI explanation is currently unavailable. You can still use the basic explanation.",
+      aiGenerated: "AI-generated",
+      fallback: "Basic explanation",
+      disclaimer: "For guidance only. Final eligibility is determined by the relevant government agency.",
+      privacyNotice: "Assessment details are processed by AI to generate this explanation.",
+    },
   },
 };
 

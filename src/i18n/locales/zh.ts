@@ -1319,6 +1319,22 @@ const zh = {
 
       identificationNumberInvalid: "请输入有效的身份证明号码。",
     },
+
+    eligibilityExplanation: {
+      action: "AI 智能解读",
+      title: "AI 解读",
+      generating: "正在生成解读...",
+      nextSteps: "下一步",
+      retry: "重新生成 AI 解读",
+      retryIn: "{{seconds}} 秒后重试",
+      remainingAttempts: "剩余 {{count}} 次重试机会",
+      retryLimitReached: "已达到 AI 重试次数上限。您仍可参考基本解读。",
+      retryUnavailable: "AI 解读暂时无法使用。您仍可参考基本解读。",
+      aiGenerated: "AI 生成",
+      fallback: "基本解读",
+      disclaimer: "仅供参考。最终申请资格由相关政府机构决定。",
+      privacyNotice: "AI 将处理评估信息以生成此解读。",
+    },
   },
 };
 

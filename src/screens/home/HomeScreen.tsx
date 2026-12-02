@@ -11,6 +11,7 @@ import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 
 import Screen from "../../components/layout/Screen";
 import ScreenHeader from "../../components/layout/ScreenHeader";
+import EligibilityExplanation from "../../components/eligibility/EligibilityExplanation";
 
 import { useEligibility } from "../../hooks/eligibility/useEligibility.ts";
 
@@ -165,6 +166,46 @@ function ProgramResult({
                   </Text>
               ))}
             </View>
+        )}
+
+        {/* Missing information */}
+        {missingInformation.length > 0 && (
+            <View className="gap-2">
+              <Text className="text-sm font-medium text-foreground">
+                Missing Information
+              </Text>
+
+              {missingInformation.map((condition, index) => (
+                  <Text
+                      key={`${programCode}-missing-${index}`}
+                      className="text-xs text-muted-foreground"
+                  >
+                    {JSON.stringify(condition)}
+                  </Text>
+              ))}
+            </View>
+        )}
+
+        {/* AI explanation */}
+        {assessment && !error && (
+            <EligibilityExplanation
+                assessment={assessment}
+            />
+        )}
+
+        {/* Questionnaire action */}
+        {hasQuestionnaire && (
+            <Pressable
+                onPress={() => onOpenQuestionnaire(programCode)}
+                accessibilityRole="button"
+                className="items-center rounded-xl border border-primary px-4 py-3"
+            >
+              <Text className="font-semibold text-primary">
+                {status === "insufficient_information"
+                    ? "Complete Questionnaire"
+                    : "View / Update Answers"}
+              </Text>
+            </Pressable>
         )}
 
         {/* Questionnaire action */}

@@ -9,6 +9,8 @@ import type {
 import type {
   EligibilityExplanation,
   EligibilityExplanationRequest,
+  EligibilityExplanationRateLimit,
+  EligibilityExplanationRateLimitReason,
 } from "../../types/eligibilityExplanation";
 
 import type {
@@ -23,6 +25,15 @@ import {
   ELIGIBILITY_EXPLANATION_MAX_NEXT_STEPS,
   ELIGIBILITY_EXPLANATION_MAX_STEP_LENGTH,
 } from "../../constants/eligibility/eligibilityExplanation";
+
+const RATE_LIMIT_REASONS: readonly EligibilityExplanationRateLimitReason[] = [
+  "global_minute_limit",
+  "global_daily_limit",
+  "user_minute_limit",
+  "user_hourly_limit",
+  "user_daily_limit",
+  "rate_limiter_unavailable",
+];
 
 // Normalize assessment descriptions
 function normalizeDescriptions(
@@ -138,6 +149,37 @@ export function buildExplanationCacheKey(
   });
 }
 
+// Validate rate limiting metadata
+function isValidRateLimit(
+    value: unknown
+): value is EligibilityExplanationRateLimit {
+  if (
+      !value ||
+      typeof value !== "object" ||
+      Array.isArray(value)
+  ) {
+    return false;
+  }
+
+  const rateLimit = value as Record<string, unknown>;
+
+  return (
+      typeof rateLimit.reason === "string" &&
+      RATE_LIMIT_REASONS.includes(
+          rateLimit.reason as EligibilityExplanationRateLimitReason
+      ) &&
+
+      typeof rateLimit.retryAfterSeconds === "number" &&
+      Number.isInteger(rateLimit.retryAfterSeconds) &&
+      rateLimit.retryAfterSeconds > 0 &&
+
+      typeof rateLimit.retryAvailableAt === "string" &&
+      Number.isFinite(
+          Date.parse(rateLimit.retryAvailableAt)
+      )
+  );
+}
+
 // Validate the explanation response
 export function isValidExplanation(
     value: unknown
@@ -174,6 +216,14 @@ export function isValidExplanation(
       (
           explanation.source === "ai" ||
           explanation.source === "fallback"
+      ) &&
+
+      (
+          explanation.rateLimit === undefined ||
+          (
+              explanation.source === "fallback" &&
+              isValidRateLimit(explanation.rateLimit)
+          )
       )
   );
 }

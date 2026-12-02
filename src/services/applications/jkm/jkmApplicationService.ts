@@ -3,7 +3,7 @@ import {
   FunctionsRelayError,
   FunctionsFetchError
 } from "@supabase/supabase-js";
-import { supabase} from "../../../lib/supabase.ts";
+import { supabase} from "../../../lib/supabase";
 import {
   JKM_SUPPORTED_PROGRAM_CODES,
   JKM_REQUIRED_PROFILE_FIELDS,
@@ -11,7 +11,7 @@ import {
   JKM_HOUSEHOLD_REQUIRED_PROGRAM_CODES,
   JKM_PROVIDER_STATUSES,
   JKM_APPLICATION_LABELS,
-} from "../../../constants/applications/jkmApplication.ts";
+} from "../../../constants/applications/jkmApplication";
 import type {
   ApiResponse,
   ExternalSubmissionState,
@@ -19,7 +19,7 @@ import type {
   JkmProgramCode,
   JkmProviderStatus,
   JkmSubmissionResult
-} from "../../../types/applications.ts";
+} from "../../../types/applications";
 
 export type JkmExternalSubmissionState = ExternalSubmissionState;
 

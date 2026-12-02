@@ -1311,6 +1311,39 @@ const en = {
 
       identificationNumberInvalid: "Enter a valid identification number.",
     },
+
+    eligibilityExplanation: {
+      action: "Explain with AI",
+      title: "AI Explanation",
+      generating: "Generating explanation...",
+      nextSteps: "Next Steps",
+
+      retry: "Retry AI Explanation",
+      retryIn: "Retry in {{seconds}}s",
+      retryInMinutes_one: "Retry in {{count}} minute",
+      retryInMinutes_other: "Retry in {{count}} minutes",
+      retryInHours_one: "Retry in {{count}} hour",
+      retryInHours_other: "Retry in {{count}} hours",
+
+      remainingAttempts_one: "{{count}} retry remaining",
+      remainingAttempts_other: "{{count}} retries remaining",
+
+      retryLimitReached: "AI retry limit reached. You can still use the basic explanation.",
+      retryUnavailable: "AI explanation is currently unavailable. You can still use the basic explanation.",
+
+      rateLimitTitle: "AI request limit reached",
+      userRateLimit: "You have reached your AI explanation request limit. Please try again later.",
+      globalRateLimit: "The AI explanation service is currently busy. Please try again later.",
+      aiTemporarilyUnavailable: "AI temporarily unavailable",
+      rateLimiterUnavailable: "AI explanations are temporarily unavailable. You can still use the basic explanation.",
+
+      aiGenerated: "AI-generated",
+      fallback: "Basic explanation",
+      disclaimer: "For guidance only. Final eligibility is determined by the relevant government agency.",
+
+      privacyTitle: "Your privacy",
+      privacyNotice: "When you use AI explanations, your assessment findings are shared with Google Gemini. AI does not decide your eligibility.",
+    },
   },
 };
 

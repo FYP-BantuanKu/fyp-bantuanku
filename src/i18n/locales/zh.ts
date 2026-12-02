@@ -1319,6 +1319,36 @@ const zh = {
 
       identificationNumberInvalid: "请输入有效的身份证明号码。",
     },
+
+    eligibilityExplanation: {
+      action: "使用 AI 解读",
+      title: "AI 解读",
+      generating: "正在生成解读...",
+      nextSteps: "后续步骤",
+
+      retry: "重新生成 AI 解读",
+      retryIn: "{{seconds}} 秒后重试",
+      retryInMinutes: "{{count}} 分钟后重试",
+      retryInHours: "{{count}} 小时后重试",
+
+      remainingAttempts: "剩余 {{count}} 次重试机会",
+
+      retryLimitReached: "已达到 AI 重试次数上限。您仍可参考基本解读。",
+      retryUnavailable: "AI 解读目前无法使用。您仍可参考基本解读。",
+
+      rateLimitTitle: "已达到 AI 请求次数上限",
+      userRateLimit: "您已达到 AI 解读的请求次数上限，请稍后重试。",
+      globalRateLimit: "AI 解读服务目前繁忙，请稍后重试。",
+      aiTemporarilyUnavailable: "AI 暂时无法使用",
+      rateLimiterUnavailable: "AI 解读暂时无法使用。您仍可参考基本解读。",
+
+      aiGenerated: "由 AI 生成",
+      fallback: "基本解读",
+      disclaimer: "仅供参考。最终申请资格由相关政府机构决定。",
+
+      privacyTitle: "您的隐私",
+      privacyNotice: "当您使用 AI 解读功能时，您的评估信息将提供给 Google Gemini。AI 不会决定您的申请资格。",
+    },
   },
 };
 

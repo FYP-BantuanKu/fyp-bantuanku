@@ -57,7 +57,9 @@
     "test": "jest",
     "test:watch": "jest --watch",
     "test:ci": "jest --ci --runInBand --coverage",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "npm run typecheck:app && npm run typecheck:edge-tests",
+    "typecheck:app": "tsc --noEmit",
+    "typecheck:edge-tests": "tsc --noEmit -p tsconfig.edge-tests.json",
     "test:supabase": "jest --config jest.supabase.config.cjs --runInBand",
     "test:api": "jest --config jest.api.config.cjs --runInBand",
     "test:e2e:production": "jest --config jest.production-e2e.config.cjs --runInBand"

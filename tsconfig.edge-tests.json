@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "types": ["jest", "node"],
+    "allowImportingTsExtensions": true
+  },
+  "include": [
+    "__tests__/supabase/**/*.ts",
+    "__tests__/supabase/**/*.tsx"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}

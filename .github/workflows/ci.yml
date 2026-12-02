@@ -35,8 +35,11 @@ jobs:
       - name: Install dependencies
         run: npm ci --legacy-peer-deps
 
-      - name: TypeScript check
-        run: npx tsc --noEmit
+      - name: Application TypeScript check
+        run: npm run typecheck:app
+
+      - name: Edge Function tests TypeScript check
+        run: npm run typecheck:edge-tests
 
       - name: Expo Doctor
         run: npx expo-doctor
@@ -55,12 +58,18 @@ jobs:
         with:
           deno-version: v2.x
 
-      - name: TypeScript check
+      - name: Shared modules and STR submission TypeScript check
         run: |
           deno check \
             --config supabase/functions/submit-str-application/deno.json \
             supabase/functions/_shared/*.ts \
             supabase/functions/submit-str-application/index.ts
+
+      - name: Eligibility explanation TypeScript check
+        run: |
+          deno check \
+            --config supabase/functions/explain-eligibility/deno.json \
+            supabase/functions/explain-eligibility/index.ts
 
       - name: Lint Edge Functions
         run: deno lint supabase/functions

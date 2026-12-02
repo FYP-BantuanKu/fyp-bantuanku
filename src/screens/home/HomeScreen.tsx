@@ -7,10 +7,14 @@ import {
   View,
 } from "react-native";
 
+import { ShieldCheck } from "lucide-react-native";
+import { useTranslation } from "react-i18next";
+
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 
 import Screen from "../../components/layout/Screen";
 import ScreenHeader from "../../components/layout/ScreenHeader";
+import EligibilityExplanation from "../../components/eligibility/EligibilityExplanation";
 
 import { useEligibility } from "../../hooks/eligibility/useEligibility.ts";
 
@@ -167,6 +171,13 @@ function ProgramResult({
             </View>
         )}
 
+        {/* AI explanation */}
+        {assessment && !error && (
+            <EligibilityExplanation
+                assessment={assessment}
+            />
+        )}
+
         {/* Questionnaire action */}
         {hasQuestionnaire && (
             <Pressable
@@ -244,6 +255,8 @@ export default function HomeScreen({
                                      navigation,
                                      route,
                                    }: Props) {
+  const { t } = useTranslation();
+
   const {
     assessments,
     loading,
@@ -339,6 +352,10 @@ export default function HomeScreen({
   const completedCount = assessments.filter(
       (item) => item.assessment !== null
   ).length;
+
+  const showAiPrivacyNotice = assessments.some(
+      (item) => item.assessment !== null && !item.error
+  );
 
   // ============================================================
   // RENDER
@@ -579,6 +596,31 @@ export default function HomeScreen({
                       </Text>
                   )}
                 </View>
+
+                {/* AI privacy disclosure */}
+                {showAiPrivacyNotice && (
+                    <View className="gap-2 rounded-lg border border-border bg-surface p-3">
+
+                      <View className="flex-row items-center gap-2">
+
+                        <ShieldCheck
+                            size={16}
+                            color="#8B5CF6"
+                            strokeWidth={1.8}
+                        />
+
+                        <Text className="flex-1 text-sm font-semibold text-foreground">
+                          {t("eligibilityExplanation.privacyTitle")}
+                        </Text>
+
+                      </View>
+
+                      <Text className="text-sm leading-5 text-muted-foreground">
+                        {t("eligibilityExplanation.privacyNotice")}
+                      </Text>
+
+                    </View>
+                )}
 
                 {/* Potentially eligible programs */}
                 {eligiblePrograms.length > 0 ? (

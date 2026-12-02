@@ -6,6 +6,8 @@
     "allowImportingTsExtensions": true
   },
   "exclude": [
-    "supabase/functions"
+    "node_modules",
+    "supabase/functions",
+    "__tests__/supabase"
   ]
 }

@@ -1333,7 +1333,8 @@ const zh = {
       aiGenerated: "AI 生成",
       fallback: "基本解读",
       disclaimer: "仅供参考。最终申请资格由相关政府机构决定。",
-      privacyNotice: "AI 将处理评估信息以生成此解读。",
+      privacyTitle: "您的隐私",
+      privacyNotice: "当您使用 AI 解读功能时，您的评估信息将提供给 Google Gemini。AI 不会决定您的申请资格。",
     },
   },
 };

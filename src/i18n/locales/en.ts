@@ -1326,7 +1326,8 @@ const en = {
       aiGenerated: "AI-generated",
       fallback: "Basic explanation",
       disclaimer: "For guidance only. Final eligibility is determined by the relevant government agency.",
-      privacyNotice: "Assessment details are processed by AI to generate this explanation.",
+      privacyTitle: "Your privacy",
+      privacyNotice: "When you use AI explanations, your assessment findings are shared with Google Gemini. AI does not decide your eligibility.",
     },
   },
 };

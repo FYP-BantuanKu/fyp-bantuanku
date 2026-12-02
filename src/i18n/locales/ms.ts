@@ -1327,7 +1327,8 @@ const ms = {
       aiGenerated: "Dijana oleh AI",
       fallback: "Penjelasan asas",
       disclaimer: "Untuk panduan sahaja. Kelayakan akhir ditentukan oleh agensi kerajaan yang berkaitan.",
-      privacyNotice: "Maklumat penilaian diproses oleh AI untuk menjana penjelasan ini.",
+      privacyTitle: "Privasi anda",
+      privacyNotice: "Apabila anda menggunakan penjelasan AI, maklumat penilaian anda dikongsi dengan Google Gemini. AI tidak menentukan kelayakan anda.",
     },
   },
 };

@@ -125,7 +125,7 @@ export async function consumeExplanationQuota(
     return validateQuotaResponse(data[0]);
   } catch (error) {
     console.warn(
-        "[Eligibility Explanation] Rater limiter unavailable:",
+        "[Eligibility Explanation] Rate limiter unavailable:",
         error instanceof Error
             ? error.message
             : "Unknown error"

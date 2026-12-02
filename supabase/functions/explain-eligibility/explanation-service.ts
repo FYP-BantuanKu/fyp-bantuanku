@@ -59,6 +59,7 @@ const LANGUAGE_NAMES: Record<SupportedLanguage, string> = {
 
 const GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models";
 const REQUEST_TIMEOUT_MS = 15000;
+const MAX_REQUEST_SIZE_BYTES = 12_000;
 
 function validateStringArray(
     value: unknown,
@@ -129,7 +130,7 @@ export function validateExplanationRequest(
     );
   }
 
-  return {
+  const request: EligibilityExplanationRequest = {
     programCode: programCode as ProgramCode,
     status: status as EligibilityStatus,
     language: language as SupportedLanguage,
@@ -154,6 +155,20 @@ export function validateExplanationRequest(
         "manualVerification"
     ),
   };
+
+  // Enforce the aggregate request size limit
+  const requestSize = new TextEncoder().encode(
+      JSON.stringify(request)
+  ).byteLength;
+
+  if (requestSize > MAX_REQUEST_SIZE_BYTES) {
+    throw new HttpError(
+        413,
+        "Eligibility explanation request is too large"
+    );
+  }
+
+  return request;
 }
 
 // Prompt - v2 - 20261202
@@ -242,7 +257,6 @@ information or seeking clarification where appropriate.
 Do not describe the applicant as officially rejected.
 Do not recommend changing accurate information merely to satisfy eligibility requirements.
 </potentially_ineligible>
-</status_guidelines>
 
 <insufficient_information>
 Explain why the preliminary assessment cannot be completed
@@ -268,8 +282,8 @@ information where appropriate.
 
 Do not interpret manual verification as approval, rejection or confirmed ineligibility.
 </manual_verification>
-
 </status_guidelines>
+
 <explanation_quality>
 Produce an explanation that is specific to the supplied assessment rather than a generic description of its status.
 

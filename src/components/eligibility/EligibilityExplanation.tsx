@@ -17,8 +17,15 @@ import {
   ChevronDown,
   ChevronUp,
   RefreshCw,
-  Sparkles,
 } from "lucide-react-native";
+
+import Svg, {
+  Defs,
+  LinearGradient,
+  Stop,
+  Path,
+  G,
+} from "react-native-svg";
 
 import { useTranslation } from "react-i18next";
 
@@ -57,7 +64,63 @@ interface ExplanationContentProps
 
 const AI_COLOR = "#8B5CF6";
 
-// AI icon
+// Gemini-inspired AI icon
+function GradientSparkles() {
+  return (
+      <Svg
+          width={18}
+          height={18}
+          viewBox="0 0 24 24"
+      >
+        <Defs>
+          <LinearGradient
+              id="aiGradient"
+              x1={0}
+              y1={24}
+              x2={24}
+              y2={0}
+              gradientUnits="userSpaceOnUse"
+          >
+            <Stop
+                offset="0%"
+                stopColor="#4285F4"
+            />
+
+            <Stop
+                offset="45%"
+                stopColor="#7967DE"
+            />
+
+            <Stop
+                offset="75%"
+                stopColor="#C66DC4"
+            />
+
+            <Stop
+                offset="100%"
+                stopColor="#EA786C"
+            />
+          </LinearGradient>
+        </Defs>
+
+        <G fill="url(#aiGradient)">
+          <Path
+              d="M11 2C12.5 8 14 9.5 20 11C14 12.5 12.5 14 11 20C9.5 14 8 12.5 2 11C8 9.5 9.5 8 11 2Z"
+          />
+
+          <Path
+              d="M20 0Q21 3 24 4Q21 5 20 8Q19 5 16 4Q19 3 20 0Z"
+          />
+
+          <Path
+              d="M4 16Q5 19 8 20Q5 21 4 24Q3 21 0 20Q3 19 4 16Z"
+          />
+        </G>
+      </Svg>
+  );
+}
+
+// AI icon animation
 function AnimatedSparkles({
     loading
 }: AnimatedSparklesProps) {
@@ -130,13 +193,9 @@ function AnimatedSparkles({
   }, [opacity, loading, reduceMotion]);
 
   return (
-      <View className="h-8 w-8 items-center justify-center rounded-lg bg-violet-500/10">
+      <View className="h-8 w-8 items-center justify-center rounded-lg">
         <Animated.View style={{ opacity }}>
-          <Sparkles
-              size={18}
-              color={AI_COLOR}
-              strokeWidth={1.8}
-          />
+          <GradientSparkles />
         </Animated.View>
       </View>
   );
@@ -430,6 +489,11 @@ function ExplanationContent({
                                       accessibilityState={{
                                         disabled: retryDisabled,
                                       }}
+                                      accessibilityHint={
+                                        t(
+                                            "eligibilityExplanation.privacyNotice"
+                                        )
+                                      }
                                       className={`min-h-[44px] flex-row items-center gap-1 self-start ${
                                           retryDisabled
                                               ? "opacity-50"

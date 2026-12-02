@@ -30,6 +30,7 @@ import type {
 
 import type {
   EligibilityExplanation,
+  EligibilityExplanationRateLimitReason,
 } from "../../../../src/types/eligibilityExplanation";
 
 import { supabase } from "../../../../src/lib/supabase";
@@ -69,6 +70,17 @@ const SECOND_USER_ID = "user-002";
 const INITIAL_TIME = new Date(
     "2026-12-02T00:00:00.000Z"
 ).getTime();
+
+const RATE_LIMIT_REASONS: EligibilityExplanationRateLimitReason[] = [
+  "global_minute_limit",
+  "global_daily_limit",
+  "user_minute_limit",
+  "user_hourly_limit",
+  "user_daily_limit",
+  "rate_limiter_unavailable",
+];
+
+const RATE_LIMIT_RETRY_SECONDS = 60;
 
 // Test assessment
 const createAssessment =
@@ -114,6 +126,23 @@ const createServerFallback =
       ],
       source: "fallback",
     });
+
+// Test rate-limited explanation
+const createRateLimitedExplanation = (
+    reason: EligibilityExplanationRateLimitReason =
+    "user_minute_limit",
+    retryAfterSeconds = RATE_LIMIT_RETRY_SECONDS
+): EligibilityExplanation => ({
+  ...createServerFallback(),
+
+  rateLimit: {
+    reason,
+    retryAfterSeconds,
+    retryAvailableAt: new Date(
+        Date.now() + retryAfterSeconds * 1000
+    ).toISOString(),
+  },
+});
 
 const createLocalFallback = () =>
     generateFallbackExplanation(
@@ -1035,7 +1064,7 @@ describe("Eligibility Explanation Service", () => {
       expect(mockInvoke).toHaveBeenCalledTimes(1);
     });
 
-    it("should enforce the maximum number of Edge Function invocations per cache entry", async () => {
+    it("should enforce the maximum number of counted explanation attempts per cache entry", async () => {
       mockSuccessfulResponse(
           createServerFallback()
       );
@@ -1106,6 +1135,888 @@ describe("Eligibility Explanation Service", () => {
       expect(retryResult.remainingAttempts).toBe(0);
 
       expect(mockInvoke).toHaveBeenCalledTimes(2);
+    });
+
+    describe("Rate limiting integration", () => {
+      // Valid rate limit responses
+      it.each(RATE_LIMIT_REASONS)(
+          "should preserve the %s rate limit response",
+          async reason => {
+            const explanation =
+                createRateLimitedExplanation(reason);
+
+            mockSuccessfulResponse(explanation);
+
+            const result = await getEligibilityExplanation(
+                createAssessment(),
+                "en"
+            );
+
+            expect(result).toEqual({
+              explanation,
+              attempts: 0,
+              remainingAttempts:
+              ELIGIBILITY_EXPLANATION_MAX_ATTEMPTS,
+              retryAvailableAt:
+                  INITIAL_TIME +
+                  RATE_LIMIT_RETRY_SECONDS * 1000,
+            });
+
+            expect(mockInvoke).toHaveBeenCalledTimes(1);
+          }
+      );
+
+      // Dynamic retry cooldown
+      it.each([
+        1,
+        30,
+        60,
+        3600,
+        86400,
+      ])(
+          "should respect a server retry duration of %i seconds",
+          async retryAfterSeconds => {
+            const explanation =
+                createRateLimitedExplanation(
+                    "user_minute_limit",
+                    retryAfterSeconds
+                );
+
+            mockSuccessfulResponse(explanation);
+
+            const result = await getEligibilityExplanation(
+                createAssessment(),
+                "en"
+            );
+
+            expect(result.retryAvailableAt).toBe(
+                INITIAL_TIME + retryAfterSeconds * 1000
+            );
+
+            expect(result.attempts).toBe(0);
+
+            expect(result.remainingAttempts).toBe(
+                ELIGIBILITY_EXPLANATION_MAX_ATTEMPTS
+            );
+          }
+      );
+
+      it("should calculate the cooldown using the client receipt time", async () => {
+        const explanation =
+            createRateLimitedExplanation();
+
+        const response: EligibilityExplanation = {
+          ...explanation,
+
+          rateLimit: {
+            reason: "user_minute_limit",
+            retryAfterSeconds: 60,
+            retryAvailableAt:
+                "2026-12-02T08:01:00.000Z",
+          },
+        };
+
+        mockSuccessfulResponse(response);
+
+        const result = await getEligibilityExplanation(
+            createAssessment(),
+            "en"
+        );
+
+        expect(result.explanation).toEqual(response);
+
+        expect(result.retryAvailableAt).toBe(
+            INITIAL_TIME + 60_000
+        );
+      });
+
+      // Cached rate limit responses
+      it("should reuse a cached rate-limited explanation", async () => {
+        mockSuccessfulResponse(
+            createRateLimitedExplanation()
+        );
+
+        const firstResult = await getEligibilityExplanation(
+            createAssessment(),
+            "en"
+        );
+
+        const secondResult = await getEligibilityExplanation(
+            createAssessment(),
+            "en"
+        );
+
+        expect(secondResult).toEqual(firstResult);
+
+        expect(mockInvoke).toHaveBeenCalledTimes(1);
+      });
+
+      it("should not automatically retry after a rate limit cooldown expires", async () => {
+        mockSuccessfulResponse(
+            createRateLimitedExplanation()
+        );
+
+        const firstResult = await getEligibilityExplanation(
+            createAssessment(),
+            "en"
+        );
+
+        jest.advanceTimersByTime(
+            RATE_LIMIT_RETRY_SECONDS * 1000
+        );
+
+        mockSuccessfulResponse();
+
+        const secondResult = await getEligibilityExplanation(
+            createAssessment(),
+            "en"
+        );
+
+        expect(secondResult).toEqual(firstResult);
+
+        expect(mockInvoke).toHaveBeenCalledTimes(1);
+      });
+
+      it("should reuse a rate-limited explanation after an identical reassessment", async () => {
+        mockSuccessfulResponse(
+            createRateLimitedExplanation()
+        );
+
+        const assessment = createAssessment();
+
+        const firstResult = await getEligibilityExplanation(
+            assessment,
+            "en"
+        );
+
+        const secondResult = await getEligibilityExplanation(
+            {
+              ...assessment,
+              assessedAt: "2026-12-02T01:00:00.000Z",
+            },
+            "en"
+        );
+
+        expect(secondResult).toEqual(firstResult);
+
+        expect(mockInvoke).toHaveBeenCalledTimes(1);
+      });
+
+      // Retry restrictions
+      it("should prevent retry before the server cooldown expires", async () => {
+        mockSuccessfulResponse(
+            createRateLimitedExplanation()
+        );
+
+        const firstResult = await getEligibilityExplanation(
+            createAssessment(),
+            "en"
+        );
+
+        jest.advanceTimersByTime(
+            RATE_LIMIT_RETRY_SECONDS * 1000 - 1
+        );
+
+        const retryResult = await getEligibilityExplanation(
+            createAssessment(),
+            "en",
+            true
+        );
+
+        expect(retryResult).toEqual(firstResult);
+
+        expect(mockInvoke).toHaveBeenCalledTimes(1);
+      });
+
+      it("should prevent retry after the default cooldown when the server cooldown is longer", async () => {
+        mockSuccessfulResponse(
+            createRateLimitedExplanation(
+                "user_hourly_limit",
+                3600
+            )
+        );
+
+        const firstResult = await getEligibilityExplanation(
+            createAssessment(),
+            "en"
+        );
+
+        advanceCooldown();
+
+        const retryResult = await getEligibilityExplanation(
+            createAssessment(),
+            "en",
+            true
+        );
+
+        expect(retryResult).toEqual(firstResult);
+
+        expect(mockInvoke).toHaveBeenCalledTimes(1);
+      });
+
+      it("should allow retry at the exact server cooldown boundary", async () => {
+        mockSuccessfulResponse(
+            createRateLimitedExplanation()
+        );
+
+        await getEligibilityExplanation(
+            createAssessment(),
+            "en"
+        );
+
+        jest.advanceTimersByTime(
+            RATE_LIMIT_RETRY_SECONDS * 1000
+        );
+
+        mockSuccessfulResponse();
+
+        const result = await getEligibilityExplanation(
+            createAssessment(),
+            "en",
+            true
+        );
+
+        expect(result).toEqual({
+          explanation: createAIExplanation(),
+          attempts: 1,
+          remainingAttempts: 0,
+          retryAvailableAt: null,
+        });
+
+        expect(mockInvoke).toHaveBeenCalledTimes(2);
+      });
+
+      it("should allow retry before the default cooldown when the server cooldown is shorter", async () => {
+        mockSuccessfulResponse(
+            createRateLimitedExplanation(
+                "user_minute_limit",
+                1
+            )
+        );
+
+        await getEligibilityExplanation(
+            createAssessment(),
+            "en"
+        );
+
+        jest.advanceTimersByTime(1000);
+
+        mockSuccessfulResponse();
+
+        const result = await getEligibilityExplanation(
+            createAssessment(),
+            "en",
+            true
+        );
+
+        expect(result.explanation.source).toBe("ai");
+        expect(result.attempts).toBe(1);
+        expect(result.retryAvailableAt).toBeNull();
+
+        expect(mockInvoke).toHaveBeenCalledTimes(2);
+      });
+
+      // Attempt accounting
+      it("should not consume attempts during repeated rate limit responses", async () => {
+        const assessment = createAssessment();
+
+        mockSuccessfulResponse(
+            createRateLimitedExplanation()
+        );
+
+        let result = await getEligibilityExplanation(
+            assessment,
+            "en"
+        );
+
+        for (
+            let index = 0;
+            index < 5;
+            index += 1
+        ) {
+          jest.advanceTimersByTime(
+              RATE_LIMIT_RETRY_SECONDS * 1000
+          );
+
+          mockSuccessfulResponse(
+              createRateLimitedExplanation()
+          );
+
+          result = await getEligibilityExplanation(
+              assessment,
+              "en",
+              true
+          );
+
+          expect(result.attempts).toBe(0);
+
+          expect(result.remainingAttempts).toBe(
+              ELIGIBILITY_EXPLANATION_MAX_ATTEMPTS
+          );
+        }
+
+        expect(mockInvoke).toHaveBeenCalledTimes(6);
+      });
+
+      it("should preserve previously consumed attempts when a retry is rate limited", async () => {
+        mockSuccessfulResponse(
+            createServerFallback()
+        );
+
+        const firstResult = await getEligibilityExplanation(
+            createAssessment(),
+            "en"
+        );
+
+        expect(firstResult.attempts).toBe(1);
+
+        advanceCooldown();
+
+        const explanation =
+            createRateLimitedExplanation();
+
+        mockSuccessfulResponse(explanation);
+
+        const result = await getEligibilityExplanation(
+            createAssessment(),
+            "en",
+            true
+        );
+
+        expect(result).toEqual({
+          explanation,
+          attempts: 1,
+          remainingAttempts:
+              ELIGIBILITY_EXPLANATION_MAX_ATTEMPTS - 1,
+          retryAvailableAt:
+              INITIAL_TIME +
+              ELIGIBILITY_EXPLANATION_RETRY_COOLDOWN_MS +
+              RATE_LIMIT_RETRY_SECONDS * 1000,
+        });
+
+        expect(mockInvoke).toHaveBeenCalledTimes(2);
+      });
+
+      it("should count an ordinary fallback after quota recovery", async () => {
+        mockSuccessfulResponse(
+            createRateLimitedExplanation()
+        );
+
+        await getEligibilityExplanation(
+            createAssessment(),
+            "en"
+        );
+
+        jest.advanceTimersByTime(
+            RATE_LIMIT_RETRY_SECONDS * 1000
+        );
+
+        mockSuccessfulResponse(
+            createServerFallback()
+        );
+
+        const result = await getEligibilityExplanation(
+            createAssessment(),
+            "en",
+            true
+        );
+
+        expect(result).toEqual({
+          explanation: createServerFallback(),
+          attempts: 1,
+          remainingAttempts:
+              ELIGIBILITY_EXPLANATION_MAX_ATTEMPTS - 1,
+          retryAvailableAt:
+              INITIAL_TIME +
+              RATE_LIMIT_RETRY_SECONDS * 1000 +
+              ELIGIBILITY_EXPLANATION_RETRY_COOLDOWN_MS,
+        });
+
+        expect(result.explanation.rateLimit)
+            .toBeUndefined();
+
+        expect(mockInvoke).toHaveBeenCalledTimes(2);
+      });
+
+      it("should enforce the attempt limit after quota recovery", async () => {
+        mockSuccessfulResponse(
+            createRateLimitedExplanation()
+        );
+
+        const assessment = createAssessment();
+
+        await getEligibilityExplanation(
+            assessment,
+            "en"
+        );
+
+        jest.advanceTimersByTime(
+            RATE_LIMIT_RETRY_SECONDS * 1000
+        );
+
+        mockSuccessfulResponse(
+            createServerFallback()
+        );
+
+        let result = await getEligibilityExplanation(
+            assessment,
+            "en",
+            true
+        );
+
+        for (
+            let attempt = 1;
+            attempt < ELIGIBILITY_EXPLANATION_MAX_ATTEMPTS;
+            attempt += 1
+        ) {
+          advanceCooldown();
+
+          result = await getEligibilityExplanation(
+              assessment,
+              "en",
+              true
+          );
+        }
+
+        expect(result.attempts).toBe(
+            ELIGIBILITY_EXPLANATION_MAX_ATTEMPTS
+        );
+
+        expect(result.remainingAttempts).toBe(0);
+        expect(result.retryAvailableAt).toBeNull();
+
+        advanceCooldown();
+
+        const blockedResult = await getEligibilityExplanation(
+            assessment,
+            "en",
+            true
+        );
+
+        expect(blockedResult).toEqual(result);
+
+        expect(mockInvoke).toHaveBeenCalledTimes(
+            ELIGIBILITY_EXPLANATION_MAX_ATTEMPTS + 1
+        );
+      });
+
+      // Updated server cooldown
+      it("should replace the previous cooldown when another rate limit response is received", async () => {
+        mockSuccessfulResponse(
+            createRateLimitedExplanation(
+                "user_minute_limit",
+                60
+            )
+        );
+
+        await getEligibilityExplanation(
+            createAssessment(),
+            "en"
+        );
+
+        jest.advanceTimersByTime(60_000);
+
+        const explanation =
+            createRateLimitedExplanation(
+                "user_hourly_limit",
+                3600
+            );
+
+        mockSuccessfulResponse(explanation);
+
+        const result = await getEligibilityExplanation(
+            createAssessment(),
+            "en",
+            true
+        );
+
+        expect(result.explanation).toEqual(explanation);
+        expect(result.attempts).toBe(0);
+
+        expect(result.retryAvailableAt).toBe(
+            INITIAL_TIME + 60_000 + 3_600_000
+        );
+
+        expect(mockInvoke).toHaveBeenCalledTimes(2);
+      });
+
+      // Rate limiter recovery
+      it("should allow recovery when the rate limiter becomes available", async () => {
+        mockSuccessfulResponse(
+            createRateLimitedExplanation(
+                "rate_limiter_unavailable",
+                30
+            )
+        );
+
+        const firstResult = await getEligibilityExplanation(
+            createAssessment(),
+            "en"
+        );
+
+        expect(firstResult.attempts).toBe(0);
+
+        advanceCooldown();
+
+        mockSuccessfulResponse();
+
+        const result = await getEligibilityExplanation(
+            createAssessment(),
+            "en",
+            true
+        );
+
+        expect(result).toEqual({
+          explanation: createAIExplanation(),
+          attempts: 1,
+          remainingAttempts: 0,
+          retryAvailableAt: null,
+        });
+
+        expect(mockInvoke).toHaveBeenCalledTimes(2);
+      });
+
+      it("should reuse a successful AI explanation after quota recovery", async () => {
+        mockSuccessfulResponse(
+            createRateLimitedExplanation()
+        );
+
+        const assessment = createAssessment();
+
+        await getEligibilityExplanation(
+            assessment,
+            "en"
+        );
+
+        jest.advanceTimersByTime(
+            RATE_LIMIT_RETRY_SECONDS * 1000
+        );
+
+        mockSuccessfulResponse();
+
+        const recoveredResult = await getEligibilityExplanation(
+            assessment,
+            "en",
+            true
+        );
+
+        const cachedResult = await getEligibilityExplanation(
+            assessment,
+            "en"
+        );
+
+        const retryResult = await getEligibilityExplanation(
+            assessment,
+            "en",
+            true
+        );
+
+        expect(cachedResult).toEqual(recoveredResult);
+        expect(retryResult).toEqual(recoveredResult);
+
+        expect(mockInvoke).toHaveBeenCalledTimes(2);
+      });
+
+      // Invalid rate limit metadata
+      it.each([
+        {
+          name: "null metadata",
+          rateLimit: null,
+        },
+        {
+          name: "empty metadata",
+          rateLimit: {},
+        },
+        {
+          name: "string metadata",
+          rateLimit: "user_minute_limit",
+        },
+        {
+          name: "unknown reason",
+          rateLimit: {
+            reason: "unknown_limit",
+            retryAfterSeconds: 60,
+            retryAvailableAt:
+                "2026-12-02T00:01:00.000Z",
+          },
+        },
+        {
+          name: "missing reason",
+          rateLimit: {
+            retryAfterSeconds: 60,
+            retryAvailableAt:
+                "2026-12-02T00:01:00.000Z",
+          },
+        },
+        {
+          name: "missing retry duration",
+          rateLimit: {
+            reason: "user_minute_limit",
+            retryAvailableAt:
+                "2026-12-02T00:01:00.000Z",
+          },
+        },
+        {
+          name: "zero retry duration",
+          rateLimit: {
+            reason: "user_minute_limit",
+            retryAfterSeconds: 0,
+            retryAvailableAt:
+                "2026-12-02T00:01:00.000Z",
+          },
+        },
+        {
+          name: "negative retry duration",
+          rateLimit: {
+            reason: "user_minute_limit",
+            retryAfterSeconds: -1,
+            retryAvailableAt:
+                "2026-12-02T00:01:00.000Z",
+          },
+        },
+        {
+          name: "fractional retry duration",
+          rateLimit: {
+            reason: "user_minute_limit",
+            retryAfterSeconds: 1.5,
+            retryAvailableAt:
+                "2026-12-02T00:01:00.000Z",
+          },
+        },
+        {
+          name: "string retry duration",
+          rateLimit: {
+            reason: "user_minute_limit",
+            retryAfterSeconds: "60",
+            retryAvailableAt:
+                "2026-12-02T00:01:00.000Z",
+          },
+        },
+        {
+          name: "missing retry timestamp",
+          rateLimit: {
+            reason: "user_minute_limit",
+            retryAfterSeconds: 60,
+          },
+        },
+        {
+          name: "invalid retry timestamp",
+          rateLimit: {
+            reason: "user_minute_limit",
+            retryAfterSeconds: 60,
+            retryAvailableAt: "invalid-date",
+          },
+        },
+      ])(
+          "should return an ordinary local fallback for $name",
+          async ({ rateLimit }) => {
+            mockInvoke.mockResolvedValue({
+              data: {
+                success: true,
+
+                data: {
+                  ...createServerFallback(),
+                  rateLimit,
+                },
+              },
+              error: null,
+            });
+
+            const result = await getEligibilityExplanation(
+                createAssessment(),
+                "en"
+            );
+
+            expectRetryableFallback(result);
+
+            expect(result.explanation.rateLimit)
+                .toBeUndefined();
+
+            expect(mockInvoke).toHaveBeenCalledTimes(1);
+          }
+      );
+
+      it("should reject rate limit metadata attached to an AI response", async () => {
+        mockSuccessfulResponse({
+          ...createRateLimitedExplanation(),
+          source: "ai",
+        });
+
+        const result = await getEligibilityExplanation(
+            createAssessment(),
+            "en"
+        );
+
+        expectRetryableFallback(result);
+
+        expect(result.explanation.rateLimit)
+            .toBeUndefined();
+      });
+
+      it("should prioritize invocation errors over valid rate limit metadata", async () => {
+        mockInvoke.mockResolvedValue({
+          data: {
+            success: true,
+            data: createRateLimitedExplanation(),
+          },
+          error: new Error("Edge Function failed"),
+        } as never);
+
+        const result = await getEligibilityExplanation(
+            createAssessment(),
+            "en"
+        );
+
+        expectRetryableFallback(result);
+      });
+
+      // Localized responses
+      it.each([
+        "en",
+        "ms",
+        "zh",
+      ] as const)(
+          "should preserve a localized rate-limited explanation in %s",
+          async language => {
+            const explanation: EligibilityExplanation = {
+              ...generateFallbackExplanation(
+                  "potentially_eligible",
+                  language
+              ),
+
+              rateLimit: {
+                reason: "user_minute_limit",
+                retryAfterSeconds: 60,
+                retryAvailableAt:
+                    "2026-12-02T00:01:00.000Z",
+              },
+            };
+
+            mockSuccessfulResponse(explanation);
+
+            const result = await getEligibilityExplanation(
+                createAssessment(),
+                language
+            );
+
+            expect(result.explanation).toEqual(explanation);
+            expect(result.attempts).toBe(0);
+
+            expect(result.remainingAttempts).toBe(
+                ELIGIBILITY_EXPLANATION_MAX_ATTEMPTS
+            );
+          }
+      );
+
+      // Concurrent requests
+      it("should deduplicate concurrent rate-limited requests", async () => {
+        mockSuccessfulResponse(
+            createRateLimitedExplanation()
+        );
+
+        const assessment = createAssessment();
+
+        const results = await Promise.all([
+          getEligibilityExplanation(assessment, "en"),
+          getEligibilityExplanation(assessment, "en"),
+          getEligibilityExplanation(assessment, "en"),
+        ]);
+
+        expect(results[0]).toEqual(results[1]);
+        expect(results[1]).toEqual(results[2]);
+
+        expect(results[0].attempts).toBe(0);
+
+        expect(mockInvoke).toHaveBeenCalledTimes(1);
+      });
+
+      it("should deduplicate concurrent retries after quota recovery", async () => {
+        mockSuccessfulResponse(
+            createRateLimitedExplanation()
+        );
+
+        const assessment = createAssessment();
+
+        await getEligibilityExplanation(
+            assessment,
+            "en"
+        );
+
+        jest.advanceTimersByTime(
+            RATE_LIMIT_RETRY_SECONDS * 1000
+        );
+
+        mockSuccessfulResponse();
+
+        const results = await Promise.all([
+          getEligibilityExplanation(assessment, "en", true),
+          getEligibilityExplanation(assessment, "en", true),
+          getEligibilityExplanation(assessment, "en", true),
+        ]);
+
+        expect(results[0]).toEqual(results[1]);
+        expect(results[1]).toEqual(results[2]);
+
+        expect(results[0].explanation.source).toBe("ai");
+        expect(results[0].attempts).toBe(1);
+
+        expect(mockInvoke).toHaveBeenCalledTimes(2);
+      });
+
+      // Applicant isolation
+      it("should not reuse another applicant's rate-limited explanation", async () => {
+        mockSuccessfulResponse(
+            createRateLimitedExplanation()
+        );
+
+        await getEligibilityExplanation(
+            createAssessment(),
+            "en"
+        );
+
+        mockAuthenticatedUser(SECOND_USER_ID);
+
+        mockSuccessfulResponse();
+
+        const result = await getEligibilityExplanation(
+            createAssessment(),
+            "en"
+        );
+
+        expect(result.explanation.source).toBe("ai");
+        expect(result.attempts).toBe(1);
+        expect(result.retryAvailableAt).toBeNull();
+
+        expect(mockInvoke).toHaveBeenCalledTimes(2);
+      });
+
+      it("should clear a rate-limited explanation after logout", async () => {
+        mockSuccessfulResponse(
+            createRateLimitedExplanation()
+        );
+
+        await getEligibilityExplanation(
+            createAssessment(),
+            "en"
+        );
+
+        authStateCallback("SIGNED_OUT", null);
+
+        mockAuthenticatedUser();
+
+        mockSuccessfulResponse();
+
+        const result = await getEligibilityExplanation(
+            createAssessment(),
+            "en"
+        );
+
+        expect(result.explanation.source).toBe("ai");
+        expect(result.attempts).toBe(1);
+        expect(result.retryAvailableAt).toBeNull();
+
+        expect(mockInvoke).toHaveBeenCalledTimes(2);
+      });
     });
 
     // Applicant isolation

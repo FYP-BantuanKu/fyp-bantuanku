@@ -23,6 +23,7 @@ import {
 // Test constants
 const API_KEY = "mock-gemini-api-key";
 const MODEL = "gemini-3.5-flash-lite";
+const MAX_REQUEST_SIZE_BYTES = 12_000;
 
 const GEMINI_URL =
     "https://generativelanguage.googleapis.com/v1beta/models/" +
@@ -78,6 +79,79 @@ const createRequest = () => ({
 
   manualVerification: [],
 });
+
+// Calculate serialized request size
+function getRequestSize(value: unknown): number {
+  return new TextEncoder().encode(
+      JSON.stringify(value)
+  ).byteLength;
+}
+
+// Create a request with an exact byte size
+function createSizedRequest(targetBytes: number) {
+  const request = {
+    ...createRequest(),
+
+    matchedRules: [] as string[],
+    matchedConditions: [] as string[],
+    unmetConditions: [] as string[],
+    missingInformation: [] as string[],
+    manualVerification: [] as string[],
+  };
+
+  let index = 0;
+
+  while (getRequestSize(request) < targetBytes) {
+    const remaining =
+        targetBytes - getRequestSize(request);
+
+    const prefix = `${index}-`;
+
+    const overhead =
+        request.matchedConditions.length === 0
+            ? 2
+            : 3;
+
+    const length = Math.min(
+        500 - prefix.length,
+        remaining - overhead - prefix.length
+    );
+
+    if (length < 0) {
+      const lastIndex =
+          request.matchedConditions.length - 1;
+
+      if (
+          lastIndex < 0 ||
+          request.matchedConditions[lastIndex].length +
+          remaining > 500
+      ) {
+        throw new Error(
+            "Unable to construct exact request size"
+        );
+      }
+
+      request.matchedConditions[lastIndex] +=
+          "a".repeat(remaining);
+
+      break;
+    }
+
+    request.matchedConditions.push(
+        prefix + "a".repeat(length)
+    );
+
+    index += 1;
+  }
+
+  if (getRequestSize(request) !== targetBytes) {
+    throw new Error(
+        "Unexpected request size"
+    );
+  }
+
+  return request;
+}
 
 // Test AI response
 const createAIContent = () => ({
@@ -179,7 +253,8 @@ function restoreProperty(
 // Verify request validation errors
 function expectValidationError(
     body: Record<string, unknown>,
-    message: string
+    message: string,
+    status = 400
 ) {
   expect(() =>
       validateExplanationRequest(body)
@@ -193,7 +268,7 @@ function expectValidationError(
     validateExplanationRequest(body);
   } catch (error) {
     expect(error).toMatchObject({
-      status: 400,
+      status,
     });
   }
 }
@@ -602,6 +677,337 @@ describe("Edge Function Eligibility Explanation Service", () => {
         }
     );
 
+    describe("Aggregate request size validation", () => {
+      it.each([
+        MAX_REQUEST_SIZE_BYTES - 1,
+        MAX_REQUEST_SIZE_BYTES,
+      ])(
+          "should accept a request containing exactly %i bytes",
+          size => {
+            const request = createSizedRequest(size);
+
+            expect(getRequestSize(request)).toBe(size);
+
+            const result =
+                validateExplanationRequest(request);
+
+            expect(result).toEqual(request);
+
+            expect(getRequestSize(result)).toBe(size);
+          }
+      );
+
+      it.each([
+        MAX_REQUEST_SIZE_BYTES + 1,
+        MAX_REQUEST_SIZE_BYTES + 1000,
+      ])(
+          "should reject a request containing %i bytes",
+          size => {
+            const request = createSizedRequest(size);
+
+            expect(getRequestSize(request)).toBe(size);
+
+            expectValidationError(
+                request,
+                "Eligibility explanation request is too large",
+                413
+            );
+          }
+      );
+
+      it("should reject oversized requests containing individually valid descriptions", () => {
+        const descriptions = Array.from(
+            { length: 30 },
+            (_, index) =>
+                `${index}-${"a".repeat(480)}`
+        );
+
+        const request = {
+          ...createRequest(),
+          matchedConditions: descriptions,
+        };
+
+        expect(descriptions.length)
+            .toBeLessThanOrEqual(100);
+
+        expect(
+            descriptions.every(
+                description => description.length <= 500
+            )
+        ).toBe(true);
+
+        expect(getRequestSize(request))
+            .toBeGreaterThan(MAX_REQUEST_SIZE_BYTES);
+
+        expectValidationError(
+            request,
+            "Eligibility explanation request is too large",
+            413
+        );
+      });
+
+      it("should enforce the combined size of all description arrays", () => {
+        const request = {
+          ...createRequest(),
+        };
+
+        const descriptions = Array.from(
+            { length: 6 },
+            (_, index) =>
+                `${index}-${"a".repeat(480)}`
+        );
+
+        const body = {
+          ...request,
+
+          matchedRules: descriptions,
+          matchedConditions: descriptions,
+          unmetConditions: descriptions,
+          missingInformation: descriptions,
+          manualVerification: descriptions,
+        };
+
+        for (const field of ARRAY_FIELDS) {
+          expect(
+              getRequestSize({
+                ...request,
+                [field]: descriptions,
+              })
+          ).toBeLessThan(MAX_REQUEST_SIZE_BYTES);
+        }
+
+        expect(getRequestSize(body))
+            .toBeGreaterThan(MAX_REQUEST_SIZE_BYTES);
+
+        expectValidationError(
+            body,
+            "Eligibility explanation request is too large",
+            413
+        );
+      });
+
+      it("should accept valid Chinese descriptions within the byte limit", () => {
+        const request = {
+          ...createRequest(),
+
+          language: "zh" as const,
+
+          matchedConditions: [
+            "申请人符合初步资格条件。",
+            "申请人符合年龄要求。",
+          ],
+        };
+
+        expect(getRequestSize(request))
+            .toBeLessThan(MAX_REQUEST_SIZE_BYTES);
+
+        expect(
+            validateExplanationRequest(request)
+        ).toEqual(request);
+      });
+
+      it("should measure UTF-8 bytes instead of JavaScript string length", () => {
+        const request = {
+          ...createRequest(),
+
+          language: "zh" as const,
+
+          matchedConditions: Array.from(
+              { length: 10 },
+              (_, index) =>
+                  `${index}-${"资".repeat(450)}`
+          ),
+        };
+
+        expect(JSON.stringify(request).length)
+            .toBeLessThan(MAX_REQUEST_SIZE_BYTES);
+
+        expect(getRequestSize(request))
+            .toBeGreaterThan(MAX_REQUEST_SIZE_BYTES);
+
+        expectValidationError(
+            request,
+            "Eligibility explanation request is too large",
+            413
+        );
+      });
+
+      it("should correctly measure supplementary Unicode characters", () => {
+        const request = {
+          ...createRequest(),
+
+          matchedConditions: Array.from(
+              { length: 15 },
+              (_, index) =>
+                  `${index}-${"😀".repeat(220)}`
+          ),
+        };
+
+        expect(JSON.stringify(request).length)
+            .toBeLessThan(MAX_REQUEST_SIZE_BYTES);
+
+        expect(getRequestSize(request))
+            .toBeGreaterThan(MAX_REQUEST_SIZE_BYTES);
+
+        expectValidationError(
+            request,
+            "Eligibility explanation request is too large",
+            413
+        );
+      });
+
+      it("should calculate request size after removing duplicate descriptions", () => {
+        const description = "a".repeat(500);
+
+        const request = {
+          ...createRequest(),
+
+          matchedConditions: Array.from(
+              { length: 100 },
+              () => description
+          ),
+        };
+
+        expect(getRequestSize(request))
+            .toBeGreaterThan(MAX_REQUEST_SIZE_BYTES);
+
+        const result =
+            validateExplanationRequest(request);
+
+        expect(result.matchedConditions).toEqual([
+          description,
+        ]);
+
+        expect(getRequestSize(result))
+            .toBeLessThan(MAX_REQUEST_SIZE_BYTES);
+      });
+
+      it("should calculate request size after trimming descriptions", () => {
+        const request = {
+          ...createRequest(),
+
+          matchedConditions: Array.from(
+              { length: 100 },
+              (_, index) =>
+                  `${index}${" ".repeat(480)}`
+          ),
+        };
+
+        expect(getRequestSize(request))
+            .toBeGreaterThan(MAX_REQUEST_SIZE_BYTES);
+
+        const result =
+            validateExplanationRequest(request);
+
+        expect(result.matchedConditions).toEqual(
+            Array.from(
+                { length: 100 },
+                (_, index) => String(index)
+            )
+        );
+
+        expect(getRequestSize(result))
+            .toBeLessThan(MAX_REQUEST_SIZE_BYTES);
+      });
+
+      it("should calculate request size after removing empty descriptions", () => {
+        const request = {
+          ...createRequest(),
+
+          matchedConditions: Array.from(
+              { length: 100 },
+              () => " ".repeat(500)
+          ),
+        };
+
+        expect(getRequestSize(request))
+            .toBeGreaterThan(MAX_REQUEST_SIZE_BYTES);
+
+        const result =
+            validateExplanationRequest(request);
+
+        expect(result.matchedConditions).toEqual([]);
+
+        expect(getRequestSize(result))
+            .toBeLessThan(MAX_REQUEST_SIZE_BYTES);
+      });
+
+      it("should exclude unexpected fields from the aggregate request size", () => {
+        const request = {
+          ...createRequest(),
+
+          unexpectedField: "a".repeat(20_000),
+        };
+
+        expect(getRequestSize(request))
+            .toBeGreaterThan(MAX_REQUEST_SIZE_BYTES);
+
+        const result =
+            validateExplanationRequest(request);
+
+        expect(result).toEqual(createRequest());
+
+        expect(result).not.toHaveProperty(
+            "unexpectedField"
+        );
+
+        expect(getRequestSize(result))
+            .toBeLessThan(MAX_REQUEST_SIZE_BYTES);
+      });
+
+      it("should preserve individual description validation before aggregate validation", () => {
+        const request = {
+          ...createSizedRequest(
+              MAX_REQUEST_SIZE_BYTES + 1000
+          ),
+
+          manualVerification: [
+            "a".repeat(501),
+          ],
+        };
+
+        expectValidationError(
+            request,
+            "Invalid manualVerification",
+            400
+        );
+      });
+
+      it("should not mutate an oversized request", () => {
+        const request = createSizedRequest(
+            MAX_REQUEST_SIZE_BYTES + 1
+        );
+
+        const original = JSON.parse(
+            JSON.stringify(request)
+        );
+
+        expectValidationError(
+            request,
+            "Eligibility explanation request is too large",
+            413
+        );
+
+        expect(request).toEqual(original);
+      });
+
+      it("should not invoke Gemini when aggregate validation fails", () => {
+        const request = createSizedRequest(
+            MAX_REQUEST_SIZE_BYTES + 1
+        );
+
+        expectValidationError(
+            request,
+            "Eligibility explanation request is too large",
+            413
+        );
+
+        expect(mockFetch).not.toHaveBeenCalled();
+        expect(mockEnvGet).not.toHaveBeenCalled();
+        expect(mockTimeout).not.toHaveBeenCalled();
+      });
+    });
+
     // Request isolation
     it("should exclude unexpected applicant information", () => {
       const result = validateExplanationRequest({
@@ -936,6 +1342,67 @@ describe("Edge Function Eligibility Explanation Service", () => {
           "Final eligibility and approval are determined by the relevant government agency."
       );
     });
+
+    it("should contain one complete status guidelines section", async () => {
+      await generateEligibilityExplanation(
+          createRequest()
+      );
+
+      const body = JSON.parse(
+          mockFetch.mock.calls[0][1]?.body as string
+      );
+
+      const instruction: string =
+          body.systemInstruction.parts[0].text;
+
+      expect(
+          instruction.match(/<status_guidelines>/g)
+      ).toHaveLength(1);
+
+      expect(
+          instruction.match(/<\/status_guidelines>/g)
+      ).toHaveLength(1);
+
+      expect(
+          instruction.indexOf("<status_guidelines>")
+      ).toBeLessThan(
+          instruction.indexOf("</status_guidelines>")
+      );
+    });
+
+    it.each(STATUSES)(
+        "should include guidelines for the %s status",
+        async status => {
+          await generateEligibilityExplanation(
+              createRequest()
+          );
+
+          const body = JSON.parse(
+              mockFetch.mock.calls[0][1]?.body as string
+          );
+
+          const instruction: string =
+              body.systemInstruction.parts[0].text;
+
+          const start = instruction.indexOf(
+              "<status_guidelines>"
+          );
+
+          const end = instruction.indexOf(
+              "</status_guidelines>"
+          );
+
+          expect(start).toBeGreaterThanOrEqual(0);
+          expect(end).toBeGreaterThan(start);
+
+          const guidelines = instruction.slice(
+              start,
+              end
+          );
+
+          expect(guidelines).toContain(status);
+        }
+    );
 
     it.each([
       ["BA", "Bantuan Am"],

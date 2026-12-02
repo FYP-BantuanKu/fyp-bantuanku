@@ -28,6 +28,8 @@ import type {
 import type {
   EligibilityExplanation,
   EligibilityExplanationRequest,
+  EligibilityExplanationRateLimit,
+  EligibilityExplanationRateLimitReason,
 } from "../../../src/types/eligibilityExplanation.ts";
 
 import type {
@@ -103,6 +105,34 @@ const createExplanation = (): EligibilityExplanation => ({
     "Confirm the application requirements.",
   ],
   source: "ai",
+});
+
+// Rate limit test data
+const RATE_LIMIT_REASONS: EligibilityExplanationRateLimitReason[] = [
+  "global_minute_limit",
+  "global_daily_limit",
+  "user_minute_limit",
+  "user_hourly_limit",
+  "user_daily_limit",
+  "rate_limiter_unavailable",
+];
+
+const createRateLimit = (
+    reason: EligibilityExplanationRateLimitReason =
+    "user_minute_limit"
+): EligibilityExplanationRateLimit => ({
+  reason,
+  retryAfterSeconds: 60,
+  retryAvailableAt: "2026-12-02T08:01:00.000Z",
+});
+
+const createRateLimitedExplanation = (
+    reason: EligibilityExplanationRateLimitReason =
+    "user_minute_limit"
+): EligibilityExplanation => ({
+  ...createExplanation(),
+  source: "fallback",
+  rateLimit: createRateLimit(reason),
 });
 
 describe("Eligibility Explanation Utilities", () => {
@@ -1116,5 +1146,356 @@ describe("Eligibility Explanation Utilities", () => {
           ).toBe(false);
         }
     );
+  });
+
+  describe("Rate limit metadata validation", () => {
+    // Valid rate limit responses
+    it.each(RATE_LIMIT_REASONS)(
+        "should accept the %s rate limit reason",
+        reason => {
+          expect(
+              isValidExplanation(
+                  createRateLimitedExplanation(reason)
+              )
+          ).toBe(true);
+        }
+    );
+
+    it.each([
+      1,
+      30,
+      60,
+      3600,
+      86400,
+    ])(
+        "should accept a retry duration of %i seconds",
+        retryAfterSeconds => {
+          expect(
+              isValidExplanation({
+                ...createRateLimitedExplanation(),
+
+                rateLimit: {
+                  ...createRateLimit(),
+                  retryAfterSeconds,
+                },
+              })
+          ).toBe(true);
+        }
+    );
+
+    it.each([
+      "2026-12-02T08:01:00.000Z",
+      "2026-12-02T16:01:00+08:00",
+      "2026-12-02T03:01:00-05:00",
+    ])(
+        "should accept a valid retry timestamp: %s",
+        retryAvailableAt => {
+          expect(
+              isValidExplanation({
+                ...createRateLimitedExplanation(),
+
+                rateLimit: {
+                  ...createRateLimit(),
+                  retryAvailableAt,
+                },
+              })
+          ).toBe(true);
+        }
+    );
+
+    it("should accept additional rate limit metadata fields", () => {
+      expect(
+          isValidExplanation({
+            ...createRateLimitedExplanation(),
+
+            rateLimit: {
+              ...createRateLimit(),
+              additionalField: "ignored",
+            },
+          })
+      ).toBe(true);
+    });
+
+    // Backward compatibility
+    it.each([
+      "ai",
+      "fallback",
+    ] as const)(
+        "should accept a %s explanation without rate limit metadata",
+        source => {
+          expect(
+              isValidExplanation({
+                ...createExplanation(),
+                source,
+              })
+          ).toBe(true);
+        }
+    );
+
+    it.each([
+      "ai",
+      "fallback",
+    ] as const)(
+        "should accept a %s explanation with undefined rate limit metadata",
+        source => {
+          expect(
+              isValidExplanation({
+                ...createExplanation(),
+                source,
+                rateLimit: undefined,
+              })
+          ).toBe(true);
+        }
+    );
+
+    // Source restrictions
+    it.each(RATE_LIMIT_REASONS)(
+        "should reject AI explanations containing the %s reason",
+        reason => {
+          expect(
+              isValidExplanation({
+                ...createExplanation(),
+                source: "ai",
+                rateLimit: createRateLimit(reason),
+              })
+          ).toBe(false);
+        }
+    );
+
+    // Invalid metadata structures
+    it.each([
+      null,
+      "",
+      "user_minute_limit",
+      123,
+      true,
+      false,
+      [],
+      {},
+    ].map(rateLimit => ({ rateLimit })))(
+        "should reject invalid rate limit metadata: $rateLimit",
+        ({ rateLimit }) => {
+          expect(
+              isValidExplanation({
+                ...createRateLimitedExplanation(),
+                rateLimit,
+              })
+          ).toBe(false);
+        }
+    );
+
+    // Missing metadata fields
+    it.each([
+      "reason",
+      "retryAfterSeconds",
+      "retryAvailableAt",
+    ] as const)(
+        "should reject rate limit metadata missing %s",
+        field => {
+          const rateLimit: Partial<EligibilityExplanationRateLimit> =
+              createRateLimit();
+
+          delete rateLimit[field];
+
+          expect(
+              isValidExplanation({
+                ...createRateLimitedExplanation(),
+                rateLimit,
+              })
+          ).toBe(false);
+        }
+    );
+
+    // Invalid rate limit reasons
+    it.each([
+      undefined,
+      null,
+      "",
+      "unknown_limit",
+      "USER_MINUTE_LIMIT",
+      "user_weekly_limit",
+      "global_hourly_limit",
+      123,
+      true,
+      {},
+      [],
+    ].map(reason => ({ reason })))(
+        "should reject an invalid rate limit reason: $reason",
+        ({ reason }) => {
+          expect(
+              isValidExplanation({
+                ...createRateLimitedExplanation(),
+
+                rateLimit: {
+                  ...createRateLimit(),
+                  reason,
+                },
+              })
+          ).toBe(false);
+        }
+    );
+
+    // Invalid retry durations
+    it.each([
+      undefined,
+      null,
+      "",
+      "60",
+      true,
+      false,
+      0,
+      -1,
+      0.5,
+      1.5,
+      NaN,
+      Infinity,
+      -Infinity,
+      {},
+      [],
+    ].map(retryAfterSeconds => ({
+      retryAfterSeconds,
+    })))(
+        "should reject an invalid retry duration: $retryAfterSeconds",
+        ({ retryAfterSeconds }) => {
+          expect(
+              isValidExplanation({
+                ...createRateLimitedExplanation(),
+
+                rateLimit: {
+                  ...createRateLimit(),
+                  retryAfterSeconds,
+                },
+              })
+          ).toBe(false);
+        }
+    );
+
+    // Invalid retry timestamps
+    it.each([
+      undefined,
+      null,
+      "",
+      "   ",
+      "invalid-date",
+      "2026-13-02T08:01:00.000Z",
+      "2026-12-32T08:01:00.000Z",
+      123,
+      true,
+      false,
+      {},
+      [],
+    ].map(retryAvailableAt => ({
+      retryAvailableAt,
+    })))(
+        "should reject an invalid retry timestamp: $retryAvailableAt",
+        ({ retryAvailableAt }) => {
+          expect(
+              isValidExplanation({
+                ...createRateLimitedExplanation(),
+
+                rateLimit: {
+                  ...createRateLimit(),
+                  retryAvailableAt,
+                },
+              })
+          ).toBe(false);
+        }
+    );
+
+    // Explanation validation remains enforced
+    it("should reject a rate-limited response with an empty explanation", () => {
+      expect(
+          isValidExplanation({
+            ...createRateLimitedExplanation(),
+            explanation: "",
+          })
+      ).toBe(false);
+    });
+
+    it("should reject a rate-limited response with a whitespace-only explanation", () => {
+      expect(
+          isValidExplanation({
+            ...createRateLimitedExplanation(),
+            explanation: "   ",
+          })
+      ).toBe(false);
+    });
+
+    it("should reject a rate-limited response without next steps", () => {
+      expect(
+          isValidExplanation({
+            ...createRateLimitedExplanation(),
+            nextSteps: undefined,
+          })
+      ).toBe(false);
+    });
+
+    it("should reject a rate-limited response with empty next steps", () => {
+      expect(
+          isValidExplanation({
+            ...createRateLimitedExplanation(),
+            nextSteps: [],
+          })
+      ).toBe(false);
+    });
+
+    it("should reject a rate-limited response with invalid next steps", () => {
+      expect(
+          isValidExplanation({
+            ...createRateLimitedExplanation(),
+            nextSteps: [123],
+          })
+      ).toBe(false);
+    });
+
+    it("should reject a rate-limited response with an invalid source", () => {
+      expect(
+          isValidExplanation({
+            ...createRateLimitedExplanation(),
+            source: "unknown",
+          })
+      ).toBe(false);
+    });
+
+    // Response immutability
+    it("should not mutate a valid rate-limited explanation", () => {
+      const explanation =
+          createRateLimitedExplanation();
+
+      const original = JSON.stringify(
+          explanation
+      );
+
+      expect(
+          isValidExplanation(explanation)
+      ).toBe(true);
+
+      expect(
+          JSON.stringify(explanation)
+      ).toBe(original);
+    });
+
+    it("should not mutate an invalid rate-limited explanation", () => {
+      const explanation = {
+        ...createRateLimitedExplanation(),
+
+        rateLimit: {
+          ...createRateLimit(),
+          retryAfterSeconds: -1,
+        },
+      };
+
+      const original = JSON.stringify(
+          explanation
+      );
+
+      expect(
+          isValidExplanation(explanation)
+      ).toBe(false);
+
+      expect(
+          JSON.stringify(explanation)
+      ).toBe(original);
+    });
   });
 });

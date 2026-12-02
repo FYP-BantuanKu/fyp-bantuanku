@@ -11,6 +11,7 @@ import {
 
 import {
   createAuthClient,
+  createAdminClient,
 } from "../../../../supabase/functions/_shared/supabase";
 
 import {
@@ -21,17 +22,29 @@ import {
   HttpError,
 } from "../../../../supabase/functions/_shared/response";
 
-// Mock Supabase authentication client
+// Mock Supabase clients
 jest.mock(
     "../../../../supabase/functions/_shared/supabase",
     () => ({
       createAuthClient: jest.fn(),
+      createAdminClient: jest.fn(),
     })
 );
 
 const mockCreateAuthClient = jest.mocked(
     createAuthClient
 );
+
+const mockCreateAdminClient = jest.mocked(
+    createAdminClient
+);
+
+const mockRpc = jest.fn<
+    (
+        name: string,
+        parameters: Record<string, unknown>
+    ) => Promise<unknown>
+>();
 
 const mockGetUser = jest.fn<
     (token: string) => Promise<unknown>
@@ -65,6 +78,41 @@ const USER_ID = "mock-user-001";
 const ACCESS_TOKEN = "mock-access-token";
 const API_KEY = "mock-gemini-api-key";
 const MODEL = "gemini-3.5-flash-lite";
+
+const QUOTA_RPC = "consume_eligibility_explanation_quota";
+
+const RETRY_AVAILABLE_AT = "2026-12-02T08:01:00.000Z";
+
+const RATE_LIMIT_CASES = [
+  {
+    reason: "global_minute_limit",
+    retryAfterSeconds: 60,
+  },
+  {
+    reason: "global_daily_limit",
+    retryAfterSeconds: 86400,
+  },
+  {
+    reason: "user_minute_limit",
+    retryAfterSeconds: 60,
+  },
+  {
+    reason: "user_hourly_limit",
+    retryAfterSeconds: 3600,
+  },
+  {
+    reason: "user_daily_limit",
+    retryAfterSeconds: 86400,
+  },
+] as const;
+
+type RateLimitMetadata = {
+  reason:
+      | typeof RATE_LIMIT_CASES[number]["reason"]
+      | "rate_limiter_unavailable";
+  retryAfterSeconds: number;
+  retryAvailableAt: string;
+};
 
 const PROGRAM_CODES = [
   "BA",
@@ -204,6 +252,54 @@ function mockAuthenticatedUser() {
   } as never);
 }
 
+// Mock an allowed quota reservation
+function mockQuotaAllowed() {
+  mockRpc.mockResolvedValue({
+    data: [
+      {
+        allowed: true,
+        reason: null,
+        retry_after_seconds: 0,
+        retry_available_at: null,
+      },
+    ],
+    error: null,
+  });
+
+  mockCreateAdminClient.mockReturnValue({
+    rpc: mockRpc,
+  } as never);
+}
+
+// Mock a denied quota reservation
+function mockQuotaDenied(
+    reason: typeof RATE_LIMIT_CASES[number]["reason"],
+    retryAfterSeconds = 60,
+    retryAvailableAt = RETRY_AVAILABLE_AT
+) {
+  mockRpc.mockResolvedValue({
+    data: [
+      {
+        allowed: false,
+        reason,
+        retry_after_seconds: retryAfterSeconds,
+        retry_available_at: retryAvailableAt,
+      },
+    ],
+    error: null,
+  });
+}
+
+// Mock an unavailable rate limiter
+function mockQuotaUnavailable() {
+  mockRpc.mockResolvedValue({
+    data: null,
+    error: {
+      message: "Quota database unavailable",
+    },
+  });
+}
+
 // Mock Gemini success
 function mockGeminiSuccess(
     content: unknown = createAIContent()
@@ -303,6 +399,10 @@ async function expectErrorResponse(
     success: false,
     message,
   });
+
+  expect(mockCreateAdminClient).not.toHaveBeenCalled();
+  expect(mockRpc).not.toHaveBeenCalled();
+  expect(mockFetch).not.toHaveBeenCalled();
 }
 
 // Verify AI response
@@ -328,6 +428,23 @@ async function expectAIResponse(
       source: "ai",
     },
   });
+
+  expect(mockCreateAdminClient).toHaveBeenCalledTimes(1);
+
+  expect(mockRpc).toHaveBeenCalledTimes(1);
+
+  expect(mockRpc).toHaveBeenCalledWith(
+      QUOTA_RPC,
+      {
+        p_user_id: USER_ID,
+      }
+  );
+
+  expect(
+      mockRpc.mock.invocationCallOrder[0]
+  ).toBeLessThan(
+      mockFetch.mock.invocationCallOrder[0]
+  );
 }
 
 // Verify fallback response
@@ -336,7 +453,8 @@ async function expectFallbackResponse(
     request = createRequestBody() as {
       status: typeof STATUSES[number];
       language: typeof LANGUAGES[number];
-    }
+    },
+    rateLimit?: RateLimitMetadata
 ) {
   expect(response.status).toBe(200);
 
@@ -352,11 +470,34 @@ async function expectFallbackResponse(
     message:
         "Basic eligibility explanation generated successfully.",
 
-    data: generateFallbackExplanation(
-        request.status,
-        request.language
-    ),
+    data: {
+      ...generateFallbackExplanation(
+          request.status,
+          request.language
+      ),
+
+      ...(rateLimit === undefined
+          ? {}
+          : { rateLimit }),
+    },
   });
+
+  expect(mockCreateAdminClient).toHaveBeenCalledTimes(1);
+
+  expect(mockRpc).toHaveBeenCalledTimes(1);
+
+  expect(mockRpc).toHaveBeenCalledWith(
+      QUOTA_RPC,
+      {
+        p_user_id: USER_ID,
+      }
+  );
+
+  if (rateLimit !== undefined) {
+    expect(mockFetch).not.toHaveBeenCalled();
+    expect(mockEnvGet).not.toHaveBeenCalled();
+    expect(mockTimeout).not.toHaveBeenCalled();
+  }
 }
 
 describe("Eligibility Explanation Edge Function Handler", () => {
@@ -406,7 +547,7 @@ describe("Eligibility Explanation Edge Function Handler", () => {
     );
 
     // Load the handler after mocking Deno
-    require(
+    jest.requireActual(
         "../../../../supabase/functions/explain-eligibility/index"
     );
 
@@ -436,12 +577,15 @@ describe("Eligibility Explanation Edge Function Handler", () => {
 
   beforeEach(() => {
     mockCreateAuthClient.mockReset();
+    mockCreateAdminClient.mockReset();
+    mockRpc.mockReset();
     mockGetUser.mockReset();
     mockFetch.mockReset();
     mockEnvGet.mockReset();
     mockTimeout.mockReset();
 
     mockAuthenticatedUser();
+    mockQuotaAllowed();
 
     mockEnvGet.mockImplementation(name => {
       switch (name) {
@@ -528,6 +672,21 @@ describe("Eligibility Explanation Edge Function Handler", () => {
 
       expect(response.status).toBe(204);
 
+      expect(mockFetch).not.toHaveBeenCalled();
+    });
+
+    it("should not reserve quota for preflight requests", async () => {
+      const response = await handler(
+          createRequest(undefined, {
+            method: "OPTIONS",
+            authorization: null,
+          })
+      );
+
+      expect(response.status).toBe(204);
+
+      expect(mockCreateAdminClient).not.toHaveBeenCalled();
+      expect(mockRpc).not.toHaveBeenCalled();
       expect(mockFetch).not.toHaveBeenCalled();
     });
   });
@@ -981,6 +1140,30 @@ describe("Eligibility Explanation Edge Function Handler", () => {
       expect(mockEnvGet).not.toHaveBeenCalled();
       expect(mockFetch).not.toHaveBeenCalled();
     });
+
+    it("should reject an oversized aggregate request before reserving quota", async () => {
+      const response = await handler(
+          createRequest({
+            ...createRequestBody(),
+
+            matchedConditions: Array.from(
+                { length: 30 },
+                (_, index) =>
+                    `${index}-${"a".repeat(480)}`
+            ),
+          })
+      );
+
+      await expectErrorResponse(
+          response,
+          413,
+          "Eligibility explanation request is too large"
+      );
+
+      expect(mockGetUser).toHaveBeenCalledTimes(1);
+
+      expect(mockEnvGet).not.toHaveBeenCalled();
+    });
   });
 
   describe("Successful explanation requests", () => {
@@ -1161,6 +1344,527 @@ describe("Eligibility Explanation Edge Function Handler", () => {
       expect(body).not.toContain(API_KEY);
       expect(body).not.toContain(ACCESS_TOKEN);
       expect(body).not.toContain(USER_ID);
+    });
+  });
+
+  describe("Server-side rate limiting", () => {
+    it("should reserve quota using the authenticated user ID", async () => {
+      const response = await handler(
+          createRequest()
+      );
+
+      await expectAIResponse(response);
+
+      expect(mockRpc).toHaveBeenCalledWith(
+          QUOTA_RPC,
+          {
+            p_user_id: USER_ID,
+          }
+      );
+    });
+
+    it("should ignore a user ID supplied in the request body", async () => {
+      const response = await handler(
+          createRequest({
+            ...createRequestBody(),
+            userId: "unexpected-user-id",
+            user_id: "another-user-id",
+            p_user_id: "invalid-user-id",
+          })
+      );
+
+      await expectAIResponse(response);
+
+      expect(mockRpc).toHaveBeenCalledWith(
+          QUOTA_RPC,
+          {
+            p_user_id: USER_ID,
+          }
+      );
+    });
+
+    it("should authenticate before reserving quota", async () => {
+      const response = await handler(
+          createRequest()
+      );
+
+      await expectAIResponse(response);
+
+      expect(
+          mockGetUser.mock.invocationCallOrder[0]
+      ).toBeLessThan(
+          mockCreateAdminClient.mock.invocationCallOrder[0]
+      );
+    });
+
+    it("should validate the request before reserving quota", async () => {
+      const request = createRequest();
+
+      const mockJson = jest.spyOn(
+          request,
+          "json"
+      );
+
+      const response = await handler(request);
+
+      await expectAIResponse(response);
+
+      expect(mockJson).toHaveBeenCalledTimes(1);
+
+      expect(
+          mockJson.mock.invocationCallOrder[0]
+      ).toBeLessThan(
+          mockRpc.mock.invocationCallOrder[0]
+      );
+    });
+
+    it("should reserve quota before reading Gemini configuration", async () => {
+      const response = await handler(
+          createRequest()
+      );
+
+      await expectAIResponse(response);
+
+      expect(
+          mockRpc.mock.invocationCallOrder[0]
+      ).toBeLessThan(
+          mockEnvGet.mock.invocationCallOrder[0]
+      );
+    });
+
+    it("should reserve quota before invoking Gemini", async () => {
+      const response = await handler(
+          createRequest()
+      );
+
+      await expectAIResponse(response);
+
+      expect(
+          mockRpc.mock.invocationCallOrder[0]
+      ).toBeLessThan(
+          mockFetch.mock.invocationCallOrder[0]
+      );
+    });
+
+    it("should wait for quota reservation to complete before invoking Gemini", async () => {
+      let resolveQuota!: (value: unknown) => void;
+      let notifyQuotaStarted!: () => void;
+
+      const quotaStarted = new Promise<void>(
+          resolve => {
+            notifyQuotaStarted = resolve;
+          }
+      );
+
+      mockRpc.mockImplementation(
+          () => new Promise<unknown>(
+              resolve => {
+                resolveQuota = resolve;
+                notifyQuotaStarted();
+              }
+          )
+      );
+
+      const pendingResponse = handler(
+          createRequest()
+      );
+
+      await quotaStarted;
+
+      expect(mockRpc).toHaveBeenCalledTimes(1);
+      expect(mockFetch).not.toHaveBeenCalled();
+      expect(mockEnvGet).not.toHaveBeenCalled();
+
+      resolveQuota({
+        data: [
+          {
+            allowed: true,
+            reason: null,
+            retry_after_seconds: 0,
+            retry_available_at: null,
+          },
+        ],
+        error: null,
+      });
+
+      const response = await pendingResponse;
+
+      await expectAIResponse(response);
+    });
+
+    it.each(RATE_LIMIT_CASES)(
+        "should return fallback for $reason",
+        async ({ reason, retryAfterSeconds }) => {
+          const retryAvailableAt = new Date(
+              Date.parse("2026-12-02T08:00:00.000Z") +
+              retryAfterSeconds * 1000
+          ).toISOString();
+
+          mockQuotaDenied(
+              reason,
+              retryAfterSeconds,
+              retryAvailableAt
+          );
+
+          const response = await handler(
+              createRequest()
+          );
+
+          await expectFallbackResponse(
+              response,
+              createRequestBody(),
+              {
+                reason,
+                retryAfterSeconds,
+                retryAvailableAt,
+              }
+          );
+        }
+    );
+
+    it.each(PROGRAM_CODES)(
+        "should enforce quota for %s",
+        async programCode => {
+          mockQuotaDenied("user_minute_limit");
+
+          const body = {
+            ...createRequestBody(),
+            programCode,
+          };
+
+          const response = await handler(
+              createRequest(body)
+          );
+
+          await expectFallbackResponse(
+              response,
+              body,
+              {
+                reason: "user_minute_limit",
+                retryAfterSeconds: 60,
+                retryAvailableAt: RETRY_AVAILABLE_AT,
+              }
+          );
+        }
+    );
+
+    // All status and language combinations
+    const RATE_LIMIT_FALLBACK_CASES = LANGUAGES.flatMap(
+        language =>
+            STATUSES.map(status => ({
+              language,
+              status,
+            }))
+    );
+
+    it.each(RATE_LIMIT_FALLBACK_CASES)(
+        "should return the correct $language rate-limited fallback for $status",
+        async ({ language, status }) => {
+          mockQuotaDenied("user_minute_limit");
+
+          const body = {
+            ...createRequestBody(),
+            language,
+            status,
+          };
+
+          const response = await handler(
+              createRequest(body)
+          );
+
+          await expectFallbackResponse(
+              response,
+              body,
+              {
+                reason: "user_minute_limit",
+                retryAfterSeconds: 60,
+                retryAvailableAt: RETRY_AVAILABLE_AT,
+              }
+          );
+        }
+    );
+
+    it("should return fallback when the quota database is unavailable", async () => {
+      jest.spyOn(Date, "now").mockReturnValue(
+          Date.parse("2026-12-02T08:00:00.000Z")
+      );
+
+      mockQuotaUnavailable();
+
+      const response = await handler(
+          createRequest()
+      );
+
+      await expectFallbackResponse(
+          response,
+          createRequestBody(),
+          {
+            reason: "rate_limiter_unavailable",
+            retryAfterSeconds: 30,
+            retryAvailableAt:
+                "2026-12-02T08:00:30.000Z",
+          }
+      );
+    });
+
+    it("should return fallback when the quota RPC rejects", async () => {
+      jest.spyOn(Date, "now").mockReturnValue(
+          Date.parse("2026-12-02T08:00:00.000Z")
+      );
+
+      mockRpc.mockRejectedValue(
+          new Error("Quota service unavailable")
+      );
+
+      const response = await handler(
+          createRequest()
+      );
+
+      await expectFallbackResponse(
+          response,
+          createRequestBody(),
+          {
+            reason: "rate_limiter_unavailable",
+            retryAfterSeconds: 30,
+            retryAvailableAt:
+                "2026-12-02T08:00:30.000Z",
+          }
+      );
+    });
+
+    it("should return fallback for an invalid quota response", async () => {
+      jest.spyOn(Date, "now").mockReturnValue(
+          Date.parse("2026-12-02T08:00:00.000Z")
+      );
+
+      mockRpc.mockResolvedValue({
+        data: [],
+        error: null,
+      });
+
+      const response = await handler(
+          createRequest()
+      );
+
+      await expectFallbackResponse(
+          response,
+          createRequestBody(),
+          {
+            reason: "rate_limiter_unavailable",
+            retryAfterSeconds: 30,
+            retryAvailableAt:
+                "2026-12-02T08:00:30.000Z",
+          }
+      );
+    });
+
+    it("should return fallback when admin client initialization fails", async () => {
+      jest.spyOn(Date, "now").mockReturnValue(
+          Date.parse("2026-12-02T08:00:00.000Z")
+      );
+
+      mockCreateAdminClient.mockImplementation(
+          () => {
+            throw new Error(
+                "Admin client configuration error"
+            );
+          }
+      );
+
+      const response = await handler(
+          createRequest()
+      );
+
+      expect(response.status).toBe(200);
+
+      expectCorsHeaders(response);
+
+      expect(
+          response.headers.get("Content-Type")
+      ).toContain("application/json");
+
+      expect(await response.json()).toEqual({
+        success: true,
+
+        message:
+            "Basic eligibility explanation generated successfully.",
+
+        data: {
+          ...generateFallbackExplanation(
+              "potentially_eligible",
+              "en"
+          ),
+
+          rateLimit: {
+            reason: "rate_limiter_unavailable",
+            retryAfterSeconds: 30,
+            retryAvailableAt:
+                "2026-12-02T08:00:30.000Z",
+          },
+        },
+      });
+
+      expect(mockCreateAdminClient).toHaveBeenCalledTimes(1);
+      expect(mockRpc).not.toHaveBeenCalled();
+      expect(mockFetch).not.toHaveBeenCalled();
+      expect(mockEnvGet).not.toHaveBeenCalled();
+      expect(mockTimeout).not.toHaveBeenCalled();
+    });
+
+    it("should not expose quota database error details", async () => {
+      mockQuotaUnavailable();
+
+      const response = await handler(
+          createRequest()
+      );
+
+      const body = await response.text();
+
+      expect(response.status).toBe(200);
+
+      expect(body).not.toContain(
+          "Quota database unavailable"
+      );
+
+      expect(body).not.toContain(QUOTA_RPC);
+      expect(body).not.toContain(USER_ID);
+      expect(body).not.toContain(ACCESS_TOKEN);
+      expect(body).not.toContain(API_KEY);
+
+      expect(mockFetch).not.toHaveBeenCalled();
+    });
+
+    it("should reserve quota separately for each valid request", async () => {
+      const firstResponse = await handler(
+          createRequest()
+      );
+
+      const secondResponse = await handler(
+          createRequest()
+      );
+
+      expect(firstResponse.status).toBe(200);
+      expect(secondResponse.status).toBe(200);
+
+      expect(
+          (await firstResponse.json()).data.source
+      ).toBe("ai");
+
+      expect(
+          (await secondResponse.json()).data.source
+      ).toBe("ai");
+
+      expect(mockRpc).toHaveBeenCalledTimes(2);
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+
+      expect(mockRpc).toHaveBeenNthCalledWith(
+          1,
+          QUOTA_RPC,
+          {
+            p_user_id: USER_ID,
+          }
+      );
+
+      expect(mockRpc).toHaveBeenNthCalledWith(
+          2,
+          QUOTA_RPC,
+          {
+            p_user_id: USER_ID,
+          }
+      );
+    });
+
+    it("should stop invoking Gemini when quota becomes exhausted", async () => {
+      const firstResponse = await handler(
+          createRequest()
+      );
+
+      await expectAIResponse(firstResponse);
+
+      mockQuotaDenied("user_minute_limit");
+
+      const secondResponse = await handler(
+          createRequest()
+      );
+
+      expect(secondResponse.status).toBe(200);
+
+      expect(await secondResponse.json()).toEqual({
+        success: true,
+
+        message:
+            "Basic eligibility explanation generated successfully.",
+
+        data: {
+          ...generateFallbackExplanation(
+              "potentially_eligible",
+              "en"
+          ),
+
+          rateLimit: {
+            reason: "user_minute_limit",
+            retryAfterSeconds: 60,
+            retryAvailableAt: RETRY_AVAILABLE_AT,
+          },
+        },
+      });
+
+      expect(mockRpc).toHaveBeenCalledTimes(2);
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+    });
+
+    it("should resume AI generation when quota becomes available", async () => {
+      mockQuotaDenied("user_minute_limit");
+
+      const firstResponse = await handler(
+          createRequest()
+      );
+
+      await expectFallbackResponse(
+          firstResponse,
+          createRequestBody(),
+          {
+            reason: "user_minute_limit",
+            retryAfterSeconds: 60,
+            retryAvailableAt: RETRY_AVAILABLE_AT,
+          }
+      );
+
+      mockQuotaAllowed();
+
+      const secondResponse = await handler(
+          createRequest()
+      );
+
+      expect(secondResponse.status).toBe(200);
+
+      expect(await secondResponse.json()).toEqual({
+        success: true,
+
+        message:
+            "Eligibility explanation generated successfully.",
+
+        data: {
+          ...createAIContent(),
+          source: "ai",
+        },
+      });
+
+      expect(mockRpc).toHaveBeenCalledTimes(2);
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+    });
+
+    it("should not return rate limit metadata for an ordinary Gemini failure", async () => {
+      mockGeminiError(429);
+
+      const response = await handler(
+          createRequest()
+      );
+
+      await expectFallbackResponse(response);
+
+      expect(mockRpc).toHaveBeenCalledTimes(1);
+      expect(mockFetch).toHaveBeenCalledTimes(1);
     });
   });
 

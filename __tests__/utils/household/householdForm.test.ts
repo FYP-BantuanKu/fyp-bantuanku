@@ -3,8 +3,8 @@ import {
   parseHouseholdDate,
   HOUSEHOLD_FORM_DEFAULT_VALUES,
   mapHouseholdMemberToForm,
-} from "../../src/utils/household/householdForm";
-import type { HouseholdMember } from "../../src/services/profile/householdService";
+} from "../../../src/utils/household/householdForm.ts";
+import type { HouseholdMember } from "../../../src/services/profile/householdService.ts";
 import {
   HOUSEHOLD_RELATIONSHIP_KEYS,
   HOUSEHOLD_GENDER_KEYS,
@@ -12,7 +12,7 @@ import {
   HOUSEHOLD_EMPLOYMENT_KEYS,
   HOUSEHOLD_STUDY_MODE_KEYS,
   HOUSEHOLD_INSTITUTION_TYPE_KEYS,
-} from "../../src/constants/profile/household.ts";
+} from "../../../src/constants/profile/household.ts";
 
 // Test data
 const firstKey = <T extends string>(

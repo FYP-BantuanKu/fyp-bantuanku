@@ -212,7 +212,6 @@ function ExplanationContent({
   const [loading, setLoading] = useState(false);
 
   const [explanationResult, setExplanationResult] = useState<EligibilityExplanationResult | null>(null);
-
   const [retrySeconds, setRetrySeconds] = useState(0);
 
   const mountedRef = useRef(true);
@@ -221,6 +220,10 @@ function ExplanationContent({
   const explanation = explanationResult?.explanation ?? null;
   const remainingAttempts = explanationResult?.remainingAttempts ?? 0;
   const retryAvailableAt = explanationResult?.retryAvailableAt ?? null;
+
+  const rateLimit = explanation?.rateLimit ?? null;
+  const rateLimiterUnavailable = rateLimit?.reason === "rate_limiter_unavailable";
+  const globalRateLimit = rateLimit?.reason === "global_minute_limit" || rateLimit?.reason === "global_daily_limit";
 
   const retryDisabled =
       loading ||
@@ -364,6 +367,22 @@ function ExplanationContent({
           ? t("eligibilityExplanation.title")
           : t("eligibilityExplanation.action");
 
+  // Format the retry waiting period
+  const retryLabel =
+      retrySeconds >= 3600
+          ? t("eligibilityExplanation.retryInHours", {
+            count: Math.ceil(retrySeconds / 3600),
+          })
+          : retrySeconds >= 60
+              ? t("eligibilityExplanation.retryInMinutes", {
+                count: Math.ceil(retrySeconds / 60),
+              })
+              : retrySeconds > 0
+                  ? t("eligibilityExplanation.retryIn", {
+                    seconds: retrySeconds,
+                  })
+                  : t("eligibilityExplanation.retry");
+
   return (
       <View className="border-t border-border pt-2">
 
@@ -478,6 +497,28 @@ function ExplanationContent({
                       {explanation.source === "fallback" && (
                           <View className="mt-1 gap-1">
 
+                            {rateLimit && (
+                                <View className="rounded-lg bg-amber-500/10 p-3">
+                                  <Text className="text-xs font-semibold text-foreground">
+                                    {t(
+                                        rateLimiterUnavailable
+                                            ? "eligibilityExplanation.aiTemporarilyUnavailable"
+                                            : "eligibilityExplanation.rateLimitTitle"
+                                    )}
+                                  </Text>
+
+                                  <Text className="mt-1 text-xs leading-5 text-muted-foreground">
+                                    {t(
+                                        rateLimiterUnavailable
+                                            ? "eligibilityExplanation.rateLimiterUnavailable"
+                                            : globalRateLimit
+                                                ? "eligibilityExplanation.globalRateLimit"
+                                                : "eligibilityExplanation.userRateLimit"
+                                    )}
+                                  </Text>
+                                </View>
+                            )}
+
                             {remainingAttempts > 0 ? (
                                 <>
                                   <Pressable
@@ -511,16 +552,18 @@ function ExplanationContent({
                                           color: AI_COLOR,
                                         }}
                                     >
-                                      {retrySeconds > 0
-                                          ? t(
-                                              "eligibilityExplanation.retryIn",
-                                              {
-                                                seconds: retrySeconds,
-                                              }
-                                          )
-                                          : t(
-                                              "eligibilityExplanation.retry"
-                                          )}
+                                      {/*{retrySeconds > 0*/}
+                                      {/*    ? t(*/}
+                                      {/*        "eligibilityExplanation.retryIn",*/}
+                                      {/*        {*/}
+                                      {/*          seconds: retrySeconds,*/}
+                                      {/*        }*/}
+                                      {/*    )*/}
+                                      {/*    : t(*/}
+                                      {/*        "eligibilityExplanation.retry"*/}
+                                      {/*    )}*/}
+
+                                      {retryLabel}
                                     </Text>
                                   </Pressable>
 

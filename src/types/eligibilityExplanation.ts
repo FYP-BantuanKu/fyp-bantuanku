@@ -6,6 +6,20 @@ import type {
 
 import type { SupportedLanguage } from "../i18n/types";
 
+export type EligibilityExplanationRateLimitReason =
+    | "global_minute_limit"
+    | "global_daily_limit"
+    | "user_minute_limit"
+    | "user_hourly_limit"
+    | "user_daily_limit"
+    | "rate_limiter_unavailable";
+
+export interface EligibilityExplanationRateLimit {
+  reason: EligibilityExplanationRateLimitReason;
+  retryAfterSeconds: number;
+  retryAvailableAt: string;
+}
+
 export interface EligibilityExplanationRequest {
   programCode: SupportedProgramCode;
   status: EligibilityStatus;
@@ -21,6 +35,7 @@ export interface EligibilityExplanation {
   explanation: string;
   nextSteps: string[];
   source: "ai" | "fallback";
+  rateLimit?: EligibilityExplanationRateLimit;
 }
 
 export interface EligibilityExplanationResponse {

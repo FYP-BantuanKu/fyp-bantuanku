@@ -91,6 +91,27 @@ export function buildUnavailableExplanationResult(
   };
 }
 
+// Resolve the retry cooldown
+function resolveRetryAvailableAt(
+    explanation: EligibilityExplanation,
+    attempts: number
+): number | null {
+  if (
+      explanation.source === "ai" ||
+      attempts >= ELIGIBILITY_EXPLANATION_MAX_ATTEMPTS
+  ) {
+    return null;
+  }
+
+  if (explanation.rateLimit) {
+    return Date.now() +
+        explanation.rateLimit.retryAfterSeconds * 1000;
+  }
+
+  return Date.now() +
+      ELIGIBILITY_EXPLANATION_RETRY_COOLDOWN_MS;
+}
+
 // Generate or reuse a cached explanation
 export async function resolveCachedExplanation(
     userId: string,
@@ -126,7 +147,7 @@ export async function resolveCachedExplanation(
   }
 
   // Prevent automatic retries
-  if (cacheEntry.attempts > 0 && !retry) {
+  if (cacheEntry.explanation !== null && !retry) {
     return buildExplanationResult(
         cacheEntry,
         fallback
@@ -155,12 +176,21 @@ export async function resolveCachedExplanation(
     );
   }
 
-  cacheEntry.attempts += 1;
-
   cacheEntry.pending = Promise.resolve()
-      .then(generate)
+      .then(() => {
+        // Verify the account before generating
+        if (
+            activeUserId !== userId ||
+            explanationCache.get(cacheKey) !== cacheEntry
+        ) {
+          return fallback;
+        }
+
+        return generate();
+      })
       .catch(() => fallback)
       .then(explanation => {
+        // Discard results from an inactive account
         if (
             activeUserId !== userId ||
             explanationCache.get(cacheKey) !== cacheEntry
@@ -170,15 +200,18 @@ export async function resolveCachedExplanation(
           );
         }
 
+        // Count only non-rate-limited attempts
+        if (!explanation.rateLimit) {
+          cacheEntry.attempts += 1;
+        }
+
         cacheEntry.explanation = explanation;
 
         cacheEntry.retryAvailableAt =
-            explanation.source === "fallback" &&
-            cacheEntry.attempts <
-            ELIGIBILITY_EXPLANATION_MAX_ATTEMPTS
-                ? Date.now() +
-                ELIGIBILITY_EXPLANATION_RETRY_COOLDOWN_MS
-                : null;
+            resolveRetryAvailableAt(
+                explanation,
+                cacheEntry.attempts
+            );
 
         return buildExplanationResult(
             cacheEntry,

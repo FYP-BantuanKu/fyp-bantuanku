@@ -1,0 +1,515 @@
+import {
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+
+import {
+  AccessibilityInfo,
+  Animated,
+  Easing,
+  Pressable,
+  Text,
+  View,
+} from "react-native";
+
+import {
+  ChevronDown,
+  ChevronUp,
+  RefreshCw,
+  Sparkles,
+} from "lucide-react-native";
+
+import { useTranslation } from "react-i18next";
+
+import type {
+  ApplicantEligibilityAssessment,
+} from "../../services/eligibility/eligibility";
+
+import type {
+  EligibilityExplanationResult,
+} from "../../types/eligibilityExplanation";
+
+import type {
+  SupportedLanguage,
+} from "../../i18n/types";
+
+import {
+  isSupportedLanguage,
+} from "../../i18n/language";
+
+import {
+  getEligibilityExplanation,
+} from "../../services/eligibility/eligibility-ai-explanation/eligibilityExplanationService";
+
+interface EligibilityExplanationProps {
+  assessment: ApplicantEligibilityAssessment;
+}
+
+interface AnimatedSparklesProps {
+  loading: boolean;
+}
+
+interface ExplanationContentProps
+    extends EligibilityExplanationProps {
+  language: SupportedLanguage;
+}
+
+const AI_COLOR = "#8B5CF6";
+
+// AI icon
+function AnimatedSparkles({
+    loading
+}: AnimatedSparklesProps) {
+  const opacity = useRef(
+      new Animated.Value(1)
+  ).current;
+
+  const [reduceMotion, setReduceMotion] = useState(true);
+
+  useEffect(() => {
+    let mounted = true;
+
+    void AccessibilityInfo
+        .isReduceMotionEnabled()
+        .then((enabled) => {
+          if (mounted) {
+            setReduceMotion(enabled);
+          }
+        })
+        .catch(() => {
+          // Keep animation disabled
+        });
+
+    const subscription =
+        AccessibilityInfo.addEventListener(
+            "reduceMotionChanged",
+            setReduceMotion
+        );
+
+    return () => {
+      mounted = false;
+      subscription.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    opacity.stopAnimation();
+    opacity.setValue(1);
+
+    if (!loading || reduceMotion) {
+      return;
+    }
+
+    const animation = Animated.loop(
+        Animated.sequence([
+          Animated.timing(opacity, {
+            toValue: 0.4,
+            duration: 800,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: true,
+            isInteraction: false,
+          }),
+
+          Animated.timing(opacity, {
+            toValue: 1,
+            duration: 800,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: true,
+            isInteraction: false,
+          }),
+        ])
+    );
+
+    animation.start();
+
+    return () => {
+      animation.stop();
+      opacity.setValue(1);
+    };
+  }, [opacity, loading, reduceMotion]);
+
+  return (
+      <View className="h-8 w-8 items-center justify-center rounded-lg bg-violet-500/10">
+        <Animated.View style={{ opacity }}>
+          <Sparkles
+              size={18}
+              color={AI_COLOR}
+              strokeWidth={1.8}
+          />
+        </Animated.View>
+      </View>
+  );
+}
+
+// Language-specific explanation content
+function ExplanationContent({
+    assessment,
+    language
+}: ExplanationContentProps) {
+  const { t } = useTranslation();
+
+  const [expanded, setExpanded] = useState(false);
+  const [loading, setLoading] = useState(false);
+
+  const [explanationResult, setExplanationResult] = useState<EligibilityExplanationResult | null>(null);
+
+  const [retrySeconds, setRetrySeconds] = useState(0);
+
+  const mountedRef = useRef(true);
+  const loadingRef = useRef(false);
+
+  const explanation = explanationResult?.explanation ?? null;
+  const remainingAttempts = explanationResult?.remainingAttempts ?? 0;
+  const retryAvailableAt = explanationResult?.retryAvailableAt ?? null;
+
+  const retryDisabled =
+      loading ||
+      retrySeconds > 0 ||
+      remainingAttempts === 0;
+
+  useEffect(() => {
+    mountedRef.current = true;
+
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  // Update the retry countdown
+  useEffect(() => {
+    if (
+        !expanded ||
+        retryAvailableAt === null ||
+        remainingAttempts === 0
+    ) {
+      setRetrySeconds(0);
+      return;
+    }
+
+    const availableAt = retryAvailableAt;
+
+    const initialSeconds = Math.max(
+        0,
+        Math.ceil(
+            (availableAt - Date.now()) / 1000
+        )
+    );
+
+    setRetrySeconds(initialSeconds);
+
+    if (initialSeconds === 0) {
+      return;
+    }
+
+    const interval = setInterval(() => {
+      const seconds = Math.max(
+          0,
+          Math.ceil(
+              (availableAt - Date.now()) / 1000
+          )
+      );
+
+      setRetrySeconds(seconds);
+
+      if (seconds === 0) {
+        clearInterval(interval);
+      }
+    }, 1000);
+
+    return () => {
+      clearInterval(interval);
+    };
+  }, [
+    expanded,
+    retryAvailableAt,
+    remainingAttempts,
+  ]);
+
+  // Request or reuse an explanation
+  async function handleGenerateExplanation(
+      retry = false
+  ) {
+    if (loadingRef.current) {
+      return;
+    }
+
+    if (
+        retry &&
+        (
+            remainingAttempts === 0 ||
+            (
+                retryAvailableAt !== null &&
+                Date.now() < retryAvailableAt
+            )
+        )
+    ) {
+      return;
+    }
+
+    loadingRef.current = true;
+    setLoading(true);
+    setExpanded(true);
+
+    try {
+      const result =
+          await getEligibilityExplanation(
+              assessment,
+              language,
+              retry
+          );
+
+      if (mountedRef.current) {
+        setExplanationResult(result);
+
+        setRetrySeconds(
+            result.retryAvailableAt !== null
+                ? Math.max(
+                    0,
+                    Math.ceil(
+                        (
+                            result.retryAvailableAt -
+                            Date.now()
+                        ) / 1000
+                    )
+                )
+                : 0
+        );
+      }
+    } finally {
+      loadingRef.current = false;
+
+      if (mountedRef.current) {
+        setLoading(false);
+      }
+    }
+  }
+
+  // Expand or collapse the explanation
+  function handleToggle() {
+    if (expanded) {
+      setExpanded(false);
+      return;
+    }
+
+    setExpanded(true);
+
+    if (!explanation && !loadingRef.current) {
+      void handleGenerateExplanation();
+    }
+  }
+
+  const title = loading
+      ? t("eligibilityExplanation.generating")
+      : explanation
+          ? t("eligibilityExplanation.title")
+          : t("eligibilityExplanation.action");
+
+  return (
+      <View className="border-t border-border pt-2">
+
+        <Pressable
+            onPress={handleToggle}
+            accessibilityRole="button"
+            accessibilityState={{
+              expanded,
+              busy: loading,
+            }}
+            accessibilityLabel={title}
+            accessibilityHint={
+              !explanation
+                  ? t("eligibilityExplanation.privacyNotice")
+                  : undefined
+            }
+            className="min-h-[44px] flex-row items-center gap-2 py-1 active:opacity-70"
+        >
+          <AnimatedSparkles loading={loading} />
+
+          <Text
+              className="flex-1 text-sm font-semibold"
+              style={{ color: AI_COLOR }}
+          >
+            {title}
+          </Text>
+
+          {expanded ? (
+              <ChevronUp
+                  size={16}
+                  color={AI_COLOR}
+              />
+          ) : (
+              <ChevronDown
+                  size={16}
+                  color={AI_COLOR}
+              />
+          )}
+        </Pressable>
+
+        {expanded && (
+            <View className="gap-2 pb-2 pt-1">
+
+              {loading ? (
+                  <View className="gap-2">
+                    <View className="h-2 w-full rounded-full bg-violet-500/10" />
+
+                    <View className="h-2 w-11/12 rounded-full bg-violet-500/10" />
+
+                    <View className="h-2 w-2/3 rounded-full bg-violet-500/10" />
+
+                    <Text className="text-xs text-muted-foreground">
+                      {t(
+                          "eligibilityExplanation.generating"
+                      )}
+                    </Text>
+                  </View>
+              ) : explanation ? (
+                  <>
+                    <Text className="text-sm leading-5 text-foreground">
+                      {explanation.explanation}
+                    </Text>
+
+                    <Text className="mt-1 text-xs font-semibold text-foreground">
+                      {t(
+                          "eligibilityExplanation.nextSteps"
+                      )}
+                    </Text>
+
+                    <View className="gap-1">
+                      {explanation.nextSteps.map(
+                          (step, index) => (
+                              <View
+                                  key={`${index}-${step}`}
+                                  className="flex-row items-start gap-2"
+                              >
+                                <Text
+                                    className="text-xs font-medium leading-5"
+                                    style={{
+                                      color: AI_COLOR,
+                                    }}
+                                >
+                                  {index + 1}.
+                                </Text>
+
+                                <Text className="flex-1 text-xs leading-5 text-foreground">
+                                  {step}
+                                </Text>
+                              </View>
+                          )
+                      )}
+                    </View>
+
+                    <View className="mt-1 gap-1 border-t border-border pt-2">
+
+                      <Text className="text-xs font-medium text-muted-foreground">
+                        {explanation.source === "ai"
+                            ? t(
+                                "eligibilityExplanation.aiGenerated"
+                            )
+                            : t(
+                                "eligibilityExplanation.fallback"
+                            )}
+                      </Text>
+
+                      <Text className="text-xs leading-4 text-muted-foreground">
+                        {t(
+                            "eligibilityExplanation.disclaimer"
+                        )}
+                      </Text>
+
+                      {explanation.source === "fallback" && (
+                          <View className="mt-1 gap-1">
+
+                            {remainingAttempts > 0 ? (
+                                <>
+                                  <Pressable
+                                      onPress={() => {
+                                        void handleGenerateExplanation(true);
+                                      }}
+                                      disabled={retryDisabled}
+                                      accessibilityRole="button"
+                                      accessibilityState={{
+                                        disabled: retryDisabled,
+                                      }}
+                                      className={`min-h-[44px] flex-row items-center gap-1 self-start ${
+                                          retryDisabled
+                                              ? "opacity-50"
+                                              : "active:opacity-70"
+                                      }`}
+                                  >
+                                    <RefreshCw
+                                        size={12}
+                                        color={AI_COLOR}
+                                    />
+
+                                    <Text
+                                        className="text-xs font-medium"
+                                        style={{
+                                          color: AI_COLOR,
+                                        }}
+                                    >
+                                      {retrySeconds > 0
+                                          ? t(
+                                              "eligibilityExplanation.retryIn",
+                                              {
+                                                seconds: retrySeconds,
+                                              }
+                                          )
+                                          : t(
+                                              "eligibilityExplanation.retry"
+                                          )}
+                                    </Text>
+                                  </Pressable>
+
+                                  <Text className="text-xs text-muted-foreground">
+                                    {t(
+                                        "eligibilityExplanation.remainingAttempts",
+                                        {
+                                          count: remainingAttempts,
+                                        }
+                                    )}
+                                  </Text>
+                                </>
+                            ) : (
+                                <Text className="text-xs leading-4 text-muted-foreground">
+                                  {t(
+                                      explanationResult?.attempts === 0
+                                          ? "eligibilityExplanation.retryUnavailable"
+                                          : "eligibilityExplanation.retryLimitReached"
+                                  )}
+                                </Text>
+                            )}
+
+                          </View>
+                      )}
+                    </View>
+                  </>
+              ) : null}
+
+            </View>
+        )}
+      </View>
+  );
+}
+
+// Resolve the selected system language
+export default function EligibilityExplanation({
+    assessment
+}: EligibilityExplanationProps) {
+  const { i18n } = useTranslation();
+
+  const selectedLanguage =
+      i18n.resolvedLanguage || i18n.language || "en";
+
+  const language: SupportedLanguage =
+      isSupportedLanguage(selectedLanguage)
+          ? selectedLanguage
+          : "en";
+
+  return (
+      <ExplanationContent
+          key={`${assessment.programCode}-${assessment.assessedAt}-${language}`}
+          assessment={assessment}
+          language={language}
+      />
+  );
+}

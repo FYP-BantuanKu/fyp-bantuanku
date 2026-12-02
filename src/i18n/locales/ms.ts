@@ -1317,16 +1317,29 @@ const ms = {
     eligibilityExplanation: {
       action: "Terangkan dengan AI",
       title: "Penjelasan AI",
-      generating: "Menjana penjelasan...",
+      generating: "Sedang menjana penjelasan...",
       nextSteps: "Langkah Seterusnya",
+
       retry: "Cuba Semula Penjelasan AI",
-      retryIn: "Cuba semula dalam {{seconds}}s",
-      remainingAttempts: "Baki {{count}} percubaan semula",
+      retryIn: "Cuba semula dalam {{seconds}} saat",
+      retryInMinutes: "Cuba semula dalam {{count}} minit",
+      retryInHours: "Cuba semula dalam {{count}} jam",
+
+      remainingAttempts: "{{count}} percubaan semula berbaki",
+
       retryLimitReached: "Had percubaan semula AI telah dicapai. Anda masih boleh menggunakan penjelasan asas.",
       retryUnavailable: "Penjelasan AI tidak tersedia buat masa ini. Anda masih boleh menggunakan penjelasan asas.",
+
+      rateLimitTitle: "Had permintaan AI telah dicapai",
+      userRateLimit: "Anda telah mencapai had` permintaan penjelasan AI. Sila cuba semula kemudian.",
+      globalRateLimit: "Perkhidmatan penjelasan AI sedang sibuk. Sila cuba semula kemudian.",
+      aiTemporarilyUnavailable: "AI tidak tersedia buat sementara waktu",
+      rateLimiterUnavailable: "Penjelasan AI tidak tersedia buat sementara waktu. Anda masih boleh menggunakan penjelasan asas.",
+
       aiGenerated: "Dijana oleh AI",
       fallback: "Penjelasan asas",
       disclaimer: "Untuk panduan sahaja. Kelayakan akhir ditentukan oleh agensi kerajaan yang berkaitan.",
+
       privacyTitle: "Privasi anda",
       privacyNotice: "Apabila anda menggunakan penjelasan AI, maklumat penilaian anda dikongsi dengan Google Gemini. AI tidak menentukan kelayakan anda.",
     },

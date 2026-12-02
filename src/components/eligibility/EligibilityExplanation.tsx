@@ -55,6 +55,8 @@ interface EligibilityExplanationProps {
 
 interface AnimatedSparklesProps {
   loading: boolean;
+  idle: boolean;
+  // title: string;
 }
 
 interface ExplanationContentProps
@@ -65,12 +67,22 @@ interface ExplanationContentProps
 const AI_COLOR = "#8B5CF6";
 
 // Gemini-inspired AI icon
-function GradientSparkles() {
+function GradientSparkles({
+    glow = false
+}: {
+  glow?: boolean;
+}) {
+  const paths = [
+    "M11 2C12.5 8 14 9.5 20 11C14 12.5 12.5 14 11 20C9.5 14 8 12.5 2 11C8 9.5 9.5 8 11 2Z",
+    "M20 0Q21 3 24 4Q21 5 20 8Q19 5 16 4Q19 3 20 0Z",
+    "M4 16Q5 19 8 20Q5 21 4 24Q3 21 0 20Q3 19 4 16Z",
+  ];
+
   return (
       <Svg
-          width={18}
-          height={18}
-          viewBox="0 0 24 24"
+          width={24}
+          height={24}
+          viewBox="-4 -4 32 32"
       >
         <Defs>
           <LinearGradient
@@ -81,51 +93,72 @@ function GradientSparkles() {
               y2={0}
               gradientUnits="userSpaceOnUse"
           >
-            <Stop
-                offset="0%"
-                stopColor="#4285F4"
-            />
-
-            <Stop
-                offset="45%"
-                stopColor="#7967DE"
-            />
-
-            <Stop
-                offset="75%"
-                stopColor="#C66DC4"
-            />
-
-            <Stop
-                offset="100%"
-                stopColor="#EA786C"
-            />
+            <Stop offset="0%" stopColor="#4285F4" />
+            <Stop offset="45%" stopColor="#7967DE" />
+            <Stop offset="75%" stopColor="#C66DC4" />
+            <Stop offset="100%" stopColor="#EA786C" />
           </LinearGradient>
         </Defs>
 
-        <G fill="url(#aiGradient)">
-          <Path
-              d="M11 2C12.5 8 14 9.5 20 11C14 12.5 12.5 14 11 20C9.5 14 8 12.5 2 11C8 9.5 9.5 8 11 2Z"
-          />
+        {glow ? (
+            <>
+              <G
+                  fill="none"
+                  stroke="url(#aiGradient)"
+                  strokeWidth={7}
+                  strokeOpacity={0.12}
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+              >
+                {paths.map((path, index) => (
+                    <Path key={index} d={path} />
+                ))}
+              </G>
 
-          <Path
-              d="M20 0Q21 3 24 4Q21 5 20 8Q19 5 16 4Q19 3 20 0Z"
-          />
+              <G
+                  fill="none"
+                  stroke="url(#aiGradient)"
+                  strokeWidth={4.5}
+                  strokeOpacity={0.25}
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+              >
+                {paths.map((path, index) => (
+                    <Path key={index} d={path} />
+                ))}
+              </G>
 
-          <Path
-              d="M4 16Q5 19 8 20Q5 21 4 24Q3 21 0 20Q3 19 4 16Z"
-          />
-        </G>
+              <G
+                  fill="none"
+                  stroke="url(#aiGradient)"
+                  strokeWidth={2.5}
+                  strokeOpacity={0.6}
+                  strokeLinejoin="round"
+                  strokeLinecap="round"
+              >
+                {paths.map((path, index) => (
+                    <Path key={index} d={path} />
+                ))}
+              </G>
+            </>
+        ) : (
+            <G fill="url(#aiGradient)">
+              {paths.map((path, index) => (
+                  <Path key={index} d={path} />
+              ))}
+            </G>
+        )}
       </Svg>
   );
 }
 
 // AI icon animation
 function AnimatedSparkles({
-    loading
+    loading,
+    idle
 }: AnimatedSparklesProps) {
-  const opacity = useRef(
-      new Animated.Value(1)
+  const shine = useRef(
+      new Animated.Value(0)
   ).current;
 
   const [reduceMotion, setReduceMotion] = useState(true);
@@ -157,26 +190,28 @@ function AnimatedSparkles({
   }, []);
 
   useEffect(() => {
-    opacity.stopAnimation();
-    opacity.setValue(1);
+    shine.stopAnimation();
+    shine.setValue(0);
 
-    if (!loading || reduceMotion) {
+    if (reduceMotion || (!loading && !idle)) {
       return;
     }
 
     const animation = Animated.loop(
         Animated.sequence([
-          Animated.timing(opacity, {
-            toValue: 0.4,
-            duration: 800,
+          Animated.delay(loading ? 0 : 4000),
+
+          Animated.timing(shine, {
+            toValue: 1,
+            duration: 1000,
             easing: Easing.inOut(Easing.ease),
             useNativeDriver: true,
             isInteraction: false,
           }),
 
-          Animated.timing(opacity, {
-            toValue: 1,
-            duration: 800,
+          Animated.timing(shine, {
+            toValue: 0,
+            duration: 1000,
             easing: Easing.inOut(Easing.ease),
             useNativeDriver: true,
             isInteraction: false,
@@ -188,15 +223,28 @@ function AnimatedSparkles({
 
     return () => {
       animation.stop();
-      opacity.setValue(1);
+      shine.setValue(0);
     };
-  }, [opacity, loading, reduceMotion]);
+  }, [shine, loading, idle, reduceMotion]);
+
+  const glowOpacity = shine.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0, 0.35],
+  });
 
   return (
       <View className="h-8 w-8 items-center justify-center rounded-lg">
-        <Animated.View style={{ opacity }}>
-          <GradientSparkles />
+        <Animated.View
+            pointerEvents="none"
+            style={{
+              position: "absolute",
+              opacity: glowOpacity,
+            }}
+        >
+          <GradientSparkles glow />
         </Animated.View>
+
+        <GradientSparkles />
       </View>
   );
 }
@@ -401,7 +449,7 @@ function ExplanationContent({
             }
             className="min-h-[44px] flex-row items-center gap-2 py-1 active:opacity-70"
         >
-          <AnimatedSparkles loading={loading} />
+          <AnimatedSparkles loading={loading} idle={!explanation && !loading} />
 
           <Text
               className="flex-1 text-sm font-semibold"

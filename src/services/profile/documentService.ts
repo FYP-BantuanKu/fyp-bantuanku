@@ -22,13 +22,16 @@ const getFileExtension = (
 const createStoragePath = (
     userId: string,
     document: SelectedDocument
-)=> {
+) => {
   const extension = getFileExtension(document.name);
 
-  if (
-      !extension ||
-      !["pdf", "jpg", "jpeg", "png"].includes(extension)
-  ) {
+  if (!extension) {
+    throw new Error(
+        `Unable to determine file extension for ${document.name}.`
+    );
+  }
+
+  if (!["pdf", "jpg", "jpeg", "png"].includes(extension)) {
     throw new Error(
         `Unsupported file extension for ${document.name}.`
     );

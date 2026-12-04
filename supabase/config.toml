@@ -464,3 +464,9 @@ entrypoint = "./functions/cleanup-orphan-document/index.ts"
 # Specifies static files to be bundled with the function. Supports glob patterns.
 # For example, if you want to serve static HTML pages in your function:
 # static_files = [ "./functions/cleanup-orphan-document/*.html" ]
+
+[functions.get-supporting-document-access]
+enabled = true
+verify_jwt = false
+import_map = "./functions/get-supporting-document-access/deno.json"
+entrypoint = "./functions/get-supporting-document-access/index.ts"

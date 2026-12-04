@@ -3,6 +3,8 @@ import {
   nullableText,
   nullableBoolean,
   requiredUuid,
+  mapNullableIdentificationNo,
+  mapRequiredIdentificationNo,
 } from "../../_shared/validators.ts";
 
 import type {
@@ -23,6 +25,12 @@ import type {
   JkmPreliminaryEligibilityStatus,
   JkmCommonApplicationData,
 } from "../jkm-types.ts";
+
+// Re-export shared identification validators
+export {
+  mapNullableIdentificationNo,
+  mapRequiredIdentificationNo,
+};
 
 // Common mapper input
 export type JkmSourceRecord = Record<string, unknown>;
@@ -281,61 +289,6 @@ export function mapRequiredDateTime(
   }
 
   return date.toISOString();
-}
-
-export function mapNullableIdentificationNo(
-    value: unknown,
-    fieldName: string
-): string | null {
-  if (value === null || value === undefined) {
-    return null;
-  }
-
-  if (typeof value !== "string") {
-    throw new HttpError(422, `Invalid ${fieldName}`);
-  }
-
-  const text = nullableText(value);
-
-  if (text === null) {
-    return null;
-  }
-
-  // Normalize formatted Malaysian identification numbers
-  // Preserve other identification formats
-  const normalized =
-      /^\d{6}-\d{2}-\d{4}$/.test(text)
-          ? text.replace(/-/g, "")
-          : text;
-
-  if (normalized.length > 12) {
-    throw new HttpError(
-        422,
-        `${fieldName} must not exceed 12 characters`
-    );
-  }
-
-  return normalized;
-}
-
-export function mapRequiredIdentificationNo(
-    value: unknown,
-    fieldName: string
-): string {
-  const identificationNo =
-      mapNullableIdentificationNo(
-          value,
-          fieldName
-      );
-
-  if (identificationNo === null) {
-    throw new HttpError(
-        422,
-        `${fieldName} is required`
-    );
-  }
-
-  return identificationNo;
 }
 
 export function mapNullableCitizenship(

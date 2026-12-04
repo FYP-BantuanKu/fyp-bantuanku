@@ -68,7 +68,7 @@ export const saveApplicationSupportingDocuments = async (
       "save_application_supporting_documents",
       {
         p_application_id: applicationId,
-        p_documents_ids: uniqueDocumentsIds,
+        p_document_ids: uniqueDocumentsIds,
       }
   );
 

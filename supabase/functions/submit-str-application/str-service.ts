@@ -970,6 +970,13 @@ export async function submitStrApplication(
     // Retrieve the final preliminary eligibility snapshot after claiming the submission
     const preliminaryEligibility = await loadPreliminaryEligibility(supabase, input.applicationId);
 
+    // Reload supporting docs after claiming the submission
+    const latestSupportingDocuments = await loadSupportingDocuments(
+        supabase,
+        input.applicationId,
+        profileId,
+    );
+
     payload = mapToStrApplication({
       ...mapperInput,
       preliminaryEligibility,

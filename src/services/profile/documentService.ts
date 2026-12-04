@@ -25,9 +25,12 @@ const createStoragePath = (
 )=> {
   const extension = getFileExtension(document.name);
 
-  if (!extension) {
+  if (
+      !extension ||
+      !["pdf", "jpg", "jpeg", "png"].includes(extension)
+  ) {
     throw new Error(
-        `Unable to determine file extension for ${document.name}.`
+        `Unsupported file extension for ${document.name}.`
     );
   }
 
@@ -123,18 +126,30 @@ export const uploadRegistrationDocument = async (
       );
     }
 
-    // The Storage upload succeeded but the database insert failed, so remove the uploaded object to avoid leaving
-    // an orphan file
-    const {
-      error: cleanUpError
-    } = await supabase.storage
-        .from(DOCUMENT_BUCKET)
-        .remove([storagePath]);
-
-    if (cleanUpError && __DEV__) {
-      console.error(
-          "[DOCUMENT] Failed to clean up uploaded document:", cleanUpError
+    // Request secure cleanup of the unregistered document
+    try {
+      const { error: cleanUpError } = await supabase.functions.invoke(
+          "cleanup-orphan-document",
+          {
+            body: {
+              storagePath,
+            },
+          },
       );
+
+      if (cleanUpError && __DEV__) {
+        console.error(
+            "[DOCUMENT] Failed to clean up uploaded document:",
+            cleanUpError,
+        );
+      }
+    } catch (cleanUpError) {
+      if (__DEV__) {
+        console.error(
+            "[DOCUMENT] Document cleanup request failed:",
+            cleanUpError,
+        );
+      }
     }
 
     throw documentError;

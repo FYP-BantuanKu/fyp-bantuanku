@@ -69,7 +69,7 @@ export const useSupportingDocuments = () => {
       setError("load_failed");
       throw error;
     } finally {
-      setLoaded(false);
+      setLoading(false);
       operationRef.current = false;
     }
   }, []);
@@ -119,7 +119,7 @@ export const useSupportingDocuments = () => {
       throw new Error("A document operation is already in progress.");
     }
 
-    if (!loading || applicationIdRef.current !== applicationId) {
+    if (!loaded || applicationIdRef.current !== applicationId) {
       throw new Error("Supporting documents have not been loaded.");
     }
 

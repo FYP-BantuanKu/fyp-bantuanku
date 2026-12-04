@@ -4,6 +4,8 @@ import {
   nullableText,
   requiredText,
   requiredUuid,
+  mapNullableIdentificationNo,
+  mapRequiredIdentificationNo,
 } from "../_shared/validators.ts";
 import { HttpError } from "../_shared/response.ts";
 
@@ -378,7 +380,10 @@ export function mapToStrApplication(
 
       applicant: {
         fullName: applicantName,
-        identificationNo: requiredText(profile.identification_no),
+        identificationNo: mapRequiredIdentificationNo(
+            profile.identification_no,
+            "Applicant identification number",
+        ),
         dateOfBirth: requiredText(profile.date_of_birth),
         gender: nullableText(profile.gender),
         citizenship: requiredText(profile.citizenship),
@@ -423,7 +428,10 @@ export function mapToStrApplication(
       household: {
         members: householdMembers.map((member) => ({
           fullName: requiredText(member.full_name),
-          identificationNo: nullableText(member.identification_no),
+          identificationNo: mapNullableIdentificationNo(
+              member.identification_no,
+              "Household member identification number"
+          ),
           relationship: requiredText(member.relationship),
           dateOfBirth: nullableText(member.date_of_birth),
           gender: nullableText(member.gender),

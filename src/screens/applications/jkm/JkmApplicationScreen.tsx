@@ -37,11 +37,13 @@ import type {
 
 import useApplicationSections from "../../../hooks/applications/useApplicationSections";
 import useApplicationSubmission from "../../../hooks/applications/useApplicationSubmission";
+import { useApplicationSupportingDocuments } from "../../../hooks/applications/supportingDocs/useApplicationSupportingDocs";
 
 import ApplicationScreenLayout from "../../../components/applications/shared/ApplicationScreenLayout";
 import ApplicationSummaryCard from "../../../components/applications/shared/ApplicationSummaryCard";
 import ApplicantInformationSection from "../../../components/applications/shared/ApplicantInformationSection";
 import ApplicationReadinessSection from "../../../components/applications/shared/ApplicationReadinessSection";
+import SupportingDocumentsSection from "../../../components/applications/shared/SupportingDocumentsSection";
 import PreliminaryEligibilitySection from "../../../components/applications/shared/PreliminaryEligibilitySection";
 import ApplicationDetailsSection from "../../../components/applications/shared/ApplicationDetailsSection";
 import SubmissionConfirmationSection from "../../../components/applications/shared/SubmissionConfirmationSection";
@@ -85,7 +87,7 @@ function JkmApplicationContent({
 }) {
   const { t } = useTranslation();
 
-  const submission = useApplicationSubmission<JkmSubmissionResult>();
+  const submission = useApplicationSubmission<JkmSubmissionResult>(getJkmExternalSubmissionState);
 
   const sections = useApplicationSections({
     confirmationExpanded: true
@@ -107,6 +109,7 @@ function JkmApplicationContent({
     submitting,
     setSubmitting,
 
+    submissionStateVerified,
     setSubmissionStateVerified,
     error,
     setError,
@@ -114,12 +117,14 @@ function JkmApplicationContent({
     operationRef,
     applicationRef,
 
+    busy,
     alreadySubmitted,
     requiresRecovery,
     applicationLocked,
     canEdit,
     mode,
     getCanSubmit,
+    refreshSubmissionState,
     applyConfirmation
   } = submission;
 
@@ -130,15 +135,52 @@ function JkmApplicationContent({
     setShowApplicantDetails,
     showReadiness,
     setShowReadiness,
+    showSupportingDocuments,
+    setShowSupportingDocuments,
     showPreliminaryEligibility,
     setShowPreliminaryEligibility,
     showConfirmationDetails,
     setShowConfirmationDetails
   } = sections;
 
+  const [declarationAccepted, setDeclarationAccepted] = useState(false);
+
+  const supportingDocuments = useApplicationSupportingDocuments({
+    application,
+    canEdit,
+    busy,
+    alreadySubmitted,
+    requiresRecovery,
+    operationRef,
+    refreshSubmissionState,
+    setShowSupportingDocuments,
+    onSelectionChange: () => setDeclarationAccepted(false)
+  });
+
+  const {
+    documents,
+    selectedDocumentIds,
+    savedDocumentIds,
+
+    documentsLoading,
+    documentsSaving,
+    documentsLoaded,
+    documentsBusy,
+    documentsError,
+    documentsHaveUnsavedChanges,
+
+    loadApplicationSupportingDocuments,
+    saveApplicationSupportingDocuments,
+
+    handleToggleDocument,
+    handleDiscardSupportingDocuments,
+    handleSaveSupportingDocuments,
+    handleRetrySupportingDocuments,
+    handleRefresh
+  } = supportingDocuments;
+
   const [applicant, setApplicant] = useState<JkmApplicantReview | null>(null);
   const [applicationData, setApplicationData] = useState<JkmApplicationDraftData | null>(null);
-  const [declarationAccepted, setDeclarationAccepted] = useState(false);
   const [showProgramSpecificData, setShowProgramSpecificData] = useState(true);
   const latestApplicationDataRef = useRef<JkmApplicationDraftData | null>(null);
 
@@ -215,6 +257,12 @@ function JkmApplicationContent({
       setDeclarationAccepted(false);
       setSubmissionStateVerified(true);
 
+      // Load supporting documents
+      await loadApplicationSupportingDocuments(
+          jkmApplication.id,
+          jkmApplication.profileId
+      );
+
       if (submissionState === "submitted") {
         const result = await submitJkmApplication(
             jkmApplication.id,
@@ -248,7 +296,8 @@ function JkmApplicationContent({
     setExternalSubmissionState,
     setPreliminaryEligibility,
     applyConfirmation,
-    setShowConfirmationDetails
+    setShowConfirmationDetails,
+    loadApplicationSupportingDocuments,
   ]);
 
   useEffect(() => {
@@ -788,6 +837,8 @@ function JkmApplicationContent({
 
   const canSave =
       canEdit &&
+      !documentsBusy &&
+      documentsLoaded &&
       (
           applicationData?.programCode === "BA" ||
           applicationData?.programCode === "BAT" ||
@@ -795,16 +846,20 @@ function JkmApplicationContent({
           applicationData?.programCode === "BWE"
       );
 
-  const canSubmit = getCanSubmit(
-      applicationReady,
-      declarationAccepted
-  );
+  const canSubmit =
+      !documentsBusy &&
+      getCanSubmit(
+          applicationReady && documentsLoaded,
+          declarationAccepted
+      ) &&
+      (requiresRecovery || documentsLoaded);
 
   const handleProgramSpecificDataChange = (
       data: JkmApplicationDraftData
   ) => {
     if (
         !canEdit ||
+        documentsBusy ||
         operationRef.current ||
         data.programCode !== programCode
     ) {
@@ -816,18 +871,20 @@ function JkmApplicationContent({
     setDeclarationAccepted(false);
   };
 
-  const refreshSubmissionState = async (
-      applicationId: string
+  // Update declaration acceptance
+  const handleDeclarationChange = (
+      accepted: boolean
   ) => {
-    try {
-      const submissionState =
-          await getJkmExternalSubmissionState(applicationId);
-
-      setExternalSubmissionState(submissionState);
-      setSubmissionStateVerified(true);
-    } catch {
-      setSubmissionStateVerified(false);
+    if (
+        !canEdit ||
+        !documentsLoaded ||
+        documentsBusy ||
+        operationRef.current
+    ) {
+      return;
     }
+
+    setDeclarationAccepted(accepted);
   };
 
   const handleSaveDraft = async () => {
@@ -837,6 +894,7 @@ function JkmApplicationContent({
         !application ||
         !dataToSave ||
         !canSave ||
+        documentsBusy ||
         operationRef.current
     ) {
       return;
@@ -871,6 +929,9 @@ function JkmApplicationContent({
       latestApplicationDataRef.current = savedData;
       setApplicationData(savedData);
 
+      // Save supporting document selection
+      await saveApplicationSupportingDocuments(application.id);
+
       Alert.alert(
           t("applications.jkm.buttons.saveDraft"),
           t("applications.jkm.messages.draftSaved")
@@ -901,6 +962,7 @@ function JkmApplicationContent({
     if (
         !application ||
         !canSubmit ||
+        documentsBusy ||
         operationRef.current
     ) {
       return;
@@ -924,6 +986,7 @@ function JkmApplicationContent({
         if (
             !latestApplicationData ||
             !applicationReady ||
+            !documentsLoaded ||
             !declarationAccepted ||
             alreadySubmitted ||
             requiresRecovery
@@ -937,6 +1000,9 @@ function JkmApplicationContent({
             application.id,
             latestApplicationData
         );
+
+        // Save supporting documents before submission
+        await saveApplicationSupportingDocuments(application.id);
 
 
         let eligibilityAnswers: ProgramEligibilityAnswers = {};
@@ -1195,6 +1261,12 @@ function JkmApplicationContent({
       applyConfirmation(result, application);
       setShowConfirmationDetails(true);
 
+      // Reload the saved documents after submission
+      await loadApplicationSupportingDocuments(
+          application.id,
+          application.profileId
+      );
+
       Alert.alert(
           result.alreadySubmitted
               ? t("applications.jkm.messages.alreadySubmittedTitle")
@@ -1238,9 +1310,9 @@ function JkmApplicationContent({
                 canSave={canSave}
                 submitting={submitting}
                 refreshing={loading}
-                saving={saving}
+                saving={saving || documentsBusy}
                 onSubmit={handleSubmit}
-                onRefresh={loadApplication}
+                onRefresh={() => handleRefresh(loadApplication)}
                 onSaveDraft={
                   (
                       applicationData?.programCode === "BA" ||
@@ -1281,7 +1353,7 @@ function JkmApplicationContent({
               <JkmProgramSpecificSection
                   data={applicationData}
                   onChange={handleProgramSpecificDataChange}
-                  disabled={!canEdit}
+                  disabled={!canEdit || documentsBusy}
                   expanded={showProgramSpecificData}
                   onExpandedChange={setShowProgramSpecificData}
               />
@@ -1292,6 +1364,34 @@ function JkmApplicationContent({
                   </Text>
               )}
             </View>
+        )}
+
+        {application && (
+            <SupportingDocumentsSection
+                documents={documents}
+                selectedDocumentIds={selectedDocumentIds}
+                savedDocumentIds={savedDocumentIds}
+                applicationLocked={
+                  alreadySubmitted || requiresRecovery
+                }
+                loading={documentsLoading}
+                saving={documentsSaving}
+                loaded={documentsLoaded}
+                error={documentsError}
+                canEdit={canEdit}
+                busy={
+                  busy || !submissionStateVerified
+                }
+                hasUnsavedChanges={
+                  documentsHaveUnsavedChanges
+                }
+                onToggleDocument={handleToggleDocument}
+                onSave={handleSaveSupportingDocuments}
+                onDiscard={handleDiscardSupportingDocuments}
+                onRetry={handleRetrySupportingDocuments}
+                expanded={showSupportingDocuments}
+                onExpandedChange={setShowSupportingDocuments}
+            />
         )}
 
         {application && (
@@ -1357,8 +1457,12 @@ function JkmApplicationContent({
                   title={t("applications.jkm.sections.applicationReview")}
                   description={t("applications.jkm.messages.declaration")}
                   accepted={declarationAccepted}
-                  onChange={setDeclarationAccepted}
-                  disabled={!canEdit}
+                  onChange={handleDeclarationChange}
+                  disabled={
+                    !canEdit ||
+                    !documentsLoaded ||
+                    documentsBusy
+                  }
               />
             </View>
         )}

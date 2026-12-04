@@ -1103,30 +1103,30 @@ const ms = {
           },
         },
       },
-    },
 
-    supportingDocumentsSection: {
-      title: "Dokumen Sokongan",
-      description: "Pilih dokumen yang ingin dikongsi dengan agensi penerima.",
-      optional: "Dokumen sokongan adalah pilihan untuk permohonan ini.",
+      supportingDocumentsSection: {
+        title: "Dokumen Sokongan",
+        description: "Pilih dokumen yang ingin dikongsi dengan agensi penerima.",
+        optional: "Dokumen sokongan adalah pilihan untuk permohonan ini.",
 
-      selectedCount: "Dokumen dipilih: {{count}}",
-      loading: "Memuatkan dokumen anda...",
-      empty: "Anda tidak mempunyai sebarang dokumen berdaftar.",
-      noneSelected: "Tiada dokumen sokongan dipilih.",
+        selectedCount: "Dokumen dipilih: {{count}}",
+        loading: "Memuatkan dokumen anda...",
+        empty: "Anda tidak mempunyai sebarang dokumen berdaftar.",
+        noneSelected: "Tiada dokumen sokongan dipilih.",
 
-      saved: "Pilihan disimpan",
-      unsavedChanges: "Perubahan belum disimpan",
-      locked: "Dokumen sokongan tidak lagi boleh diubah.",
-      limitReached: "Anda boleh memilih sehingga {{count}} dokumen.",
+        saved: "Pilihan disimpan",
+        unsavedChanges: "Perubahan belum disimpan",
+        locked: "Dokumen sokongan tidak lagi boleh diubah.",
+        limitReached: "Anda boleh memilih sehingga {{count}} dokumen.",
 
-      save: "Simpan Pilihan",
-      discard: "Batalkan Perubahan",
-      retry: "Cuba Lagi",
+        save: "Simpan Pilihan",
+        discard: "Batalkan Perubahan",
+        retry: "Cuba Lagi",
 
-      errors: {
-        loadFailed: "Dokumen tidak dapat dimuatkan. Sila cuba lagi.",
-        saveFailed: "Pilihan dokumen tidak dapat disimpan. Sila cuba lagi.",
+        errors: {
+          loadFailed: "Dokumen tidak dapat dimuatkan. Sila cuba lagi.",
+          saveFailed: "Pilihan dokumen tidak dapat disimpan. Sila cuba lagi.",
+        },
       },
     },
 

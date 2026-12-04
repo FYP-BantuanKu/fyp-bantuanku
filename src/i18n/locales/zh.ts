@@ -1108,30 +1108,30 @@ const zh = {
           },
         },
       },
-    },
 
-    supportingDocumentsSection: {
-      title: "支持文件",
-      description: "请选择您愿意与受理机构共享的文件。",
-      optional: "此申请的支持文件为选填项。",
+      supportingDocumentsSection: {
+        title: "证明文件",
+        description: "请选择您愿意与受理机构共享的文件。",
+        optional: "此申请的证明文件为选填项。",
 
-      selectedCount: "已选择文件：{{count}} 份",
-      loading: "正在加载您的文件...",
-      empty: "您尚未登记任何文件。",
-      noneSelected: "尚未选择支持文件。",
+        selectedCount: "已选择文件：{{count}} 份",
+        loading: "正在加载您的文件...",
+        empty: "您尚未登记任何文件。",
+        noneSelected: "尚未选择证明文件。",
 
-      saved: "选择已保存",
-      unsavedChanges: "有未保存的更改",
-      locked: "支持文件已无法修改。",
-      limitReached: "您最多可以选择 {{count}} 份文件。",
+        saved: "选择已保存",
+        unsavedChanges: "有未保存的更改",
+        locked: "证明文件已无法修改。",
+        limitReached: "您最多可以选择 {{count}} 份文件。",
 
-      save: "保存选择",
-      discard: "放弃更改",
-      retry: "重试",
+        save: "保存选择",
+        discard: "放弃更改",
+        retry: "重试",
 
-      errors: {
-        loadFailed: "无法加载您的文件，请重试。",
-        saveFailed: "无法保存您的文件选择，请重试。",
+        errors: {
+          loadFailed: "无法加载您的文件，请重试。",
+          saveFailed: "无法保存您的文件选择，请重试。",
+        },
       },
     },
 

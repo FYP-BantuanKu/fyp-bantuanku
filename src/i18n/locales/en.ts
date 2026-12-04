@@ -1101,30 +1101,30 @@ const en = {
           },
         },
       },
-    },
 
-    supportingDocumentsSection: {
-      title: "Dokumen Sokongan",
-      description: "Pilih dokumen yang ingin dikongsi dengan agensi penerima.",
-      optional: "Dokumen sokongan adalah pilihan untuk permohonan ini.",
+      supportingDocumentsSection: {
+        title: "Supporting Documents",
+        description: "Select the documents you wish to share with the receiving agency.",
+        optional: "Supporting documents are optional for this application.",
 
-      selectedCount: "Dokumen dipilih: {{count}}",
-      loading: "Memuatkan dokumen anda...",
-      empty: "Anda tidak mempunyai sebarang dokumen berdaftar.",
-      noneSelected: "Tiada dokumen sokongan dipilih.",
+        selectedCount: "Documents selected: {{count}}",
+        loading: "Loading your documents...",
+        empty: "You do not have any registered documents.",
+        noneSelected: "No supporting documents selected.",
 
-      saved: "Pilihan disimpan",
-      unsavedChanges: "Perubahan belum disimpan",
-      locked: "Dokumen sokongan tidak lagi boleh diubah.",
-      limitReached: "Anda boleh memilih sehingga {{count}} dokumen.",
+        saved: "Selection saved",
+        unsavedChanges: "Unsaved changes",
+        locked: "Supporting documents can no longer be changed.",
+        limitReached: "You can select up to {{count}} documents.",
 
-      save: "Simpan Pilihan",
-      discard: "Batalkan Perubahan",
-      retry: "Cuba Lagi",
+        save: "Save Selection",
+        discard: "Discard Changes",
+        retry: "Try Again",
 
-      errors: {
-        loadFailed: "Dokumen tidak dapat dimuatkan. Sila cuba lagi.",
-        saveFailed: "Pilihan dokumen tidak dapat disimpan. Sila cuba lagi.",
+        errors: {
+          loadFailed: "Unable to load your documents. Please try again.",
+          saveFailed: "Unable to save your document selection. Please try again.",
+        },
       },
     },
 

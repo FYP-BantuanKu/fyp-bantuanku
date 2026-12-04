@@ -1105,7 +1105,7 @@ const ms = {
       },
     },
 
-    supportingDocuments: {
+    supportingDocumentsSection: {
       title: "Dokumen Sokongan",
       description: "Pilih dokumen yang ingin dikongsi dengan agensi penerima.",
       optional: "Dokumen sokongan adalah pilihan untuk permohonan ini.",

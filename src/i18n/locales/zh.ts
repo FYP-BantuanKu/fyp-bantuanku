@@ -1110,7 +1110,7 @@ const zh = {
       },
     },
 
-    supportingDocuments: {
+    supportingDocumentsSection: {
       title: "支持文件",
       description: "请选择您愿意与受理机构共享的文件。",
       optional: "此申请的支持文件为选填项。",

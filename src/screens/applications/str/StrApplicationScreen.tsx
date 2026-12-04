@@ -32,17 +32,22 @@ import type {
 
 import useApplicationSections from "../../../hooks/applications/useApplicationSections";
 import useApplicationSubmission from "../../../hooks/applications/useApplicationSubmission";
+import { useApplicationSupportingDocuments } from "../../../hooks/applications/supportingDocs/useApplicationSupportingDocs";
 
 import ApplicationScreenLayout from "../../../components/applications/shared/ApplicationScreenLayout";
 import ApplicationSummaryCard from "../../../components/applications/shared/ApplicationSummaryCard";
 import ApplicantInformationSection from "../../../components/applications/shared/ApplicantInformationSection";
 import ApplicationReadinessSection from "../../../components/applications/shared/ApplicationReadinessSection";
+import SupportingDocumentsSection from "../../../components/applications/shared/SupportingDocumentsSection";
 import PreliminaryEligibilitySection from "../../../components/applications/shared/PreliminaryEligibilitySection";
 import ApplicationDetailsSection from "../../../components/applications/shared/ApplicationDetailsSection";
 import SubmissionConfirmationSection from "../../../components/applications/shared/SubmissionConfirmationSection";
 import ApplicationSubmissionActions from "../../../components/applications/shared/ApplicationSubmissionActions";
 
-import { isExistingSubmission, isStrApplicantProfileComplete } from "../../../utils/applicationUtils";
+import {
+  isExistingSubmission,
+  isStrApplicantProfileComplete
+} from "../../../utils/applicationUtils";
 
 import type { ApplicationsStackParamList } from "../../../navigation/ApplicationsStackNavigator";
 
@@ -71,7 +76,7 @@ function StrApplicationContent({
 }) {
   const { t } = useTranslation();
 
-  const submission = useApplicationSubmission<StrSubmissionResult>();
+  const submission = useApplicationSubmission<StrSubmissionResult>(getStrExternalSubmissionState);
   const sections = useApplicationSections();
 
   const {
@@ -87,6 +92,7 @@ function StrApplicationContent({
     submitting,
     setSubmitting,
 
+    submissionStateVerified,
     setSubmissionStateVerified,
     error,
     setError,
@@ -94,10 +100,13 @@ function StrApplicationContent({
     operationRef,
     applicationRef,
 
+    busy,
+    canEdit,
     alreadySubmitted,
     requiresRecovery,
     mode,
     getCanSubmit,
+    refreshSubmissionState,
     applyConfirmation
   } = submission;
 
@@ -108,15 +117,51 @@ function StrApplicationContent({
     setShowApplicantDetails,
     showReadiness,
     setShowReadiness,
+    showSupportingDocuments,
+    setShowSupportingDocuments,
     showPreliminaryEligibility,
     setShowPreliminaryEligibility,
     showConfirmationDetails,
     setShowConfirmationDetails
   } = sections;
 
+  const supportingDocuments = useApplicationSupportingDocuments({
+    application,
+    canEdit,
+    busy,
+    alreadySubmitted,
+    requiresRecovery,
+    operationRef,
+    refreshSubmissionState,
+    setShowSupportingDocuments
+  });
+
+  const {
+    documents,
+    selectedDocumentIds,
+    savedDocumentIds,
+
+    documentsLoading,
+    documentsSaving,
+    documentsLoaded,
+    documentsBusy,
+    documentsError,
+    documentsHaveUnsavedChanges,
+
+    loadApplicationSupportingDocuments,
+    saveApplicationSupportingDocuments,
+
+    handleToggleDocument,
+    handleDiscardSupportingDocuments,
+    handleSaveSupportingDocuments,
+    handleRetrySupportingDocuments,
+    handleRefresh
+  } = supportingDocuments;
+
   const [applicant, setApplicant] =
       useState<StrApplicantReview | null>(null);
 
+  // Load application details and supporting documents
   const loadApplication = useCallback(async () => {
     if (operationRef.current) {
       return;
@@ -129,7 +174,8 @@ function StrApplicationContent({
       setError(null);
       setSubmissionStateVerified(false);
 
-      const existingApplicationId = applicationId ?? applicationRef.current?.id;
+      const existingApplicationId =
+          applicationId ?? applicationRef.current?.id;
 
       const strApplication =
           existingApplicationId
@@ -159,13 +205,17 @@ function StrApplicationContent({
         )
       ]);
 
-      // applicationRef.current = strApplication;
-
       setApplication(strApplication);
       setApplicant(applicantReview);
       setExternalSubmissionState(submissionState);
       setPreliminaryEligibility(eligibilitySnapshot);
       setSubmissionStateVerified(true);
+
+      // Load documents independently of application details
+      await loadApplicationSupportingDocuments(
+          strApplication.id,
+          strApplication.profileId
+      );
 
       if (submissionState === "submitted") {
         const result = await submitStrApplication(
@@ -198,38 +248,36 @@ function StrApplicationContent({
     setExternalSubmissionState,
     setPreliminaryEligibility,
     applyConfirmation,
-    setShowConfirmationDetails
+    setShowConfirmationDetails,
+    loadApplicationSupportingDocuments
   ]);
 
   useEffect(() => {
     void loadApplication();
   }, [loadApplication]);
 
-  const profileComplete = isStrApplicantProfileComplete(applicant);
+  const profileComplete =
+      isStrApplicantProfileComplete(applicant);
 
   const applicationReady =
       profileComplete &&
-      applicant?.addressComplete === true && applicant?.householdComplete && applicant?.householdMembersComplete;
+      applicant?.addressComplete === true &&
+      applicant?.householdComplete &&
+      applicant?.householdMembersComplete;
 
-  const canSubmit = getCanSubmit(applicationReady);
+  const canSubmit =
+      !documentsBusy &&
+      getCanSubmit(
+          applicationReady && documentsLoaded
+      ) &&
+      (requiresRecovery || documentsLoaded);
 
-  const refreshSubmissionState = async (
-      applicationId: string
-  ) => {
-    try {
-      const submissionState = await getStrExternalSubmissionState(applicationId);
-
-      setExternalSubmissionState(submissionState);
-      setSubmissionStateVerified(true);
-    } catch {
-      setSubmissionStateVerified(false);
-    }
-  };
-
+  // Submit or recover the STR application
   const handleSubmit = async () => {
     if (
         !application ||
         !canSubmit ||
+        documentsBusy ||
         operationRef.current
     ) {
       return;
@@ -252,6 +300,7 @@ function StrApplicationContent({
       if (!isExistingSubmission(submissionState)) {
         if (
             !applicationReady ||
+            !documentsLoaded ||
             alreadySubmitted ||
             requiresRecovery
         ) {
@@ -260,8 +309,10 @@ function StrApplicationContent({
           );
         }
 
-        const assessment =
-            await assessApplicantEligibility("STR");
+        // Save supporting documents before submission
+        await saveApplicationSupportingDocuments(application.id);
+
+        const assessment = await assessApplicantEligibility("STR");
 
         const snapshot =
             await persistApplicationEligibilityAssessment(
@@ -288,6 +339,12 @@ function StrApplicationContent({
       applyConfirmation(result, application);
       setShowConfirmationDetails(true);
 
+      // Reload the saved documents after submission
+      await loadApplicationSupportingDocuments(
+          application.id,
+          application.profileId
+      );
+
       Alert.alert(
           t("applications.str.messages.successTitle"),
           t("applications.str.messages.successDescription", {
@@ -306,7 +363,9 @@ function StrApplicationContent({
 
       setError(message);
 
-      await refreshSubmissionState(application.id);
+      await refreshSubmissionState(
+          application.id
+      );
 
       Alert.alert(
           t("applications.str.messages.submissionError"),
@@ -330,8 +389,9 @@ function StrApplicationContent({
                 canSubmit={canSubmit}
                 submitting={submitting}
                 refreshing={loading}
+                saving={documentsBusy}
                 onSubmit={handleSubmit}
-                onRefresh={loadApplication}
+                onRefresh={() => handleRefresh(loadApplication)}
             />
           }
       >
@@ -353,6 +413,34 @@ function StrApplicationContent({
             expanded={showReadiness}
             onExpandedChange={setShowReadiness}
         />
+
+        {application && (
+            <SupportingDocumentsSection
+                documents={documents}
+                selectedDocumentIds={selectedDocumentIds}
+                savedDocumentIds={savedDocumentIds}
+                applicationLocked={
+                    alreadySubmitted || requiresRecovery
+                }
+                loading={documentsLoading}
+                saving={documentsSaving}
+                loaded={documentsLoaded}
+                error={documentsError}
+                canEdit={canEdit}
+                busy={
+                    busy || !submissionStateVerified
+                }
+                hasUnsavedChanges={
+                  documentsHaveUnsavedChanges
+                }
+                onToggleDocument={handleToggleDocument}
+                onSave={handleSaveSupportingDocuments}
+                onDiscard={handleDiscardSupportingDocuments}
+                onRetry={handleRetrySupportingDocuments}
+                expanded={showSupportingDocuments}
+                onExpandedChange={setShowSupportingDocuments}
+            />
+        )}
 
         {application && (
             <PreliminaryEligibilitySection

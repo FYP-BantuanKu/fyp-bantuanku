@@ -1,0 +1,1 @@
+export const MAX_SUPPORTING_DOCUMENTS = 100;

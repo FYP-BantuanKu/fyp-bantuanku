@@ -1,11 +1,11 @@
 import { useCallback, useRef, useState } from "react";
-import { MAX_SUPPORTING_DOCUMENTS } from "../../constants/applications/supportingDocuments";
-import type { SupportingDocument } from "../../types/documents";
+import { MAX_SUPPORTING_DOCUMENTS } from "../../../constants/applications/supportingDocuments.ts";
+import type { SupportingDocument } from "../../../types/documents.ts";
 import {
   getAvailableSupportingDocuments,
   getApplicationSupportingDocuments,
   saveApplicationSupportingDocuments
-} from "../../services/applications/doc/supportingDocumentService";
+} from "../../../services/applications/doc/supportingDocumentService.ts";
 
 export const useSupportingDocuments = () => {
   const [documents, setDocuments] = useState<SupportingDocument[]>([]);

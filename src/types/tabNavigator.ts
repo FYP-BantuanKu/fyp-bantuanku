@@ -22,10 +22,13 @@ export type AuthStackParamList = {
 };
 
 export type ProgramsStackParamList = {
-  ProgramsScreen: undefined;
+  ProgramsScreen: {
+    autoAssess?: boolean;
+  } | undefined;
 
   ProgramDetails: {
     programCode: SupportedProgramCode;
+    refreshEligibility?: boolean;
   };
 
   EligibilityQuestionnaire: {
@@ -54,4 +57,5 @@ export type ProfileStackParamList = {
   };
   AddHouseholdMember: undefined;
   ResidentialAddress: undefined;
+  SavedPrograms: undefined;
 };

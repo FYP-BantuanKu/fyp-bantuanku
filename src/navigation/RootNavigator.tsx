@@ -3,7 +3,8 @@ import { useAuth } from "../contexts/AuthContext";
 import { ActivityIndicator, View } from "react-native";
 import AuthNavigator from "./AuthNavigator";
 import ResetPasswordScreen from "../screens/auth/forgot-password/ResetPasswordScreen";
-import EligibilityProvider from "../contexts/EligibilityContext.tsx";
+import EligibilityProvider from "../contexts/EligibilityContext";
+import { SavedProgramsProvider } from "../contexts/SavedProgramsContext";
 
 export default function RootNavigator() {
   const {
@@ -32,10 +33,12 @@ export default function RootNavigator() {
     return <AuthNavigator />;
   }
 
-  // Isolate eligibility state by authenticated user
+  // Isolate shared state by authenticated user
   return (
       <EligibilityProvider key={session.user.id}>
-        <MainTabNavigator />
+        <SavedProgramsProvider>
+          <MainTabNavigator />
+        </SavedProgramsProvider>
       </EligibilityProvider>
   );
 }

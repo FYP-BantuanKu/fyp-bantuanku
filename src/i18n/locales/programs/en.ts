@@ -349,6 +349,25 @@ const programs = {
     recheckEligibility: "Recheck Eligibility",
     checking: "Checking eligibility...",
 
+    assessmentCard: {
+      label: "Eligibility Check",
+
+      title: "Discover your eligibility",
+      description: "Find assistance that may be right for you.",
+
+      checkingTitle: "Checking eligibility",
+      checkingDescription: "Assessing your personal circumstances...",
+
+      completedTitle: "Your results are ready",
+      completedDescription: "{{eligible}} potentially eligible · {{assessed}} programs assessed",
+
+      partialTitle: "Your assessment overview",
+      partialDescription: "{{assessed}} of {{total}} programs assessed",
+
+      failedTitle: "Assessment incomplete",
+      failedDescription: "We couldn't complete your assessment. Please try again.",
+    },
+
     notAssessedDescription: "Check your preliminary eligibility to find out whether this program may match your circumstances.",
 
     assessmentFailedDescription: "We couldn't complete your eligibility assessment. Please try again.",

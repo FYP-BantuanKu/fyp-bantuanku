@@ -345,6 +345,25 @@ const programs = {
     recheckEligibility: "重新评估资格",
     checking: "正在评估申请资格...",
 
+    assessmentCard: {
+      label: "资格评估",
+
+      title: "了解您的申请资格",
+      description: "寻找可能适合您的政府援助。",
+
+      checkingTitle: "正在评估申请资格",
+      checkingDescription: "正在根据您的个人情况进行评估...",
+
+      completedTitle: "您的评估结果已出炉",
+      completedDescription: "{{eligible}} 项可能符合资格 · 已评估 {{assessed}} 项计划",
+
+      partialTitle: "您的资格评估概览",
+      partialDescription: "已评估 {{total}} 项计划中的 {{assessed}} 项",
+
+      failedTitle: "评估尚未完成",
+      failedDescription: "我们无法完成您的资格评估，请重试。",
+    },
+
     notAssessedDescription: "检查您的初步申请资格，了解此援助计划是否可能符合您的情况。",
 
     assessmentFailedDescription: "我们无法完成您的资格评估，请重试。",

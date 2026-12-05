@@ -347,6 +347,25 @@ const programs = {
     recheckEligibility: "Semak Semula Kelayakan",
     checking: "Menyemak kelayakan...",
 
+    assessmentCard: {
+      label: "Semakan Kelayakan",
+
+      title: "Ketahui kelayakan anda",
+      description: "Cari bantuan yang mungkin sesuai untuk anda.",
+
+      checkingTitle: "Menyemak kelayakan",
+      checkingDescription: "Sedang menilai keadaan peribadi anda...",
+
+      completedTitle: "Keputusan anda tersedia",
+      completedDescription: "{{eligible}} berpotensi layak · {{assessed}} program dinilai",
+
+      partialTitle: "Ringkasan penilaian anda",
+      partialDescription: "{{assessed}} daripada {{total}} program dinilai",
+
+      failedTitle: "Penilaian belum lengkap",
+      failedDescription: "Penilaian anda tidak dapat dilengkapkan. Sila cuba lagi.",
+    },
+
     notAssessedDescription: "Semak kelayakan awal anda untuk mengetahui sama ada program ini mungkin bersesuaian dengan keadaan anda.",
 
     assessmentFailedDescription: "Kami tidak dapat melengkapkan penilaian kelayakan anda. Sila cuba lagi.",

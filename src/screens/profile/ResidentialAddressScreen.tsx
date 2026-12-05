@@ -23,6 +23,8 @@ import AlertDialog from "../../components/ui/AlertDialog";
 import Input from "../../components/ui/Input";
 import Select from "../../components/ui/Select";
 
+import { useEligibilityContext } from "../../contexts/EligibilityContext";
+
 type ResidentialAddressScreenProps = NativeStackScreenProps<ProfileStackParamList, "ResidentialAddress">;
 
 type InformationRowProps = {
@@ -59,6 +61,7 @@ export default function ResidentialAddressScreen({
     navigation
 }: ResidentialAddressScreenProps) {
   const { t, i18n } = useTranslation();
+  const { invalidateEligibility } = useEligibilityContext();
 
   const [address, setAddress] = useState<ResidentialAddress | null>(null);
   const [loading, setLoading] = useState(true);
@@ -331,6 +334,8 @@ export default function ResidentialAddressScreen({
       setSaveError("");
 
       await updateResidentialAddress(address.id, values);
+
+      invalidateEligibility();
 
       const updatedAddress = await getResidentialAddress();
 

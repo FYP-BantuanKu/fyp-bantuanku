@@ -1,5 +1,9 @@
+import programs from "./programs/ms.ts";
+
 const ms = {
   translation: {
+    programs,
+
     common: {
       back: "Kembali",
       continue: "Teruskan",

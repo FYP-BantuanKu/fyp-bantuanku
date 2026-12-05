@@ -1,14 +1,14 @@
 import {
   EDITABLE_APPLICATION_STATUSES,
-} from "../constants/applications/applications";
+} from "../../constants/applications/applications";
 
 import type {
   ApplicationStatus,
   ExternalSubmissionState,
-} from "../types/applications";
+} from "../../types/applications";
 
-import type { StrApplicantReview } from "../types/applications";
-import { hasValue } from "./stringUtils.ts";
+import type { StrApplicantReview } from "../../types/applications";
+import { hasValue } from "../stringUtils.ts";
 
 export type ApplicationSubmissionActionMode =
     | "submit"

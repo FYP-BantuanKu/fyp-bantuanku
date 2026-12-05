@@ -1,13 +1,13 @@
-import { RegisterFormData } from "../../schemas/auth.ts";
+import { RegisterFormData } from "../../schemas/auth";
 import {
   RegisterHouseholdIncomeFormData,
   RegisterPersonalFormData,
   RegisterResidenceFormData
-} from "../../schemas/registration.ts";
-import { supabase } from "../../lib/supabase.ts";
-import { STATE_TERRITORY_MAP, StateTerritoryValue } from "../../constants/profile/registration.ts";
-import { SupportedLanguage } from "../../i18n/types.ts";
-import { getGenderFromMyKad } from "../../utils/myKad.ts";
+} from "../../schemas/registration";
+import { supabase } from "../../lib/supabase";
+import { STATE_TERRITORY_MAP, StateTerritoryValue } from "../../constants/profile/registration";
+import { SupportedLanguage } from "../../i18n/types";
+import { getGenderFromMyKad } from "../../utils/profile/myKad";
 
 type CompleteRegistrationData = {
   account: RegisterFormData;

@@ -47,7 +47,7 @@ import ApplicationSubmissionActions from "../../../components/applications/share
 import {
   isExistingSubmission,
   isStrApplicantProfileComplete
-} from "../../../utils/applicationUtils";
+} from "../../../utils/applications/applicationUtils";
 
 import type { ApplicationsStackParamList } from "../../../navigation/ApplicationsStackNavigator";
 

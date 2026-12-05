@@ -6,7 +6,7 @@ import Alert from "../../ui/Alert";
 
 import ApplicationReadinessRow from "./ApplicationReadinessRow";
 
-import { isStrApplicantProfileComplete } from "../../../utils/applicationUtils";
+import { isStrApplicantProfileComplete } from "../../../utils/applications/applicationUtils";
 
 import type {
   JkmApplicantReview,

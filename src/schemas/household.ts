@@ -6,7 +6,7 @@ import {
   HOUSEHOLD_RELATIONSHIP_VALUES,
   MYKAD_BIRTHPLACE_CODES
 } from "../constants/profile/registration.ts";
-import { getDobFromMyKad } from "../utils/myKad";
+import { getDobFromMyKad } from "../utils/profile/myKad";
 
 export const householdMemberSchema = (t: TFunction) => z.object({
   fullName: z

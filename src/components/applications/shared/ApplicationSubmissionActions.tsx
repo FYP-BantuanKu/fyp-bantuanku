@@ -3,12 +3,12 @@ import { useTranslation } from "react-i18next";
 
 import Button from "../../ui/Button";
 
-import { confirmApplicationSubmission } from "../../../utils/confirmApplicationSubmission";
+import { confirmApplicationSubmission } from "../../../utils/applications/confirmApplicationSubmission";
 
-import type { ApplicationSubmissionActionMode } from "../../../utils/applicationUtils";
+import type { ApplicationSubmissionActionMode } from "../../../utils/applications/applicationUtils";
 import type { ExternalApplicationProvider } from "../../../types/applications";
 
-export type { ApplicationSubmissionActionMode } from "../../../utils/applicationUtils";
+export type { ApplicationSubmissionActionMode } from "../../../utils/applications/applicationUtils";
 
 export type ApplicationSubmissionActionsProps = {
   provider: ExternalApplicationProvider;

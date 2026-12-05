@@ -14,12 +14,15 @@ import HouseholdMemberForm from "../../../components/household/HouseholdMemberFo
 import Button from "../../../components/ui/Button";
 import AlertDialog from "../../../components/ui/AlertDialog";
 
+import { useEligibilityContext } from "../../../contexts/EligibilityContext";
+
 type AddHouseholdMemberScreenProps = NativeStackScreenProps<ProfileStackParamList, "AddHouseholdMember">;
 
 export default function AddHouseholdMemberScreen({
     navigation
 }: AddHouseholdMemberScreenProps) {
   const { t } = useTranslation();
+  const { invalidateEligibility } = useEligibilityContext();
 
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(false);
@@ -73,6 +76,8 @@ export default function AddHouseholdMemberScreen({
         isOku: data.isOku,
         okuRegistered: data.okuRegistered
       });
+
+      invalidateEligibility();
 
       navigateAfterSave(() => {
         navigation.popTo("Household");

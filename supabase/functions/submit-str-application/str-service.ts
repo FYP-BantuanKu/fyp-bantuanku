@@ -979,6 +979,7 @@ export async function submitStrApplication(
 
     payload = mapToStrApplication({
       ...mapperInput,
+      supportingDocuments: latestSupportingDocuments,
       preliminaryEligibility,
     });
   } catch (error) {

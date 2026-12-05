@@ -19,6 +19,10 @@ import {
   type DocumentAccessInput,
 } from "./document-access-service.ts";
 
+import {
+  consumeDocumentAccessQuota,
+} from "./rate-limit-service.ts";
+
 const DOCUMENT_ACCESS_SECRET_HEADER = "X-Document-Access-Secret";
 
 const DOCUMENT_ACCESS_SECRET_ENV: Record<ExternalProvider, string> = {
@@ -174,6 +178,28 @@ Deno.serve(async (req: Request): Promise<Response> => {
         body,
         provider,
     );
+
+    // Reserve provider quota before document access
+    const quota = await consumeDocumentAccessQuota(provider);
+
+    if (!quota.allowed) {
+      const unavailable =
+          quota.reason === "rate_limiter_unavailable";
+
+      const response = errorResponse(
+          unavailable
+              ? "Document access is temporarily unavailable. Please try again later."
+              : "Too many document access requests. Please try again later.",
+          unavailable ? 503 : 429,
+      );
+
+      response.headers.set(
+          "Retry-After",
+          String(quota.retryAfterSeconds),
+      );
+
+      return preventCaching(response);
+    }
 
     const result = await getSupportingDocumentAccess(input);
 

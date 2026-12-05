@@ -2,9 +2,10 @@ import { RegistrationDocumentSection, SelectedDocument } from "../../../types/do
 import { useTranslation } from "react-i18next";
 import { useState } from "react";
 import * as DocumentPicker from "expo-document-picker";
-import { ALLOWED_DOCUMENT_MIME_TYPES, MAXIMUM_DOCUMENT_FILE_SIZE } from "../../../constants/profile/documents.ts";
+import { ALLOWED_DOCUMENT_MIME_TYPES, MAXIMUM_DOCUMENT_FILE_SIZE } from "../../../constants/profile/documents";
 import { Pressable, Text, View } from "react-native";
-import { REGISTRATION_DOCUMENT_SECTIONS } from "../../../constants/profile/registration.ts";
+import { REGISTRATION_DOCUMENT_SECTIONS } from "../../../constants/profile/registration";
+import { formatFileSize } from "../../../utils/documentUtils";
 import { FileText, Plus, RefreshCw, Trash2, Upload } from "lucide-react-native";
 
 import Card from "../../../components/ui/Card";
@@ -21,27 +22,6 @@ type RegisterDocumentsStepProps = {
 const createLocalId = () => {
   return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
-
-const formatFileSize = (
-    bytes: number | null
-)=> {
-  if (bytes === null) {
-    return null;
-  }
-
-  if (bytes < 1024) {
-    return `${bytes} B`;
-  }
-
-  if (bytes < 1024 * 1024) {
-    return `${Math.ceil(bytes / 1024)} KB`;
-  }
-
-  return `${(
-      bytes /
-      (1024 * 1024)
-  ).toFixed(1)} MB`;
-};
 
 export default function RegisterDocumentsStep({
   documents,

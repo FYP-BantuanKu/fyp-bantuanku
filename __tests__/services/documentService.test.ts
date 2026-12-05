@@ -23,6 +23,9 @@ jest.mock("../../src/lib/supabase", () => ({
     storage: {
       from: jest.fn(),
     },
+    functions: {
+      invoke: jest.fn(),
+    },
     from: jest.fn(),
   },
 }));
@@ -33,6 +36,7 @@ jest.mock("expo-crypto", () => ({
 
 const mockGetUser = jest.mocked(supabase.auth.getUser);
 const mockStorageFrom = jest.mocked(supabase.storage.from);
+const mockFunctionsInvoke = jest.mocked(supabase.functions.invoke);
 const mockDatabaseFrom = jest.mocked(supabase.from);
 const mockRandomUUID = jest.mocked(Crypto.randomUUID);
 
@@ -127,6 +131,20 @@ describe("Document Service", () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+
+    mockFunctionsInvoke.mockReset();
+
+    mockFunctionsInvoke.mockResolvedValue({
+      data: {
+        success: true,
+        message: "Orphan document cleaned up successfully.",
+        data: {
+          cleanedUp: true,
+          alreadyAbsent: false,
+        },
+      },
+      error: null,
+    });
 
     fileBody = new ArrayBuffer(8);
 
@@ -314,6 +332,28 @@ describe("Document Service", () => {
       );
 
       expect(storage.upload).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      "document.exe",
+      "document.docx",
+      "document.zip",
+      "document.gif",
+    ])("should reject unsupported file extension: %s", async (filename) => {
+      await expect(
+          uploadRegistrationDocument(
+              PROFILE_ID,
+              createDocument({ name: filename })
+          )
+      ).rejects.toThrow(
+          `Unsupported file extension for ${filename}.`
+      );
+
+      expect(mockRandomUUID).not.toHaveBeenCalled();
+      expect(mockFetch).not.toHaveBeenCalled();
+      expect(storage.upload).not.toHaveBeenCalled();
+      expect(mockDatabaseFrom).not.toHaveBeenCalled();
+      expect(mockFunctionsInvoke).not.toHaveBeenCalled();
     });
 
     it("should throw when authentication fails", async () => {
@@ -506,7 +546,7 @@ describe("Document Service", () => {
       );
     });
 
-    it("should remove the uploaded file when database insertion fails", async () => {
+    it("should request secure cleanup when database insertion fails", async () => {
       databaseQuery.single.mockResolvedValue({
         data: null,
         error: new Error("Database insert failed"),
@@ -519,18 +559,29 @@ describe("Document Service", () => {
           )
       ).rejects.toThrow("Database insert failed");
 
-      expect(storage.remove).toHaveBeenCalledWith([
-        STORAGE_PATH,
-      ]);
+      expect(mockFunctionsInvoke).toHaveBeenCalledTimes(1);
+
+      expect(mockFunctionsInvoke).toHaveBeenCalledWith(
+          "cleanup-orphan-document",
+          {
+            body: {
+              storagePath: STORAGE_PATH,
+            },
+          }
+      );
+
+      expect(storage.remove).not.toHaveBeenCalled();
     });
 
     it("should throw the original database error even when cleanup fails", async () => {
+      const databaseError = new Error("Database insert failed");
+
       databaseQuery.single.mockResolvedValue({
         data: null,
-        error: new Error("Database insert failed"),
+        error: databaseError,
       });
 
-      storage.remove.mockResolvedValue({
+      mockFunctionsInvoke.mockResolvedValue({
         data: null,
         error: new Error("Cleanup failed"),
       });
@@ -540,23 +591,54 @@ describe("Document Service", () => {
               PROFILE_ID,
               createDocument()
           )
-      ).rejects.toThrow("Database insert failed");
+      ).rejects.toBe(databaseError);
 
-      expect(storage.remove).toHaveBeenCalledWith([
-        STORAGE_PATH,
-      ]);
-    });
-
-    it("should not remove the uploaded file when database insertion succeeds", async () => {
-      await uploadRegistrationDocument(
-          PROFILE_ID,
-          createDocument()
+      expect(mockFunctionsInvoke).toHaveBeenCalledWith(
+          "cleanup-orphan-document",
+          {
+            body: {
+              storagePath: STORAGE_PATH,
+            },
+          }
       );
 
       expect(storage.remove).not.toHaveBeenCalled();
     });
 
-    it("should use the same storage bucket for upload and cleanup", async () => {
+    it("should preserve the original database error when the cleanup request throws", async () => {
+      const databaseError = new Error("Database insert failed");
+
+      databaseQuery.single.mockResolvedValue({
+        data: null,
+        error: databaseError,
+      });
+
+      mockFunctionsInvoke.mockRejectedValue(
+          new Error("Cleanup network request failed")
+      );
+
+      await expect(
+          uploadRegistrationDocument(
+              PROFILE_ID,
+              createDocument()
+          )
+      ).rejects.toBe(databaseError);
+
+      expect(mockFunctionsInvoke).toHaveBeenCalledTimes(1);
+      expect(storage.remove).not.toHaveBeenCalled();
+    });
+
+    it("should not request cleanup when database insertion succeeds", async () => {
+      await uploadRegistrationDocument(
+          PROFILE_ID,
+          createDocument()
+      );
+
+      expect(mockFunctionsInvoke).not.toHaveBeenCalled();
+      expect(storage.remove).not.toHaveBeenCalled();
+    });
+
+    it("should use the storage bucket only for uploading the document", async () => {
       databaseQuery.single.mockResolvedValue({
         data: null,
         error: new Error("Database insert failed"),
@@ -569,17 +651,14 @@ describe("Document Service", () => {
           )
       ).rejects.toThrow("Database insert failed");
 
-      expect(mockStorageFrom).toHaveBeenCalledTimes(2);
+      expect(mockStorageFrom).toHaveBeenCalledTimes(1);
 
-      expect(mockStorageFrom).toHaveBeenNthCalledWith(
-          1,
+      expect(mockStorageFrom).toHaveBeenCalledWith(
           DOCUMENT_BUCKET
       );
 
-      expect(mockStorageFrom).toHaveBeenNthCalledWith(
-          2,
-          DOCUMENT_BUCKET
-      );
+      expect(mockFunctionsInvoke).toHaveBeenCalledTimes(1);
+      expect(storage.remove).not.toHaveBeenCalled();
     });
 
     it("should return the document record received from Supabase", async () => {
@@ -814,9 +893,17 @@ describe("Document Service", () => {
       expect(result.uploadedDocuments).toEqual([]);
       expect(result.failedDocuments).toEqual([document]);
 
-      expect(storage.remove).toHaveBeenCalledWith([
-        STORAGE_PATH,
-      ]);
+      expect(mockFunctionsInvoke).toHaveBeenCalledWith(
+          "cleanup-orphan-document",
+          {
+            body: {
+              storagePath: STORAGE_PATH,
+            },
+          }
+      );
+
+      expect(mockFunctionsInvoke).toHaveBeenCalledTimes(1);
+      expect(storage.remove).not.toHaveBeenCalled();
     });
 
     it("should continue after a database insertion failure", async () => {
@@ -854,6 +941,12 @@ describe("Document Service", () => {
 
       expect(result.uploadedDocuments).toHaveLength(1);
       expect(storage.upload).toHaveBeenCalledTimes(2);
+      expect(mockFunctionsInvoke).toHaveBeenCalledTimes(1);
+      expect(mockFunctionsInvoke).toHaveBeenCalledWith(
+          "cleanup-orphan-document",
+          { body: { storagePath: STORAGE_PATH } }
+      );
+      expect(storage.remove).not.toHaveBeenCalled();
     });
 
     it("should handle documents without valid extensions", async () => {

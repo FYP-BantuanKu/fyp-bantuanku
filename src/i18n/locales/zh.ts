@@ -483,6 +483,24 @@ const zh = {
         loadDescription: "无法加载您的个人资料。",
         tryAgain: "重试",
       },
+
+      documents: {
+        types: {
+          birthCertificate: "出生证明",
+          marriageCertificate: "结婚证书",
+          divorceCertificate: "离婚证书",
+          spouseDeathCertificate: "配偶死亡证明",
+          adoptionCertificate: "领养证明",
+          incomeDeclaration: "收入申报文件",
+          okuRegistration: "残疾人士（OKU）登记文件",
+          medicalConfirmation: "医疗证明",
+          medicalRecommendation: "医疗建议书",
+          medicalReferral: "医疗转介信",
+          equipmentQuotation: "设备报价单",
+          medicalCostDocument: "医疗费用文件",
+          other: "其他文件",
+        },
+      },
     },
 
     applications: {
@@ -1088,6 +1106,31 @@ const zh = {
               specialConsiderationReasonRequired: "请提供申请特殊考虑的原因。",
             },
           },
+        },
+      },
+
+      supportingDocumentsSection: {
+        title: "证明文件",
+        description: "请选择您愿意与受理机构共享的文件。",
+        optional: "此申请的证明文件为选填项。",
+
+        selectedCount: "已选择文件：{{count}} 份",
+        loading: "正在加载您的文件...",
+        empty: "您尚未登记任何文件。",
+        noneSelected: "尚未选择证明文件。",
+
+        saved: "选择已保存",
+        unsavedChanges: "有未保存的更改",
+        locked: "证明文件已无法修改。",
+        limitReached: "您最多可以选择 {{count}} 份文件。",
+
+        save: "保存选择",
+        discard: "放弃更改",
+        retry: "重试",
+
+        errors: {
+          loadFailed: "无法加载您的文件，请重试。",
+          saveFailed: "无法保存您的文件选择，请重试。",
         },
       },
     },

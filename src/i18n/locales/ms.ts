@@ -478,6 +478,24 @@ const ms = {
         loadDescription: "Maklumat profil anda tidak dapat dimuatkan.",
         tryAgain: "Cuba Lagi",
       },
+
+      documents: {
+        types: {
+          birthCertificate: "Sijil Kelahiran",
+          marriageCertificate: "Sijil Perkahwinan",
+          divorceCertificate: "Sijil Perceraian",
+          spouseDeathCertificate: "Sijil Kematian Pasangan",
+          adoptionCertificate: "Sijil Pengangkatan",
+          incomeDeclaration: "Pengisytiharan Pendapatan",
+          okuRegistration: "Dokumen Pendaftaran OKU",
+          medicalConfirmation: "Pengesahan Perubatan",
+          medicalRecommendation: "Syor Perubatan",
+          medicalReferral: "Surat Rujukan Perubatan",
+          equipmentQuotation: "Sebut Harga Peralatan",
+          medicalCostDocument: "Dokumen Kos Perubatan",
+          other: "Dokumen Lain",
+        },
+      },
     },
 
     applications: {
@@ -1083,6 +1101,31 @@ const ms = {
               specialConsiderationReasonRequired: "Sila berikan sebab permohonan pertimbangan khas.",
             },
           },
+        },
+      },
+
+      supportingDocumentsSection: {
+        title: "Dokumen Sokongan",
+        description: "Pilih dokumen yang ingin dikongsi dengan agensi penerima.",
+        optional: "Dokumen sokongan adalah pilihan untuk permohonan ini.",
+
+        selectedCount: "Dokumen dipilih: {{count}}",
+        loading: "Memuatkan dokumen anda...",
+        empty: "Anda tidak mempunyai sebarang dokumen berdaftar.",
+        noneSelected: "Tiada dokumen sokongan dipilih.",
+
+        saved: "Pilihan disimpan",
+        unsavedChanges: "Perubahan belum disimpan",
+        locked: "Dokumen sokongan tidak lagi boleh diubah.",
+        limitReached: "Anda boleh memilih sehingga {{count}} dokumen.",
+
+        save: "Simpan Pilihan",
+        discard: "Batalkan Perubahan",
+        retry: "Cuba Lagi",
+
+        errors: {
+          loadFailed: "Dokumen tidak dapat dimuatkan. Sila cuba lagi.",
+          saveFailed: "Pilihan dokumen tidak dapat disimpan. Sila cuba lagi.",
         },
       },
     },

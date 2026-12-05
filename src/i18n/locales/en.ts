@@ -476,6 +476,24 @@ const en = {
         loadDescription: "We couldn't load your profile information.",
         tryAgain: "Try Again",
       },
+
+      documents: {
+        types: {
+          birthCertificate: "Birth Certificate",
+          marriageCertificate: "Marriage Certificate",
+          divorceCertificate: "Divorce Certificate",
+          spouseDeathCertificate: "Spouse's Death Certificate",
+          adoptionCertificate: "Adoption Certificate",
+          incomeDeclaration: "Income Declaration",
+          okuRegistration: "OKU Registration Document",
+          medicalConfirmation: "Medical Confirmation",
+          medicalRecommendation: "Medical Recommendation",
+          medicalReferral: "Medical Referral Letter",
+          equipmentQuotation: "Equipment Quotation",
+          medicalCostDocument: "Medical Cost Document",
+          other: "Other Document",
+        },
+      },
     },
 
     applications: {
@@ -1081,6 +1099,31 @@ const en = {
               specialConsiderationReasonRequired: "Please provide a reason for requesting special consideration.",
             },
           },
+        },
+      },
+
+      supportingDocumentsSection: {
+        title: "Supporting Documents",
+        description: "Select the documents you wish to share with the receiving agency.",
+        optional: "Supporting documents are optional for this application.",
+
+        selectedCount: "Documents selected: {{count}}",
+        loading: "Loading your documents...",
+        empty: "You do not have any registered documents.",
+        noneSelected: "No supporting documents selected.",
+
+        saved: "Selection saved",
+        unsavedChanges: "Unsaved changes",
+        locked: "Supporting documents can no longer be changed.",
+        limitReached: "You can select up to {{count}} documents.",
+
+        save: "Save Selection",
+        discard: "Discard Changes",
+        retry: "Try Again",
+
+        errors: {
+          loadFailed: "Unable to load your documents. Please try again.",
+          saveFailed: "Unable to save your document selection. Please try again.",
         },
       },
     },

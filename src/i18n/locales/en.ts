@@ -1,5 +1,9 @@
+import programs from "./programs/en.ts";
+
 const en = {
   translation: {
+    programs,
+
     common: {
       back: "Back",
       continue: "Continue",

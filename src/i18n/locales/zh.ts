@@ -1,5 +1,9 @@
+import programs from "./programs/zh.ts";
+
 const zh = {
   translation: {
+    programs,
+
     common: {
       back: "返回",
       continue: "继续",

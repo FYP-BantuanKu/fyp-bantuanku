@@ -43,6 +43,8 @@ import Input from "../../components/ui/Input";
 import Select from "../../components/ui/Select";
 import AlertDialog from "../../components/ui/AlertDialog";
 
+import { useEligibilityContext } from "../../contexts/EligibilityContext";
+
 type PersonalInfoScreensProps = NativeStackScreenProps<ProfileStackParamList, "PersonalInformation">;
 
 type InformationRowProps = {
@@ -78,6 +80,7 @@ export default function PersonalInfoScreen({
     navigation
 }: PersonalInfoScreensProps) {
   const { t } = useTranslation();
+  const { invalidateEligibility } = useEligibilityContext();
 
   const [personalInformation, setPersonalInformation] = useState<PersonalInformation | null>(null);
   const [loading, setLoading] = useState(true);
@@ -441,6 +444,8 @@ export default function PersonalInfoScreen({
               normalizedCircumstances
           );
 
+          invalidateEligibility();
+
           const updatedInformation = await getPersonalInformation();
 
           setPersonalInformation(updatedInformation);
@@ -489,6 +494,8 @@ export default function PersonalInfoScreen({
           await updateFinancialInformation(
               normalizedFinancial
           );
+
+          invalidateEligibility();
 
           const updatedInformation = await getPersonalInformation();
 

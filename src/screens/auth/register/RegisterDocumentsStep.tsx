@@ -5,7 +5,7 @@ import * as DocumentPicker from "expo-document-picker";
 import { ALLOWED_DOCUMENT_MIME_TYPES, MAXIMUM_DOCUMENT_FILE_SIZE } from "../../../constants/profile/documents";
 import { Pressable, Text, View } from "react-native";
 import { REGISTRATION_DOCUMENT_SECTIONS } from "../../../constants/profile/registration";
-import { formatFileSize } from "../../../utils/documentUtils";
+import { formatFileSize } from "../../../utils/profile/documentUtils";
 import { FileText, Plus, RefreshCw, Trash2, Upload } from "lucide-react-native";
 
 import Card from "../../../components/ui/Card";

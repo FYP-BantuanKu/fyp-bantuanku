@@ -54,7 +54,7 @@ import JkmProgramSpecificSection from "../../../components/applications/jkm/JkmP
 
 import ApplicationAlert from "../../../components/ui/Alert";
 
-import { isExistingSubmission } from "../../../utils/applicationUtils";
+import { isExistingSubmission } from "../../../utils/applications/applicationUtils";
 
 import { getSavedEligibilityAnswers } from "../../../services/eligibility/eligibilityQuestionnaireService";
 

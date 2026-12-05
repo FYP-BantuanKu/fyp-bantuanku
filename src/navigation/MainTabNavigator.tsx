@@ -3,7 +3,7 @@ import type { MainTabParamList } from "../types/tabNavigator";
 import { FileText, Home, Search, UserRound } from "lucide-react-native";
 import { Platform } from "react-native";
 
-import ProgramsScreen from "../screens/programs/ProgramsScreen";
+import ProgramsStackNavigator from "./ProgramsStackNavigator";
 import AnimatedTabIcon from "./AnimatedTabIcon";
 import ProfileStackNavigator from "./ProfileStackNavigator";
 import HomeStackNavigator from "./HomeStackNavigation";
@@ -54,10 +54,10 @@ export default function MainTabNavigator() {
         {/* Programs */}
         <Tab.Screen
           name="Programs"
-          component={ProgramsScreen}
+          component={ProgramsStackNavigator}
           options={{
             title: "Programs",
-            tabBarIcon: ({ color, size, focused}) => (
+            tabBarIcon: ({ color, size, focused }) => (
                 <AnimatedTabIcon
                     icon={Search}
                     color={color}

@@ -1,4 +1,4 @@
-import { getDobFromMyKad, getGenderFromMyKad, formatMyKad } from "../../src/utils/myKad";
+import { getDobFromMyKad, getGenderFromMyKad, formatMyKad } from "../../src/utils/profile/myKad";
 
 describe("MyKad Utilities", () => {
   // getDobFromMyKad

@@ -6,7 +6,7 @@ import {
   formatHomePhone,
   formatIncome,
   parseIncome,
-} from "../../src/utils/profile";
+} from "../../src/utils/profile/profile";
 
 describe("Profile Utilities", () => {
   describe("formatDateOfBirth", () => {

@@ -14,7 +14,7 @@ import {
   isExistingSubmission,
   getApplicationSubmissionActionMode,
   canSubmitApplication
-} from "../../utils/applicationUtils";
+} from "../../utils/applications/applicationUtils";
 
 type ApplicationSubmissionResult = StrSubmissionResult | JkmSubmissionResult;
 

@@ -10,7 +10,7 @@ import Badge from "../../ui/Badge";
 import { DOCUMENT_TYPE_LABELS } from "../../../constants/profile/documents";
 import { MAX_SUPPORTING_DOCUMENTS } from "../../../constants/applications/supportingDocuments";
 
-import { formatFileSize } from "../../../utils/documentUtils";
+import { formatFileSize } from "../../../utils/profile/documentUtils";
 import { humanize } from "../../../utils/stringUtils";
 
 import type { SupportingDocument } from "../../../types/documents";

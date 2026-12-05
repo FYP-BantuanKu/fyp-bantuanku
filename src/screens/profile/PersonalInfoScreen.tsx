@@ -32,7 +32,7 @@ import {
   formatIncome,
   formatMobileNumber,
   parseIncome
-} from "../../utils/profile";
+} from "../../utils/profile/profile";
 
 import Screen from "../../components/layout/Screen";
 import ScreenHeader from "../../components/layout/ScreenHeader";

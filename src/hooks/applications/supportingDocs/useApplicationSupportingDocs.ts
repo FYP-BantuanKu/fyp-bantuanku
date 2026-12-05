@@ -7,7 +7,7 @@ import type { ApplicationSummary } from "../../../types/applications";
 import { useSupportingDocuments } from "./useSupportingDocuments";
 
 import type { SubmissionStateRefreshResult } from "../useApplicationSubmission";
-import { isExistingSubmission } from "../../../utils/applicationUtils";
+import { isExistingSubmission } from "../../../utils/applications/applicationUtils";
 
 type ApplicationSupportingDocumentsOptions = {
   application: ApplicationSummary | null;

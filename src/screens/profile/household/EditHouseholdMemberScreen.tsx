@@ -16,6 +16,8 @@ import ErrorState from "../../../components/feedback/ErrorState";
 import Button from "../../../components/ui/Button";
 import AlertDialog from "../../../components/ui/AlertDialog";
 
+import { useEligibilityContext } from "../../../contexts/EligibilityContext";
+
 type EditHouseholdMemberScreenProps = NativeStackScreenProps<ProfileStackParamList, "EditHouseholdMember">;
 
 export default function EditHouseholdMemberScreen({
@@ -24,6 +26,7 @@ export default function EditHouseholdMemberScreen({
 }: EditHouseholdMemberScreenProps) {
   const { t } = useTranslation();
   const { memberId } = route.params;
+  const { invalidateEligibility } = useEligibilityContext();
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -106,6 +109,8 @@ export default function EditHouseholdMemberScreen({
         isOku: data.isOku,
         okuRegistered: data.okuRegistered
       });
+
+      invalidateEligibility();
 
       navigateAfterSave(() => {
         navigation.goBack();

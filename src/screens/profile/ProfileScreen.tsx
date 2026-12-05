@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { getProfileOverview, ProfileOverview, updatePreferredLanguage } from "../../services/profile/profileService";
 import { supabase } from "../../lib/supabase";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
-import { ChevronRight, Globe2, House, UserRound, UsersRound } from "lucide-react-native";
+import { Bookmark, ChevronRight, Globe2, House, UserRound, UsersRound } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { ProfileStackParamList } from "../../types/tabNavigator";
@@ -375,6 +375,21 @@ export default function ProfileScreen({
                     : t("profile.residentialAddress.noAddress")
               }
               onPress={() => navigation.navigate("ResidentialAddress")}
+            />
+          </Card>
+        </Section>
+
+        {/* Saved programs */}
+        <Section
+            title={t("programs.bookmarks.title")}
+            className="mt-8"
+        >
+          <Card padding="none">
+            <ProfileRow
+                icon={Bookmark}
+                title={t("programs.bookmarks.title")}
+                description={t("programs.bookmarks.subtitle")}
+                onPress={() => navigation.navigate("SavedPrograms")}
             />
           </Card>
         </Section>

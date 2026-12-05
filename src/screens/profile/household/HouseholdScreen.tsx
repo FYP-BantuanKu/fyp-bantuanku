@@ -20,6 +20,8 @@ import Section from "../../../components/layout/Section";
 import ErrorState from "../../../components/feedback/ErrorState";
 import EmptyState from "../../../components/feedback/EmptyState";
 
+import { useEligibilityContext } from "../../../contexts/EligibilityContext";
+
 type HouseholdScreenProps = NativeStackScreenProps<ProfileStackParamList, "Household">;
 
 type HouseholdMemberRowProps = {
@@ -167,6 +169,7 @@ export default function HouseholdScreen({
     navigation
 }: HouseholdScreenProps) {
   const { t } = useTranslation();
+  const { invalidateEligibility } = useEligibilityContext();
 
   const [householdMembers, setHouseholdMembers] = useState<HouseholdMemberSummary[]>([]);
   const [householdConfirmed, setHouseholdConfirmed] = useState<boolean | null>(null);
@@ -240,6 +243,8 @@ export default function HouseholdScreen({
       setConfirming(true);
 
       await confirmHouseholdMembers();
+
+      invalidateEligibility();
 
       setHouseholdConfirmed(true);
     } catch (confirmError) {

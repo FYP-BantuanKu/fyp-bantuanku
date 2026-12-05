@@ -16,7 +16,7 @@ import Screen from "../../components/layout/Screen";
 import ScreenHeader from "../../components/layout/ScreenHeader";
 import EligibilityExplanation from "../../components/eligibility/EligibilityExplanation";
 
-import { useEligibility } from "../../hooks/eligibility/useEligibility.ts";
+import { useEligibilityContext } from "../../contexts/EligibilityContext";
 
 import type { HomeStackParamList } from "../../navigation/HomeStackNavigation";
 
@@ -262,7 +262,7 @@ export default function HomeScreen({
     loading,
     error,
     assessAllEligibility,
-  } = useEligibility();
+  } = useEligibilityContext();
 
   const [hasChecked, setHasChecked] = useState(false);
 

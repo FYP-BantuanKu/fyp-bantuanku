@@ -1,7 +1,10 @@
 import { useRef } from "react";
-import { NativeStackScreenProps } from "@react-navigation/native-stack";
+import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useTranslation } from "react-i18next";
-import { HomeStackParamList } from "../../navigation/HomeStackNavigation";
+
+import type { HomeStackParamList } from "../../navigation/HomeStackNavigation";
+import type { EligibilityProgramCode } from "../../types/eligibilityQuestions";
+
 import { useEligibilityContext } from "../../contexts/EligibilityContext";
 
 import EligibilityQuestionnaire, {
@@ -11,17 +14,24 @@ import EligibilityQuestionnaire, {
 import Screen from "../../components/layout/Screen";
 import ScreenHeader from "../../components/layout/ScreenHeader";
 
+export type EligibilityQuestionnaireContentProps = {
+  programCode: EligibilityProgramCode;
+  onSaved: () => void;
+  onCancel: () => void;
+};
+
 type Props = NativeStackScreenProps<
     HomeStackParamList,
     "EligibilityQuestionnaire"
 >;
 
-export default function EligibilityQuestionnaireScreen({
-    route,
-    navigation
-}: Props) {
+// Shared questionnaire screen
+export function EligibilityQuestionnaireContent({
+    programCode,
+    onSaved,
+    onCancel
+}: EligibilityQuestionnaireContentProps) {
   const { t } = useTranslation();
-  const { programCode } = route.params;
 
   const { invalidateEligibility } =
       useEligibilityContext();
@@ -29,24 +39,18 @@ export default function EligibilityQuestionnaireScreen({
   const questionnaireRef =
       useRef<EligibilityQuestionnaireHandle>(null);
 
+  // Invalidate the affected program after saving
   const handleSaved = () => {
-    // Invalidate the affected program assessment
     invalidateEligibility(programCode);
-
-    navigation.popTo("HomeScreen", {
-      refreshEligibility: true
-    });
+    onSaved();
   };
 
-  const handleCancel = () => {
-    navigation.goBack();
-  };
-
+  // Handle questionnaire back navigation
   const handleBack = () => {
     if (questionnaireRef.current) {
       questionnaireRef.current.goBack();
     } else {
-      handleCancel();
+      onCancel();
     }
   };
 
@@ -54,7 +58,7 @@ export default function EligibilityQuestionnaireScreen({
       <Screen scroll={false}>
         <ScreenHeader
             title={t("eligibility.questionnaire.title", {
-              programCode
+              programCode,
             })}
             onBack={handleBack}
             className="mb-6"
@@ -64,8 +68,26 @@ export default function EligibilityQuestionnaireScreen({
             ref={questionnaireRef}
             programCode={programCode}
             onSaved={handleSaved}
-            onCancel={handleCancel}
+            onCancel={onCancel}
         />
       </Screen>
+  );
+}
+
+// Temporary HomeStack compatibility wrapper
+export default function EligibilityQuestionnaireScreen({
+    route,
+    navigation
+}: Props) {
+  return (
+      <EligibilityQuestionnaireContent
+          programCode={route.params.programCode}
+          onSaved={() => {
+            navigation.popTo("HomeScreen", {
+              refreshEligibility: true,
+            });
+          }}
+          onCancel={() => navigation.goBack()}
+      />
   );
 }

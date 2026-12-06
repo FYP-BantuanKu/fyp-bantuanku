@@ -1,10 +1,12 @@
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import i18n from "i18next";
-import type { ProgramReminder } from "../../types/reminders";
 
-const REMINDER_CHANNEL_ID = "program-reminders";
-const REMINDER_NOTIFICATION_TYPE = "program_reminder";
+import type { ProgramReminder } from "../../types/reminders";
+import {
+  REMINDER_CHANNEL_ID,
+  REMINDER_NOTIFICATION_TYPE
+} from "../../constants/reminders/reminders";
 
 let activeReminderUserId: string | null = null;
 let notificationLifecycleId = 0;

@@ -4,6 +4,8 @@ import type {
   CreateProgramReminderInput,
   ProgramReminder
 } from "../../types/reminders";
+import { MAX_REMINDER_DAYS } from "../../constants/reminders/reminders";
+import { isValidReminderDateTime } from "../../utils/reminders/reminderUtils";
 
 // Database reminder record
 interface ProgramReminderRow {
@@ -22,6 +24,17 @@ export class DuplicateProgramReminderError extends Error {
     this.name = "DuplicateProgramReminderError";
   }
 }
+
+// Validate the reminder date and time
+const validateReminderDateTime = (
+    reminderDateTime: Date
+): void => {
+  if (!isValidReminderDateTime(reminderDateTime)) {
+    throw new Error(
+        `Reminder date and time must be in the future and within ${MAX_REMINDER_DAYS} calendar days.`
+    );
+  }
+};
 
 // Map database record to program reminder
 const mapProgramReminder = (
@@ -73,15 +86,13 @@ export const createProgramReminder = async (
     userId: string
 ): Promise<ProgramReminder> => {
   const programName = input.programName.trim();
-  const reminderTime = Date.parse(input.reminderAt);
+  const reminderDateTime = new Date(input.reminderAt);
 
   if (!input.programId.trim() || !programName) {
     throw new Error("Program information is required.");
   }
 
-  if (!Number.isFinite(reminderTime) || reminderTime <= Date.now()) {
-    throw new Error("Reminder date and time must be in the future.");
-  }
+  validateReminderDateTime(reminderDateTime);
 
   const profileId = await getCurrentProfileId(userId);
 
@@ -99,9 +110,8 @@ export const createProgramReminder = async (
     throw cleanupError;
   }
 
-  if (reminderTime <= Date.now()) {
-    throw new Error("Reminder date and time must be in the future.");
-  }
+  // Revalidate before insertion
+  validateReminderDateTime(reminderDateTime);
 
   // Insert the program reminder
   const { data, error } = await supabase
@@ -111,7 +121,7 @@ export const createProgramReminder = async (
         program_id: input.programId,
         application_id: null,
         title: programName,
-        reminder_at: new Date(reminderTime).toISOString(),
+        reminder_at: reminderDateTime.toISOString(),
         is_completed: false
       })
       .select(`

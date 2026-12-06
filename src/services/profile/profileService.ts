@@ -15,17 +15,22 @@ export type ProfileOverview = {
 };
 
 export const getCurrentProfileId =
-    async (): Promise<string> => {
+    async (expectedUserId?: string): Promise<string> => {
       const {
         data: { user },
         error: userError
       } = await supabase.auth.getUser();
+
       if (userError) {
         throw userError;
       }
 
       if (!user) {
         throw new Error("No authenticated user.");
+      }
+
+      if (expectedUserId && user.id !== expectedUserId) {
+        throw new Error("Authenticated user has changed.");
       }
 
       const {

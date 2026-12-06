@@ -1,8 +1,10 @@
-import programs from "./programs/zh.ts";
+import programs from "./programs/zh";
+import reminders from "./reminders/zh";
 
 const zh = {
   translation: {
     programs,
+    reminders,
 
     common: {
       back: "返回",
@@ -309,6 +311,7 @@ const zh = {
         personal: "个人",
         household: "家庭",
         residence: "住址",
+        programs: "援助计划",
         preferences: "偏好设置",
         account: "账户",
       },

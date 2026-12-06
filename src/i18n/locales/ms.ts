@@ -1,8 +1,10 @@
-import programs from "./programs/ms.ts";
+import programs from "./programs/ms";
+import reminders from "./reminders/ms";
 
 const ms = {
   translation: {
     programs,
+    reminders,
 
     common: {
       back: "Kembali",
@@ -305,6 +307,7 @@ const ms = {
         personal: "Peribadi",
         household: "Isi Rumah",
         residence: "Tempat Tinggal",
+        programs: "Program Bantuan",
         preferences: "Keutamaan",
         account: "Akaun",
       },

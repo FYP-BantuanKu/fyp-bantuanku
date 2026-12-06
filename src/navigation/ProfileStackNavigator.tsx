@@ -7,6 +7,7 @@ import type {
   MainTabParamList,
   ProfileStackParamList,
 } from "../types/tabNavigator";
+import type { SupportedProgramCode } from "../services/eligibility/eligibility";
 
 import ProfileScreen from "../screens/profile/ProfileScreen";
 import PersonalInfoScreen from "../screens/profile/PersonalInfoScreen";
@@ -16,13 +17,16 @@ import ResidentialAddressScreen from "../screens/profile/ResidentialAddressScree
 import HouseholdMemberScreen from "../screens/profile/household/HouseholdMemberScreen";
 import EditHouseholdMemberScreen from "../screens/profile/household/EditHouseholdMemberScreen";
 import SavedProgramsScreen from "../screens/programs/SavedProgramsScreen";
+import RemindersScreen from "../screens/reminders/RemindersScreen";
 
 const Stack = createNativeStackNavigator<ProfileStackParamList>();
 
-type SavedProgramsRouteProps = CompositeScreenProps<
+type ProfileProgramRouteProps<
+    RouteName extends "SavedPrograms" | "Reminders"
+> = CompositeScreenProps<
     NativeStackScreenProps<
         ProfileStackParamList,
-        "SavedPrograms"
+        RouteName
     >,
     BottomTabScreenProps<
         MainTabParamList,
@@ -30,31 +34,57 @@ type SavedProgramsRouteProps = CompositeScreenProps<
     >
 >;
 
+type SavedProgramsRouteProps = ProfileProgramRouteProps<"SavedPrograms">;
+type RemindersRouteProps = ProfileProgramRouteProps<"Reminders">;
+type ProfileProgramNavigation = ProfileProgramRouteProps<"SavedPrograms" | "Reminders">["navigation"];
+
+// Shared navigation for program-related screens
+function getProgramNavigationActions(
+    navigation: ProfileProgramNavigation
+) {
+  return {
+    onBack: () => navigation.goBack(),
+
+    onBrowsePrograms: () =>
+        navigation.navigate("Programs", {
+          screen: "ProgramsScreen",
+          params: {
+            autoAssess: false,
+          },
+        }),
+
+    onProgramPress: (
+        programCode: SupportedProgramCode
+    ) =>
+        navigation.navigate("Programs", {
+          screen: "ProgramDetails",
+          params: {
+            programCode,
+            refreshEligibility: false,
+          },
+          initial: false,
+        }),
+  };
+}
+
 // Connect saved programs to the Programs stack
 function SavedProgramsRoute({
     navigation
 }: SavedProgramsRouteProps) {
   return (
       <SavedProgramsScreen
-          onBack={() => navigation.goBack()}
-          onBrowsePrograms={() =>
-              navigation.navigate("Programs", {
-                screen: "ProgramsScreen",
-                params: {
-                  autoAssess: false,
-                },
-              })
-          }
-          onProgramPress={(programCode) =>
-              navigation.navigate("Programs", {
-                screen: "ProgramDetails",
-                params: {
-                  programCode,
-                  refreshEligibility: false,
-                },
-                initial: false,
-              })
-          }
+          {...getProgramNavigationActions(navigation)}
+      />
+  );
+}
+
+// Connect reminders to the Programs stack
+function RemindersRoute({
+    navigation
+}: RemindersRouteProps) {
+  return (
+      <RemindersScreen
+          {...getProgramNavigationActions(navigation)}
       />
   );
 }
@@ -100,6 +130,11 @@ export default function ProfileStackNavigator() {
         <Stack.Screen
             name="SavedPrograms"
             component={SavedProgramsRoute}
+        />
+
+        <Stack.Screen
+            name="Reminders"
+            component={RemindersRoute}
         />
       </Stack.Navigator>
   );

@@ -1,9 +1,19 @@
 import { Session, User } from "@supabase/supabase-js";
-import { createContext, ReactNode, useContext, useEffect, useRef, useState } from "react";
+import {
+  createContext,
+  ReactNode,
+  useContext,
+  useEffect,
+  useRef,
+  useState
+} from "react";
 import { supabase } from "../lib/supabase";
 import * as Linking from "expo-linking";
-import {getPreferredLanguage} from "../services/profile/profileService";
-import {changeLanguage} from "../i18n";
+import { getPreferredLanguage } from "../services/profile/profileService";
+import { changeLanguage } from "../i18n";
+import {
+  setActiveReminderUser
+} from "../services/reminders/reminderNotificationService";
 
 /**
  * Authentication and registration state flow:
@@ -29,6 +39,13 @@ import {changeLanguage} from "../i18n";
  * ResetPasswordScreen directly. Normal registration/profile checks are skipped while
  * password recovery is in progress.
  *
+ * Authentication lifecycle tracking prevents outdated asynchronous operations
+ * from updating the state of another authenticated user.
+ *
+ * Reminder notification ownership is synchronized independently of authentication.
+ * Scheduled notifications belonging to inactive users are removed before
+ * the authenticated application providers are initialized.
+ *
  * [Summary]
  * Registration starts -> registrationInProgress = true
  * Auth session created -> onAuthStateChange -> profile may not exist yet
@@ -46,6 +63,7 @@ type AuthContextValue = {
   session: Session | null;
   user: User | null;
   loading: boolean;
+  reminderSessionReady: boolean;
   registrationComplete: boolean;
   registrationInProgress: boolean;
   setRegistrationInProgress: (inProgress: boolean) => void;
@@ -68,9 +86,87 @@ export default function AuthProvider({
   const [registrationComplete, setRegistrationComplete] = useState(false);
   const [registrationInProgress, setRegistrationInProgressState] = useState(false);
   const [passwordRecoveryInProgress, setPasswordRecoveryInProgressState] = useState(false);
+  const [authLifecycleId, setAuthLifecycleId] = useState(0);
+  const [initializedReminderSessionKey, setInitializedReminderSessionKey] = useState<string | undefined>(undefined);
 
   const registrationInProgressRef = useRef(false);
   const passwordRecoveryInProgressRef = useRef(false);
+  const authenticatedUserIdRef = useRef<string | null>(null);
+  const authLifecycleIdRef = useRef(0);
+  const mountedRef = useRef(false);
+
+  const reminderUserId =
+      !loading &&
+      registrationComplete &&
+      !registrationInProgress &&
+      !passwordRecoveryInProgress
+          ? session?.user.id ?? null
+          : null;
+
+  const reminderSessionKey = `${authLifecycleId}:${reminderUserId ?? "anonymous"}`;
+
+  const reminderSessionReady =
+      !loading &&
+      initializedReminderSessionKey === reminderSessionKey;
+
+  // Check whether the authentication lifecycle is current
+  const isCurrentAuthLifecycle = (
+      userId: string | null,
+      lifecycleId: number
+  ): boolean => {
+    return (
+        mountedRef.current &&
+        authenticatedUserIdRef.current === userId &&
+        authLifecycleIdRef.current === lifecycleId
+    );
+  };
+
+  // Clear active reminder ownership
+  const clearReminderSession = () => {
+    setInitializedReminderSessionKey(undefined);
+
+    void setActiveReminderUser(null).catch((error) => {
+      if (__DEV__) {
+        console.error(
+            "[AUTH] Failed to clear reminder session:",
+            error
+        );
+      }
+    });
+  };
+
+  // Advance the authentication lifecycle
+  const advanceAuthLifecycle = () => {
+    authLifecycleIdRef.current += 1;
+
+    setAuthLifecycleId(authLifecycleIdRef.current);
+
+    clearReminderSession();
+  };
+
+  // Update the authenticated session
+  const updateSession = (
+      nextSession: Session | null
+  ) => {
+    const nextUserId = nextSession?.user.id ?? null;
+    const previousUserId = authenticatedUserIdRef.current;
+
+    if (previousUserId !== nextUserId) {
+      authenticatedUserIdRef.current = nextUserId;
+
+      advanceAuthLifecycle();
+
+      setRegistrationComplete(false);
+
+      // Preserve registration when a new account is being created
+      if (previousUserId !== null) {
+        registrationInProgressRef.current = false;
+        setRegistrationInProgressState(false);
+      }
+    }
+
+    setSession(nextSession);
+  };
 
   const setRegistrationInProgress = (
       inProgress: boolean
@@ -82,32 +178,58 @@ export default function AuthProvider({
   const setPasswordRecoveryInProgress = (
       inProgress: boolean
   ) => {
-    passwordRecoveryInProgressRef.current = inProgress;
+    if (passwordRecoveryInProgressRef.current !== inProgress) {
+      passwordRecoveryInProgressRef.current = inProgress;
+
+      advanceAuthLifecycle();
+    }
+
     setPasswordRecoveryInProgressState(inProgress);
   };
 
   const syncPreferredLanguage = async (
-      currentSession: Session
-  )=> {
-    try {
-      const preferredLanguage = await getPreferredLanguage(currentSession.user.id);
+      currentSession: Session,
+      lifecycleId: number
+  ) => {
+    const userId = currentSession.user.id;
 
-      if (!preferredLanguage) {
+    if (!isCurrentAuthLifecycle(userId, lifecycleId)) {
+      return;
+    }
+
+    try {
+      const preferredLanguage = await getPreferredLanguage(userId);
+
+      if (
+          !preferredLanguage ||
+          !isCurrentAuthLifecycle(userId, lifecycleId) ||
+          passwordRecoveryInProgressRef.current
+      ) {
         return;
       }
 
       await changeLanguage(preferredLanguage);
     } catch (error) {
       if (__DEV__) {
-        console.error("[AUTH] Failed to sync preferred language:", error);
+        console.error(
+            "[AUTH] Failed to sync preferred language:",
+            error
+        );
       }
     }
   };
 
   const checkRegistrationStatus = async (
       currentSession: Session | null,
+      lifecycleId: number,
       retryOnJwtError = true
   ) => {
+    const userId = currentSession?.user.id ?? null;
+
+    if (!isCurrentAuthLifecycle(userId, lifecycleId)) {
+      return;
+    }
+
     if (!currentSession) {
       setRegistrationComplete(false);
       return;
@@ -126,6 +248,13 @@ export default function AuthProvider({
         )
         .maybeSingle();
 
+    if (
+        !isCurrentAuthLifecycle(userId, lifecycleId) ||
+        passwordRecoveryInProgressRef.current
+    ) {
+      return;
+    }
+
     if (error) {
       const isJwtIssuedAtFuture =
           error.code === "PGRST303" &&
@@ -143,6 +272,13 @@ export default function AuthProvider({
           error: refreshError
         } = await supabase.auth.refreshSession();
 
+        if (
+            !isCurrentAuthLifecycle(userId, lifecycleId) ||
+            passwordRecoveryInProgressRef.current
+        ) {
+          return;
+        }
+
         if (refreshError || !refreshedSession) {
           if (__DEV__) {
             console.error(
@@ -154,10 +290,15 @@ export default function AuthProvider({
           return;
         }
 
-        setSession(refreshedSession);
+        if (refreshedSession.user.id !== userId) {
+          return;
+        }
+
+        updateSession(refreshedSession);
 
         await checkRegistrationStatus(
             refreshedSession,
+            lifecycleId,
             false
         );
 
@@ -182,23 +323,38 @@ export default function AuthProvider({
   };
 
   const refreshRegistrationStatus = async () => {
+    const lifecycleId = authLifecycleIdRef.current;
+
     const {
       data: { session: currentSession },
-      error,
+      error
     } = await supabase.auth.getSession();
+
+    if (
+        !mountedRef.current ||
+        lifecycleId !== authLifecycleIdRef.current
+    ) {
+      return;
+    }
 
     if (error) {
       if (__DEV__) {
-        console.error("[AUTH] Failed to refresh registration status:", error);
+        console.error(
+            "[AUTH] Failed to refresh registration status:",
+            error
+        );
       }
 
       return;
     }
 
-    setSession(currentSession);
+    updateSession(currentSession);
 
-    await checkRegistrationStatus(currentSession);
-  }
+    await checkRegistrationStatus(
+        currentSession,
+        authLifecycleIdRef.current
+    );
+  };
 
   const handlePasswordRecoveryUrl = async (
       url: string
@@ -233,9 +389,11 @@ export default function AuthProvider({
       );
 
       const code = parsedUrl.searchParams.get("code");
+
       const accessToken =
           hashParams.get("access_token") ??
           parsedUrl.searchParams.get("access_token");
+
       const refreshToken =
           hashParams.get("refresh_token") ??
           parsedUrl.searchParams.get("refresh_token");
@@ -296,6 +454,10 @@ export default function AuthProvider({
         recoverySession = data.session;
       }
 
+      if (!mountedRef.current) {
+        return;
+      }
+
       if (!recoverySession) {
         if (__DEV__) {
           console.error(
@@ -307,8 +469,10 @@ export default function AuthProvider({
         return;
       }
 
-      setSession(recoverySession);
+      // Disable the normal application flow before updating the session
       setPasswordRecoveryInProgress(true);
+
+      updateSession(recoverySession);
     } catch (error) {
       if (__DEV__) {
         console.error(
@@ -321,8 +485,54 @@ export default function AuthProvider({
     }
   };
 
+  // Synchronize reminder notification ownership
+  useEffect(() => {
+    if (loading) {
+      return;
+    }
+
+    let current = true;
+
+    setInitializedReminderSessionKey(undefined);
+
+    const synchronizeReminderSession = async () => {
+      try {
+        await setActiveReminderUser(reminderUserId);
+      } catch (error) {
+        if (__DEV__) {
+          console.error(
+              "[AUTH] Failed to synchronize reminder session:",
+              error
+          );
+        }
+      } finally {
+        if (
+            current &&
+            mountedRef.current &&
+            authLifecycleIdRef.current === authLifecycleId
+        ) {
+          setInitializedReminderSessionKey(reminderSessionKey);
+        }
+      }
+    };
+
+    void synchronizeReminderSession();
+
+    return () => {
+      current = false;
+    };
+  }, [
+    loading,
+    reminderUserId,
+    authLifecycleId,
+    reminderSessionKey
+  ]);
+
+  // Initialize authentication and session listeners
   useEffect(() => {
     let mounted = true;
+
+    mountedRef.current = true;
 
     let authSubscription: {
       unsubscribe: () => void;
@@ -350,15 +560,23 @@ export default function AuthProvider({
           );
         }
 
-        setSession(null);
+        updateSession(null);
         setRegistrationComplete(false);
       } else {
-        setSession(currentSession);
+        updateSession(currentSession);
 
-        await checkRegistrationStatus(currentSession);
+        const lifecycleId = authLifecycleIdRef.current;
+
+        await checkRegistrationStatus(
+            currentSession,
+            lifecycleId
+        );
 
         if (currentSession) {
-          await syncPreferredLanguage(currentSession);
+          await syncPreferredLanguage(
+              currentSession,
+              lifecycleId
+          );
         }
       }
 
@@ -369,9 +587,13 @@ export default function AuthProvider({
       setLoading(false);
 
       const {
-        data: { subscription },
+        data: { subscription }
       } = supabase.auth.onAuthStateChange(
           (event, nextSession) => {
+            if (!mounted) {
+              return;
+            }
+
             if (__DEV__) {
               console.log(
                   "[AUTH] Auth state changed:",
@@ -382,12 +604,11 @@ export default function AuthProvider({
               );
             }
 
-            setSession(nextSession);
-
             if (event === "PASSWORD_RECOVERY") {
               setPasswordRecoveryInProgress(true);
-              return;
             }
+
+            updateSession(nextSession);
 
             if (!nextSession) {
               setRegistrationComplete(false);
@@ -398,10 +619,27 @@ export default function AuthProvider({
               return;
             }
 
+            const lifecycleId = authLifecycleIdRef.current;
+            const userId = nextSession.user.id;
+
             setTimeout(() => {
+              if (
+                  !mounted ||
+                  !isCurrentAuthLifecycle(userId, lifecycleId)
+              ) {
+                return;
+              }
+
               void (async () => {
-                await checkRegistrationStatus(nextSession);
-                await syncPreferredLanguage(nextSession);
+                await checkRegistrationStatus(
+                    nextSession,
+                    lifecycleId
+                );
+
+                await syncPreferredLanguage(
+                    nextSession,
+                    lifecycleId
+                );
               })();
             }, 0);
           }
@@ -410,12 +648,12 @@ export default function AuthProvider({
       authSubscription = subscription;
 
       const handleUrl = ({
-          url
-      }: {
-        url: string
+                           url
+                         }: {
+        url: string;
       }) => {
         void handlePasswordRecoveryUrl(url);
-      }
+      };
 
       linkingSubscription = Linking.addEventListener(
           "url",
@@ -437,6 +675,10 @@ export default function AuthProvider({
 
     return () => {
       mounted = false;
+      mountedRef.current = false;
+
+      authLifecycleIdRef.current += 1;
+
       authSubscription?.unsubscribe();
       linkingSubscription?.remove();
     };
@@ -446,12 +688,13 @@ export default function AuthProvider({
     session,
     user: session?.user ?? null,
     loading,
+    reminderSessionReady,
     registrationComplete,
     registrationInProgress,
     setRegistrationInProgress,
     refreshRegistrationStatus,
     passwordRecoveryInProgress,
-    setPasswordRecoveryInProgress,
+    setPasswordRecoveryInProgress
   };
 
   return (

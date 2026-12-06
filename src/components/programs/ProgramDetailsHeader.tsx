@@ -5,9 +5,11 @@ import {
   View,
 } from "react-native";
 import {
+  Bell,
   Bookmark,
   Building2,
   Wallet,
+  type LucideIcon,
 } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 
@@ -20,18 +22,85 @@ export type ProgramDetailsHeaderProps = {
   bookmarkLoading?: boolean;
   bookmarkDisabled?: boolean;
   onBookmarkPress?: () => void;
+  hasReminder?: boolean;
+  reminderLoading?: boolean;
+  reminderDisabled?: boolean;
+  onReminderPress?: () => void;
 };
 
+type HeaderActionProps = {
+  icon: LucideIcon;
+  label: string;
+  selected?: boolean;
+  loading?: boolean;
+  disabled?: boolean;
+  onPress: () => void;
+};
+
+// Render a program header action
+function HeaderAction({
+    icon: Icon,
+    label,
+    selected = false,
+    loading = false,
+    disabled = false,
+    onPress
+}: HeaderActionProps) {
+  const isDisabled = loading || disabled;
+
+  return (
+      <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          accessibilityState={{
+            selected,
+            disabled: isDisabled,
+            busy: loading,
+          }}
+          onPress={onPress}
+          disabled={isDisabled}
+          hitSlop={8}
+          className={`
+            h-11
+            w-11
+            items-center
+            justify-center
+            rounded-full
+            ${selected ? "bg-secondary" : "bg-surface"}
+            ${isDisabled ? "opacity-50" : "active:opacity-70"}
+          `}
+      >
+        {loading ? (
+            <ActivityIndicator
+                size="small"
+                color="#0352CE"
+            />
+        ) : (
+            <Icon
+                size={22}
+                color={selected ? "#0352CE" : "#626775"}
+                fill={selected ? "#0352CE" : "none"}
+                strokeWidth={1.8}
+            />
+        )}
+      </Pressable>
+  );
+}
+
 export default function ProgramDetailsHeader({
-    name,
-    provider,
-    category,
-    benefitSummary,
-    isSaved = false,
-    bookmarkLoading = false,
-    bookmarkDisabled = false,
-    onBookmarkPress
-}: ProgramDetailsHeaderProps) {
+                                               name,
+                                               provider,
+                                               category,
+                                               benefitSummary,
+                                               isSaved = false,
+                                               bookmarkLoading = false,
+                                               bookmarkDisabled = false,
+                                               onBookmarkPress,
+                                               hasReminder = false,
+                                               reminderLoading = false,
+                                               reminderDisabled = false,
+                                               onReminderPress
+                                             }: ProgramDetailsHeaderProps) {
   const { t } = useTranslation();
 
   const bookmarkLabel = t(
@@ -40,52 +109,49 @@ export default function ProgramDetailsHeader({
           : "programs.bookmarks.save"
   );
 
+  const reminderLabel = t(
+      hasReminder
+          ? "reminders.actions.view"
+          : "reminders.actions.set"
+  );
+
   return (
       <View className="gap-4">
 
         {/* Program information */}
         <View className="gap-2">
           <View className="flex-row items-start gap-3">
-            <Text className="flex-1 text-2xl font-bold leading-8 text-foreground">
+            <Text
+                accessibilityRole="header"
+                className="flex-1 text-2xl font-bold leading-8 text-foreground"
+            >
               {name}
             </Text>
 
-            {onBookmarkPress && (
-                <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={bookmarkLabel}
-                    accessibilityState={{
-                      selected: isSaved,
-                      disabled: bookmarkLoading || bookmarkDisabled,
-                      busy: bookmarkLoading,
-                    }}
-                    onPress={onBookmarkPress}
-                    disabled={bookmarkLoading || bookmarkDisabled}
-                    hitSlop={8}
-                    className={`
-                      h-11
-                      w-11
-                      items-center
-                      justify-center
-                      rounded-full
-                      ${isSaved ? "bg-secondary" : "bg-muted"}
-                      ${bookmarkLoading || bookmarkDisabled ? "opacity-50" : "active:opacity-70"}
-                    `}
-                >
-                  {bookmarkLoading ? (
-                      <ActivityIndicator
-                          size="small"
-                          color="#0352CE"
-                      />
-                  ) : (
-                      <Bookmark
-                          size={22}
-                          color={isSaved ? "#0352CE" : "#626775"}
-                          fill={isSaved ? "#0352CE" : "none"}
-                          strokeWidth={1.8}
+            {(onReminderPress || onBookmarkPress) && (
+                <View className="flex-row items-center gap-2">
+                  {onReminderPress && (
+                      <HeaderAction
+                          icon={Bell}
+                          label={reminderLabel}
+                          selected={hasReminder}
+                          loading={reminderLoading}
+                          disabled={reminderDisabled}
+                          onPress={onReminderPress}
                       />
                   )}
-                </Pressable>
+
+                  {onBookmarkPress && (
+                      <HeaderAction
+                          icon={Bookmark}
+                          label={bookmarkLabel}
+                          selected={isSaved}
+                          loading={bookmarkLoading}
+                          disabled={bookmarkDisabled}
+                          onPress={onBookmarkPress}
+                      />
+                  )}
+                </View>
             )}
           </View>
 

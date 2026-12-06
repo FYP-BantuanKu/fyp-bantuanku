@@ -5,15 +5,18 @@ import {
   useState,
 } from "react";
 import { useIsFocused } from "@react-navigation/native";
-import { Alert, Text, View } from "react-native";
+import { Alert, Linking, Text, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useTranslation } from "react-i18next";
 import { FileSearch } from "lucide-react-native";
 
 import type { ProgramsStackParamList } from "../../types/tabNavigator";
 import type { AidProgram } from "../../types/programs";
+import type { CreateProgramReminderInput } from "../../types/reminders";
 
 import { getAidProgramByCode } from "../../services/programs/programService";
+import { formatDateTime } from "../../utils/dateUtils";
+import { useReminderCancellation } from "../../hooks/reminders/useReminderCancellation";
 
 import Screen from "../../components/layout/Screen";
 import ScreenHeader from "../../components/layout/ScreenHeader";
@@ -28,9 +31,11 @@ import ProgramDetailsTabs, {
 } from "../../components/programs/ProgramDetailsTabs";
 import ProgramOverview from "../../components/programs/ProgramOverview";
 import ProgramApplicationAction from "../../components/programs/ProgramApplicationAction";
+import SetReminderModal from "../../components/reminders/SetReminderModal";
 
 import { useEligibilityContext } from "../../contexts/EligibilityContext";
 import { useSavedProgramsContext } from "../../contexts/SavedProgramsContext";
+import { useRemindersContext } from "../../contexts/RemindersContext";
 import ProgramEligibility from "../../components/programs/ProgramEligibility";
 import type { EligibilityProgramCode } from "../../types/eligibilityQuestions";
 
@@ -54,8 +59,8 @@ export default function ProgramDetailsScreen({
     navigation,
     route
 }: ProgramDetailsScreenProps) {
-  const { t } = useTranslation();
-  const { programCode } = route.params
+  const { t, i18n } = useTranslation();
+  const { programCode } = route.params;
 
   const isFocused = useIsFocused();
 
@@ -78,6 +83,20 @@ export default function ProgramDetailsScreen({
     toggleSavedProgram,
   } = useSavedProgramsContext();
 
+  const {
+    loading: remindersLoading,
+    refreshing: remindersRefreshing,
+    error: remindersError,
+    notificationError,
+    hasLoaded: remindersLoaded,
+    getProgramReminder,
+    isReminderLoading,
+    refreshReminders,
+    setReminder,
+  } = useRemindersContext();
+
+  const { confirmCancelReminder } = useReminderCancellation();
+
   const programCheck = getProgramCheck(programCode);
 
   const [program, setProgram] = useState<AidProgram | null>(null);
@@ -88,6 +107,7 @@ export default function ProgramDetailsScreen({
   const requestIdRef = useRef(0);
 
   const [selectedTab, setSelectedTab] = useState<ProgramDetailsTab>("overview");
+  const [showReminderModal, setShowReminderModal] = useState(false);
 
   // Retrieve program details
   const loadProgram = useCallback(async (
@@ -155,13 +175,185 @@ export default function ProgramDetailsScreen({
     }
   }, [isSaved, toggleSavedProgram, t]);
 
-  // Refresh program details and bookmarks
+  // Open device notification settings
+  const handleOpenNotificationSettings = useCallback(async () => {
+    try {
+      await Linking.openSettings();
+    } catch (error) {
+      if (__DEV__) {
+        console.error(
+            "Failed to open device settings:",
+            error
+        );
+      }
+
+      Alert.alert(
+          t("common.error"),
+          t("reminders.permission.description")
+      );
+    }
+  }, [t]);
+
+  // Create a program reminder
+  const handleSetReminder = useCallback(async (
+      input: CreateProgramReminderInput
+  ) => {
+    try {
+      const result = await setReminder(input);
+
+      switch (result) {
+        case "created":
+          setShowReminderModal(false);
+
+          Alert.alert(
+              t("reminders.status.scheduled"),
+              t("reminders.status.scheduledDescription")
+          );
+          break;
+
+        case "duplicate":
+          setShowReminderModal(false);
+
+          Alert.alert(
+              t("reminders.status.existing"),
+              t("reminders.errors.duplicate")
+          );
+
+          await refreshReminders();
+          break;
+
+        case "permission_denied":
+          Alert.alert(
+              t("reminders.permission.title"),
+              t("reminders.permission.description"),
+              [
+                {
+                  text: t("common.cancel"),
+                  style: "cancel",
+                },
+                {
+                  text: t("reminders.permission.openSettings"),
+                  onPress: () => void handleOpenNotificationSettings(),
+                },
+              ]
+          );
+          break;
+
+        case "unsupported":
+          setShowReminderModal(false);
+
+          Alert.alert(
+              t("common.error"),
+              t("reminders.errors.unsupported")
+          );
+          break;
+
+        case "notification_failed":
+          setShowReminderModal(false);
+
+          Alert.alert(
+              t("common.error"),
+              t("reminders.errors.sync")
+          );
+          break;
+
+        case "failed":
+          Alert.alert(
+              t("common.error"),
+              t("reminders.errors.create")
+          );
+          break;
+
+        case "ignored":
+          break;
+      }
+    } catch (error) {
+      if (__DEV__) {
+        console.error(
+            "Failed to set program reminder:",
+            error
+        );
+      }
+
+      Alert.alert(
+          t("common.error"),
+          t("reminders.errors.create")
+      );
+    }
+  }, [
+    setReminder,
+    refreshReminders,
+    handleOpenNotificationSettings,
+    t,
+  ]);
+
+  // Open reminder creation or existing reminder details
+  const handleReminderPress = useCallback((
+      programId: string
+  ) => {
+    if (
+        !remindersLoaded ||
+        remindersLoading ||
+        remindersRefreshing ||
+        isReminderLoading(programId)
+    ) {
+      return;
+    }
+
+    const reminder = getProgramReminder(programId);
+
+    if (!reminder) {
+      setShowReminderModal(true);
+      return;
+    }
+
+    const language = i18n.resolvedLanguage ?? i18n.language;
+
+    const scheduledDateTime = formatDateTime(
+        reminder.reminderAt,
+        language
+    );
+
+    Alert.alert(
+        t("reminders.status.existing"),
+        t("reminders.status.scheduledFor", {
+          dateTime: scheduledDateTime,
+        }),
+        [
+          {
+            text: t("common.close"),
+            style: "cancel",
+          },
+          {
+            text: t("reminders.actions.cancel"),
+            style: "destructive",
+            onPress: () => confirmCancelReminder(reminder),
+          },
+        ]
+    );
+  }, [
+    remindersLoaded,
+    remindersLoading,
+    remindersRefreshing,
+    isReminderLoading,
+    getProgramReminder,
+    confirmCancelReminder,
+    i18n,
+    t,
+  ]);
+
+  // Refresh program details, bookmarks and reminders
   const handleRefresh = useCallback(async () => {
     await Promise.all([
       loadProgram(true),
       refreshSavedPrograms(),
+      refreshReminders(),
     ]);
-  }, [loadProgram, refreshSavedPrograms]);
+  }, [
+    loadProgram,
+    refreshSavedPrograms,
+    refreshReminders,
+  ]);
 
   // Assess the selected program
   const handleCheckEligibility = useCallback(async () => {
@@ -255,15 +447,20 @@ export default function ProgramDetailsScreen({
     };
   }, [loadProgram]);
 
-  // Reset tab when the program changes
+  // Reset the interface when the program changes
   useEffect(() => {
     setSelectedTab("overview");
+    setShowReminderModal(false);
   }, [programCode]);
 
   const currentProgram =
       program?.code === programCode
           ? program
           : null;
+
+  const currentReminder = currentProgram
+      ? getProgramReminder(currentProgram.id)
+      : undefined;
 
   // Resolve localized program information
   const contentKey = `programs.content.${programCode}`;
@@ -280,7 +477,11 @@ export default function ProgramDetailsScreen({
 
   return (
       <Screen
-          refreshing={refreshing || bookmarksRefreshing}
+          refreshing={
+              refreshing ||
+              bookmarksRefreshing ||
+              remindersRefreshing
+          }
           onRefresh={() => void handleRefresh()}
       >
         <ScreenHeader
@@ -332,6 +533,18 @@ export default function ProgramDetailsScreen({
                   onBookmarkPress={() =>
                       void handleToggleBookmark(currentProgram.id)
                   }
+                  hasReminder={Boolean(currentReminder)}
+                  reminderLoading={
+                    isReminderLoading(currentProgram.id)
+                  }
+                  reminderDisabled={
+                      !remindersLoaded ||
+                      remindersLoading ||
+                      remindersRefreshing
+                  }
+                  onReminderPress={() =>
+                      handleReminderPress(currentProgram.id)
+                  }
               />
 
               {bookmarksError && (
@@ -349,6 +562,34 @@ export default function ProgramDetailsScreen({
                         className="mt-3"
                         disabled={bookmarksLoading || bookmarksRefreshing}
                         onPress={() => void refreshSavedPrograms()}
+                    >
+                      {t("common.retry")}
+                    </Button>
+                  </Card>
+              )}
+
+              {(remindersError || notificationError) && (
+                  <Card>
+                    <Text
+                        accessibilityRole="alert"
+                        className="text-sm leading-5 text-accent-red"
+                    >
+                      {t(
+                          remindersError
+                              ? "reminders.errors.loadDescription"
+                              : "reminders.errors.sync"
+                      )}
+                    </Text>
+
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        className="mt-3"
+                        disabled={
+                            remindersLoading ||
+                            remindersRefreshing
+                        }
+                        onPress={() => void refreshReminders()}
                     >
                       {t("common.retry")}
                     </Button>
@@ -381,6 +622,15 @@ export default function ProgramDetailsScreen({
 
               <ProgramApplicationAction
                   onPress={handlePrepareApplication}
+              />
+
+              <SetReminderModal
+                  visible={showReminderModal}
+                  programId={currentProgram.id}
+                  programName={currentProgram.name}
+                  loading={isReminderLoading(currentProgram.id)}
+                  onClose={() => setShowReminderModal(false)}
+                  onSubmit={handleSetReminder}
               />
             </View>
         )}

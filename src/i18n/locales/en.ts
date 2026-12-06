@@ -1,8 +1,10 @@
-import programs from "./programs/en.ts";
+import programs from "./programs/en";
+import reminders from "./reminders/en";
 
 const en = {
   translation: {
     programs,
+    reminders,
 
     common: {
       back: "Back",
@@ -304,6 +306,7 @@ const en = {
         personal: "Personal",
         household: "Household",
         residence: "Residence",
+        programs: "Aid Programs",
         preferences: "Preferences",
         account: "Account",
       },

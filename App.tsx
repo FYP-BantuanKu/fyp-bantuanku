@@ -13,8 +13,13 @@ import AuthProvider from "./src/contexts/AuthContext";
 import {getStoredLanguage} from "./src/i18n/language";
 import LanguageSelectionScreen from "./src/screens/language/LanguageSelectionScreen";
 
+import { configureReminderNotifications } from "./src/services/reminders/reminderNotificationService";
+
 // [DEV] Reset the language preference for first-launch testing
 // localStorage.removeItem("bantuanku-language");
+
+// Configure foreground reminder notifications
+configureReminderNotifications();
 
 export default function App() {
   const [showSplash, setShowSplash] = useState(true);

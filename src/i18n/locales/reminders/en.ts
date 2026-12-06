@@ -12,12 +12,21 @@ const reminders = {
   form: {
     title: "Set Reminder",
     description: "Choose when you would like to be reminded about this program.",
-    date: "Reminder Date",
-    time: "Reminder Time",
+    date: "Date",
+    time: "Time",
     selectTime: "Select Time",
-    disclaimer: "This is a personal reminder, not an official application deadline.",
+    disclaimer: "Set a personal reminder up to {{days}} days ahead. This is not an official application deadline.",
   },
 
+  calendar: {
+    previousMonth: "Previous Month",
+    nextMonth: "Next Month",
+    selected: "Selected",
+    available: "Available",
+    unavailable: "Unavailable",
+    earliestDate: "Earliest Date",
+    latestDate: "Latest Date",
+  },
   notification: {
     channelName: "Program Reminders",
     title: "Program Reminder",
@@ -54,6 +63,7 @@ const reminders = {
     dateRequired: "Please select a reminder date.",
     timeRequired: "Please select a reminder time.",
     futureDateTime: "Please select a date and time in the future.",
+    dateRange: "Please select a date within the next {{days}} days.",
   },
 
   errors: {

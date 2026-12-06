@@ -12,10 +12,20 @@ const reminders = {
   form: {
     title: "Tetapkan Peringatan",
     description: "Pilih tarikh dan masa untuk menerima peringatan tentang program ini.",
-    date: "Tarikh Peringatan",
-    time: "Masa Peringatan",
+    date: "Tarikh",
+    time: "Masa",
     selectTime: "Pilih Masa",
-    disclaimer: "Ini ialah peringatan peribadi, bukan tarikh akhir rasmi permohonan.",
+    disclaimer: "Tetapkan peringatan peribadi sehingga {{days}} hari akan datang. Ini bukan tarikh akhir rasmi permohonan.",
+  },
+
+  calendar: {
+    previousMonth: "Bulan Sebelumnya",
+    nextMonth: "Bulan Seterusnya",
+    selected: "Dipilih",
+    available: "Tersedia",
+    unavailable: "Tidak Tersedia",
+    earliestDate: "Tarikh Terawal",
+    latestDate: "Tarikh Terakhir",
   },
 
   notification: {
@@ -54,6 +64,7 @@ const reminders = {
     dateRequired: "Sila pilih tarikh peringatan.",
     timeRequired: "Sila pilih masa peringatan.",
     futureDateTime: "Sila pilih tarikh dan masa yang belum berlalu.",
+    dateRange: "Sila pilih tarikh dalam tempoh {{days}} hari akan datang.",
   },
 
   errors: {

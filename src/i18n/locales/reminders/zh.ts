@@ -12,10 +12,20 @@ const reminders = {
   form: {
     title: "设置提醒",
     description: "请选择您希望收到此援助计划提醒的日期和时间。",
-    date: "提醒日期",
-    time: "提醒时间",
+    date: "日期",
+    time: "时间",
     selectTime: "选择时间",
-    disclaimer: "这是个人提醒，并非官方申请截止日期。",
+    disclaimer: "您可以设置未来 {{days}} 天内的个人提醒。这并非官方申请截止日期。",
+  },
+
+  calendar: {
+    previousMonth: "上个月",
+    nextMonth: "下个月",
+    selected: "已选择",
+    available: "可选择",
+    unavailable: "不可选择",
+    earliestDate: "最早日期",
+    latestDate: "最晚日期",
   },
 
   notification: {
@@ -53,7 +63,8 @@ const reminders = {
   validation: {
     dateRequired: "请选择提醒日期。",
     timeRequired: "请选择提醒时间。",
-    futureDateTime: "请选择尚未到来的日期和时间。",
+    futureDateTime: "请选择未来的日期和时间。",
+    dateRange: "请选择未来 {{days}} 天内的日期。",
   },
 
   errors: {

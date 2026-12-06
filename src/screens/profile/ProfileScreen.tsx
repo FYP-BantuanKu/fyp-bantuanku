@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import { getProfileOverview, ProfileOverview, updatePreferredLanguage } from "../../services/profile/profileService";
 import { supabase } from "../../lib/supabase";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
-import { Bookmark, ChevronRight, Globe2, House, UserRound, UsersRound } from "lucide-react-native";
+import { Bell, Bookmark, ChevronRight, Globe2, House, UserRound, UsersRound } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { ProfileStackParamList } from "../../types/tabNavigator";
@@ -379,9 +379,9 @@ export default function ProfileScreen({
           </Card>
         </Section>
 
-        {/* Saved programs */}
+        {/* Aid programs */}
         <Section
-            title={t("programs.bookmarks.title")}
+            title={t("profile.sections.programs")}
             className="mt-8"
         >
           <Card padding="none">
@@ -390,6 +390,14 @@ export default function ProfileScreen({
                 title={t("programs.bookmarks.title")}
                 description={t("programs.bookmarks.subtitle")}
                 onPress={() => navigation.navigate("SavedPrograms")}
+                showDivider
+            />
+
+            <ProfileRow
+                icon={Bell}
+                title={t("reminders.title")}
+                description={t("reminders.subtitle")}
+                onPress={() => navigation.navigate("Reminders")}
             />
           </Card>
         </Section>

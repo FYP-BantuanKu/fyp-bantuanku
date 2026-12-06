@@ -58,4 +58,5 @@ export type ProfileStackParamList = {
   AddHouseholdMember: undefined;
   ResidentialAddress: undefined;
   SavedPrograms: undefined;
+  Reminders: undefined;
 };

@@ -325,12 +325,13 @@ export default function ProgramsScreen({
       <Screen
           refreshing={refreshing || bookmarksRefreshing}
           onRefresh={() => void handleRefresh()}
+          header={
+            <ScreenHeader
+                title={t("programs.title")}
+                description={t("programs.subtitle")}
+            />
+          }
       >
-        <ScreenHeader
-            title={t("programs.title")}
-            description={t("programs.subtitle")}
-            className="mb-6"
-        />
 
         {loading ? (
             <View className="flex-1 items-center justify-center py-12">

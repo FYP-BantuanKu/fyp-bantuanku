@@ -483,12 +483,13 @@ export default function ProgramDetailsScreen({
               remindersRefreshing
           }
           onRefresh={() => void handleRefresh()}
+          header={
+            <ScreenHeader
+                title={t("programs.details.title")}
+                onBack={() => navigation.goBack()}
+            />
+          }
       >
-        <ScreenHeader
-            title={t("programs.details.title")}
-            onBack={() => navigation.goBack()}
-            className="mb-6"
-        />
 
         {loading ? (
             <LoadingState

@@ -260,11 +260,15 @@ export default function HouseholdScreen({
 
   if (loading) {
     return (
-        <Screen scroll={false}>
-          <ScreenHeader
-              title={t("profile.household.title")}
-              onBack={() => navigation.goBack()}
-          />
+        <Screen
+            scroll={false}
+            header={
+              <ScreenHeader
+                  title={t("profile.household.title")}
+                  onBack={() => navigation.goBack()}
+              />
+            }
+        >
 
           <View className="flex-1 items-center justify-center">
             <ActivityIndicator size="large" color="#0352CE" />
@@ -275,11 +279,15 @@ export default function HouseholdScreen({
 
   if (error) {
     return (
-        <Screen scroll={false}>
-          <ScreenHeader
-              title={t("profile.household.title")}
-              onBack={() => navigation.goBack()}
-          />
+        <Screen
+            scroll={false}
+            header={
+              <ScreenHeader
+                  title={t("profile.household.title")}
+                  onBack={() => navigation.goBack()}
+              />
+            }
+        >
 
           <View className="flex-1 justify-center">
             <ErrorState
@@ -293,13 +301,14 @@ export default function HouseholdScreen({
   }
 
   return (
-      <Screen>
-        <ScreenHeader
-            title={t("profile.household.title")}
-            onBack={() => navigation.goBack()}
-            className="mb-8"
-        />
-
+      <Screen
+          header={
+            <ScreenHeader
+                title={t("profile.household.title")}
+                onBack={() => navigation.goBack()}
+            />
+          }
+      >
         {/* Household Overview */}
         <View className="rounded-2xl border border-primary/20 bg-primary/5 p-5">
           <View className="flex-row items-center">

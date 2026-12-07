@@ -199,13 +199,13 @@ export default function SavedProgramsScreen({
       <Screen
           refreshing={refreshing || bookmarksRefreshing}
           onRefresh={() => void handleRefresh()}
+          header={
+            <ScreenHeader
+                title={t("programs.bookmarks.title")}
+                onBack={onBack}
+            />
+          }
       >
-        <ScreenHeader
-            title={t("programs.bookmarks.title")}
-            // description={t("programs.bookmarks.subtitle")}
-            onBack={onBack}
-            className="mb-6"
-        />
 
         {initialLoading ? (
             <LoadingState

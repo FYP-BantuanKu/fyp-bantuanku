@@ -153,31 +153,31 @@ export default function HomeScreen({
 
   return (
       <Screen
-        refreshing={refreshing}
-        onRefresh={() => void handleRefresh()}
+          refreshing={refreshing}
+          onRefresh={() => void handleRefresh()}
+          header={
+            <View className="flex-row items-center justify-between">
+              <Image
+                  source={require("../../../assets/bantuanku-logo.png")}
+                  className="h-12 w-36"
+                  resizeMode="contain"
+                  accessible
+                  accessibilityLabel="BantuanKu"
+              />
+
+              <Pressable
+                  onPress={handleProfilePress}
+                  accessibilityRole="button"
+                  accessibilityLabel={t("profile.title")}
+                  className="h-12 w-12 items-center justify-center rounded-full bg-info-background active:opacity-70"
+              >
+                <UserRound size={24} color="#0352CE" />
+              </Pressable>
+            </View>
+          }
       >
-        {/* Branded header */}
-        <View className="flex-row items-center justify-between">
-          <Image
-              source={require("../../../assets/bantuanku-logo.png")}
-              className="h-12 w-36"
-              resizeMode="contain"
-              accessible
-              accessibilityLabel="BantuanKu"
-          />
-
-          <Pressable
-              onPress={handleProfilePress}
-              accessibilityRole="button"
-              accessibilityLabel={t("profile.title")}
-              className="h-12 w-12 items-center justify-center rounded-full bg-info-background active:opacity-70"
-          >
-            <UserRound size={24} color="#0352CE" />
-          </Pressable>
-        </View>
-
         {/* Personalized greeting */}
-        <View className="mt-6">
+        <View className="mt-2">
           <Text
               accessibilityRole="header"
               className="text-2xl font-bold text-foreground"

@@ -31,14 +31,17 @@ export default function ApplicationScreenLayout({
   const { t } = useTranslation();
 
   return (
-      <Screen scroll={false}>
-        <ScreenHeader
-            title={t(`applications.${provider}.title`, {
-              programCode
-            })}
-            description={t(`applications.${provider}.description`)}
-        />
-
+      <Screen
+          scroll={false}
+          header={
+            <ScreenHeader
+                title={t(`applications.${provider}.title`, {
+                  programCode
+                })}
+                description={t(`applications.${provider}.description`)}
+            />
+          }
+      >
         {loading ? (
             <LoadingState
                 title={t(`applications.${provider}.messages.loading`)}
@@ -47,7 +50,7 @@ export default function ApplicationScreenLayout({
             <>
               <ScrollView
                   className="flex-1"
-                  contentContainerClassName="gap-3 pb-6 pt-3"
+                  contentContainerClassName="gap-3 pb-6"
                   showsVerticalScrollIndicator={false}
                   keyboardShouldPersistTaps="handled"
                   keyboardDismissMode={

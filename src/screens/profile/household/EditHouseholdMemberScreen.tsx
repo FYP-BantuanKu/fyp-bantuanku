@@ -126,19 +126,23 @@ export default function EditHouseholdMemberScreen({
     }
   };
 
+  const header = (
+      <ScreenHeader
+          title={t("profile.household.editMember", {
+            defaultValue: "Edit Household Member"
+          })}
+          onBack={() => navigation.goBack()}
+      />
+  );
+
   if (loading) {
     return (
-        <Screen>
-          <ScreenHeader
-              title={t("profile.household.editMember", {
-                defaultValue: "Edit Household Member"
-              })}
-              onBack={() => navigation.goBack()}
-              className="mb-8"
-          />
-
-          <View className="items-center justify-center py-16">
-            <ActivityIndicator size="large" />
+        <Screen
+            scroll={false}
+            header={header}
+        >
+          <View className="flex-1 items-center justify-center">
+            <ActivityIndicator size="large" color="#0352CE" />
           </View>
         </Screen>
     );
@@ -146,15 +150,7 @@ export default function EditHouseholdMemberScreen({
 
   if (loadError) {
     return (
-        <Screen>
-          <ScreenHeader
-              title={t("profile.household.editMember", {
-                defaultValue: "Edit Household Member"
-              })}
-              onBack={() => navigation.goBack()}
-              className="mb-8"
-          />
-
+        <Screen header={header}>
           <ErrorState
               title={t("profile.household.loadError.title")}
               description={t("profile.household.loadError.errorDescription")}
@@ -166,15 +162,7 @@ export default function EditHouseholdMemberScreen({
   }
 
   return (
-      <Screen>
-        <ScreenHeader
-            title={t("profile.household.editMember", {
-              defaultValue: "Edit Household Member"
-            })}
-            onBack={() => navigation.goBack()}
-            className="mb-8"
-        />
-
+      <Screen header={header}>
         <View className="gap-8">
           {/* Household Member Form */}
           <HouseholdMemberForm

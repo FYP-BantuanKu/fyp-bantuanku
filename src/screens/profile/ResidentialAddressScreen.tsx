@@ -357,11 +357,15 @@ export default function ResidentialAddressScreen({
 
   if (loading) {
     return (
-        <Screen scroll={false}>
-          <ScreenHeader
-              title={t("profile.residentialAddress.title")}
-              onBack={() => navigation.goBack()}
-          />
+        <Screen
+            scroll={false}
+            header={
+              <ScreenHeader
+                  title={t("profile.residentialAddress.title")}
+                  onBack={() => navigation.goBack()}
+              />
+            }
+        >
 
           <View className="flex-1 items-center justify-center">
             <ActivityIndicator size="large" color="#0352CE" />
@@ -372,11 +376,15 @@ export default function ResidentialAddressScreen({
 
   if (error) {
     return (
-        <Screen scroll={false}>
-          <ScreenHeader
-              title={t("profile.residentialAddress.title")}
-              onBack={() => navigation.goBack()}
-          />
+        <Screen
+            scroll={false}
+            header={
+              <ScreenHeader
+                  title={t("profile.residentialAddress.title")}
+                  onBack={() => navigation.goBack()}
+              />
+            }
+        >
 
           <View className="flex-1 items-center justify-center">
             <Text className="text-center text-base font-semibold text-foreground">
@@ -399,12 +407,14 @@ export default function ResidentialAddressScreen({
 
   if (!address) {
     return (
-        <Screen>
-          <ScreenHeader
-              title={t("profile.residentialAddress.title")}
-              onBack={() => navigation.goBack()}
-              className="mb-8"
-          />
+        <Screen
+            header={
+              <ScreenHeader
+                  title={t("profile.residentialAddress.title")}
+                  onBack={() => navigation.goBack()}
+              />
+            }
+        >
 
           <Section title={t("profile.residentialAddress.title")}>
             <Card>
@@ -418,12 +428,15 @@ export default function ResidentialAddressScreen({
   }
 
   return (
-      <Screen>
-        <ScreenHeader
-            title={t("profile.residentialAddress.title")}
-            onBack={() => navigation.goBack()}
-            className="mb-8"
-        />
+      <Screen
+          header={
+            <ScreenHeader
+                title={t("profile.residentialAddress.title")}
+                onBack={() => navigation.goBack()}
+            />
+          }
+      >
+
         <Section title={t("profile.residentialAddress.title")}>
           <Card>
             {editing ? (

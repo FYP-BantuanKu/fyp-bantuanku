@@ -48,15 +48,17 @@ export function EligibilityQuestionnaireContent({
   };
 
   return (
-      <Screen scroll={false}>
-        <ScreenHeader
-            title={t("eligibility.questionnaire.title", {
-              programCode,
-            })}
-            onBack={handleBack}
-            className="mb-6"
-        />
-
+      <Screen
+          scroll={false}
+          header={
+            <ScreenHeader
+                title={t("eligibility.questionnaire.title", {
+                  programCode,
+                })}
+                onBack={handleBack}
+            />
+          }
+      >
         <EligibilityQuestionnaire
             ref={questionnaireRef}
             programCode={programCode}

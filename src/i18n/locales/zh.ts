@@ -45,6 +45,13 @@ const zh = {
       chinese: "中文",
     },
 
+    navigation: {
+      home: "首页",
+      programs: "援助计划",
+      applications: "申请记录",
+      profile: "个人资料",
+    },
+
     auth: {
       common: {
         backToLogin: "返回登录",
@@ -300,6 +307,48 @@ const zh = {
           registrationFailed: "无法完成注册，请重试。",
           identificationNumberExists: "此身份证号码已被注册。",
         },
+      },
+    },
+
+    home: {
+      welcome: "欢迎回来",
+      welcomeWithName: "欢迎回来，{{name}}",
+      subtitle: "让您更轻松地了解、获取和申请政府援助。",
+
+      eligibilityShortcut: {
+        title: "寻找适合您的援助",
+        description: "了解您可能符合申请资格的政府援助计划。",
+        action: "查看我的申请资格",
+      },
+
+      quickActions: {
+        title: "快捷访问",
+        // applications: "申请记录",
+      },
+
+      statistics: {
+        title: "马来西亚数据概览",
+        medianIncome: "家庭月收入中位数",
+        meanIncome: "家庭平均月收入",
+        absolutePoverty: "绝对贫困率",
+        hardcorePoverty: "赤贫率",
+        relativePoverty: "相对贫困率",
+        reportingYear: "马来西亚 · {{year}}年",
+        source: "来源：DOSM",
+        sourceFull: "马来西亚统计局（DOSM）",
+        viewStatistics: "查看统计数据",
+        detailsTitle: "马来西亚统计数据",
+        householdIncome: "家庭收入",
+        poverty: "贫困情况",
+        unavailable: "暂无数据",
+        loading: "正在加载统计数据...",
+        loadError: "统计数据暂时无法获取。",
+        partialError: "部分统计数据暂时无法获取。",
+        staleNotice: "当前显示先前获取的统计数据。",
+        incomeSource: "查看官方家庭收入数据",
+        povertySource: "查看官方贫困数据",
+        sourceError: "无法打开官方数据来源。",
+        disclaimer: "这些全国统计数据仅供一般参考，不作为个人援助申请资格的判定依据。",
       },
     },
 

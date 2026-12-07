@@ -45,6 +45,13 @@ const ms = {
       chinese: "中文",
     },
 
+    navigation: {
+      home: "Utama",
+      programs: "Program",
+      applications: "Permohonan",
+      profile: "Profil",
+    },
+
     auth: {
       common: {
         backToLogin: "Kembali ke Log Masuk",
@@ -296,6 +303,48 @@ const ms = {
           registrationFailed: "Pendaftaran tidak dapat diselesaikan. Sila cuba lagi.",
           identificationNumberExists: "Nombor kad pengenalan ini telah didaftarkan.",
         },
+      },
+    },
+
+    home: {
+      welcome: "Selamat kembali",
+      welcomeWithName: "Selamat kembali, {{name}}",
+      subtitle: "Memudahkan anda memahami, mengakses dan memohon bantuan kerajaan.",
+
+      eligibilityShortcut: {
+        title: "Cari bantuan untuk anda",
+        description: "Ketahui program bantuan kerajaan yang mungkin layak anda mohon.",
+        action: "Semak kelayakan saya",
+      },
+
+      quickActions: {
+        title: "Akses pantas",
+        // applications: "Permohonan",
+      },
+
+      statistics: {
+        title: "Malaysia dalam angka",
+        medianIncome: "Pendapatan bulanan penengah isi rumah",
+        meanIncome: "Purata pendapatan bulanan isi rumah",
+        absolutePoverty: "Kadar kemiskinan mutlak",
+        hardcorePoverty: "Kadar kemiskinan tegar",
+        relativePoverty: "Kadar kemiskinan relatif",
+        reportingYear: "Malaysia · {{year}}",
+        source: "Sumber: DOSM",
+        sourceFull: "Jabatan Perangkaan Malaysia (DOSM)",
+        viewStatistics: "Lihat statistik",
+        detailsTitle: "Statistik Malaysia",
+        householdIncome: "Pendapatan isi rumah",
+        poverty: "Kemiskinan",
+        unavailable: "Tidak tersedia",
+        loading: "Memuatkan statistik...",
+        loadError: "Statistik tidak tersedia buat sementara waktu.",
+        partialError: "Sebahagian statistik tidak tersedia buat sementara waktu.",
+        staleNotice: "Memaparkan statistik yang diperoleh sebelum ini.",
+        incomeSource: "Lihat data rasmi pendapatan isi rumah",
+        povertySource: "Lihat data rasmi kemiskinan",
+        sourceError: "Tidak dapat membuka sumber data rasmi.",
+        disclaimer: "Statistik nasional ini disediakan untuk maklumat umum dan tidak menentukan kelayakan individu untuk menerima bantuan.",
       },
     },
 

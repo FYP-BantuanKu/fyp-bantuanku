@@ -45,6 +45,13 @@ const en = {
       chinese: "中文",
     },
 
+    navigation: {
+      home: "Home",
+      programs: "Programs",
+      applications: "Applications",
+      profile: "Profile",
+    },
+
     auth: {
       common: {
         backToLogin: "Back to Login",
@@ -295,6 +302,48 @@ const en = {
           registrationFailed: "Registration could not be completed. Please try again.",
           identificationNumberExists: "This IC number is already registered.",
         },
+      },
+    },
+
+    home: {
+      welcome: "Welcome back",
+      welcomeWithName: "Welcome back, {{name}}",
+      subtitle: "Making government assistance easier to understand, access and apply for.",
+
+      eligibilityShortcut: {
+        title: "Find assistance for you",
+        description: "Discover which government assistance programs you may qualify for.",
+        action: "Check my eligibility",
+      },
+
+      quickActions: {
+        title: "Quick access",
+        // applications: "Applications",
+      },
+
+      statistics: {
+        title: "Malaysia in numbers",
+        medianIncome: "Median monthly household income",
+        meanIncome: "Mean monthly household income",
+        absolutePoverty: "Absolute poverty rate",
+        hardcorePoverty: "Hardcore poverty rate",
+        relativePoverty: "Relative poverty rate",
+        reportingYear: "Malaysia · {{year}}",
+        source: "Source: DOSM",
+        sourceFull: "Department of Statistics Malaysia (DOSM)",
+        viewStatistics: "View statistics",
+        detailsTitle: "Malaysia statistics",
+        householdIncome: "Household income",
+        poverty: "Poverty",
+        unavailable: "Unavailable",
+        loading: "Loading statistics...",
+        loadError: "Statistics are temporarily unavailable.",
+        partialError: "Some statistics are temporarily unavailable.",
+        staleNotice: "Showing previously retrieved statistics.",
+        incomeSource: "View official household income data",
+        povertySource: "View official poverty data",
+        sourceError: "Unable to open the official data source.",
+        disclaimer: "These national statistics are provided for general information and do not determine individual assistance eligibility.",
       },
     },
 

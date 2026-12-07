@@ -4,10 +4,10 @@ import type { EligibilityProgramCode } from "./eligibilityQuestions";
 import type { JkmProgramCode } from "./applications";
 
 export type MainTabParamList = {
-  Home: undefined;
+  Home: NavigatorScreenParams<HomeStackParamList> | undefined;
   Programs: NavigatorScreenParams<ProgramsStackParamList> | undefined;
-  Applications: undefined;
-  Profile: undefined;
+  Applications: NavigatorScreenParams<ApplicationsStackParamList> | undefined;
+  Profile: NavigatorScreenParams<ProfileStackParamList> | undefined;
 };
 
 export type RootStackParamList = {
@@ -19,6 +19,10 @@ export type AuthStackParamList = {
   Register: undefined;
   ForgotPassword: undefined;
   ResetPassword: undefined;
+};
+
+export type HomeStackParamList = {
+  HomeScreen: undefined;
 };
 
 export type ProgramsStackParamList = {
@@ -34,6 +38,19 @@ export type ProgramsStackParamList = {
   EligibilityQuestionnaire: {
     programCode: EligibilityProgramCode;
   };
+
+  StrApplication: {
+    applicationId?: string;
+  } | undefined;
+
+  JkmApplication: {
+    programCode: JkmProgramCode;
+    applicationId?: string;
+  };
+};
+
+export type ApplicationsStackParamList = {
+  ApplicationsScreen: undefined;
 
   StrApplication: {
     applicationId?: string;

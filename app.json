@@ -28,7 +28,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#FF0000",
+          "backgroundColor": "#FFFFFF",
           "image": "./assets/bantuanku-logo.png",
           "imageWidth": 200,
           "resizeMode": "contain"
@@ -40,7 +40,13 @@
         "expo-build-properties"
       ],
       "expo-status-bar",
-      "expo-notifications"
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false,
+          "enableBackgroundRemoteNotifications": false
+        }
+      ]
     ]
   }
 }

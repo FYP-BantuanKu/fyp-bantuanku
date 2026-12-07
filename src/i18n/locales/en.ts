@@ -553,14 +553,21 @@ const en = {
     },
 
     applications: {
-      title: "My Applications",
-      description: "Track your submitted aid applications and their latest status.",
+      title: "Applications",
+      description: "Track and manage your aid applications.",
 
       totalApplications: "Total Applications",
       myApplications: "Application History",
 
       status: "Application Status",
       lastUpdated: "Last Updated",
+
+      filters: {
+        all: "All",
+        inProgress: "In progress",
+        submitted: "Submitted",
+        labelWithCount: "{{label}} ({{count}})",
+      },
 
       statuses: {
         draft: "Draft",
@@ -582,14 +589,18 @@ const en = {
 
       empty: {
         title: "No Applications Yet",
-        description:
-            "You haven't submitted any aid applications yet. Once you submit an application, you can track its status here.",
+        description: "Your saved and submitted applications will appear here.",
+        filteredTitle: "No Applications Found",
+        noInProgress: "You have no applications in progress.",
+        noSubmitted: "You have no submitted applications.",
       },
 
       errors: {
         loadTitle: "Unable to Load Applications",
         loadDescription:
             "We couldn't retrieve your applications. Please check your connection and try again.",
+        refreshDescription:
+            "Unable to refresh applications. Showing previously loaded information.",
       },
 
       buttons: {
@@ -621,6 +632,8 @@ const en = {
         viewApplication: "View Application",
         checkSubmission: "Check Submission",
         recoverSubmission: "Recover Submission",
+        browsePrograms: "Browse Programs",
+        viewAll: "View All Applications",
       },
 
       str: {

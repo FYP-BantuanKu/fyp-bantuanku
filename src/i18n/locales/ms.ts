@@ -555,14 +555,21 @@ const ms = {
     },
 
     applications: {
-      title: "Permohonan Saya",
-      description: "Jejaki permohonan bantuan yang telah dihantar dan status terkini.",
+      title: "Permohonan",
+      description: "Jejaki dan urus permohonan bantuan anda.",
 
       totalApplications: "Jumlah Permohonan",
       myApplications: "Sejarah Permohonan",
 
       status: "Status Permohonan",
       lastUpdated: "Kemas Kini Terakhir",
+
+      filters: {
+        all: "Semua",
+        inProgress: "Dalam proses",
+        submitted: "Dihantar",
+        labelWithCount: "{{label}} ({{count}})",
+      },
 
       statuses: {
         draft: "Draf",
@@ -584,14 +591,18 @@ const ms = {
 
       empty: {
         title: "Belum Ada Permohonan",
-        description:
-            "Anda belum menghantar sebarang permohonan bantuan. Selepas menghantar permohonan, anda boleh menyemak statusnya di sini.",
+        description: "Permohonan yang disimpan dan dihantar akan dipaparkan di sini.",
+        filteredTitle: "Tiada Permohonan Ditemui",
+        noInProgress: "Tiada permohonan anda dalam proses.",
+        noSubmitted: "Anda belum menghantar sebarang permohonan.",
       },
 
       errors: {
         loadTitle: "Tidak Dapat Memuatkan Permohonan",
         loadDescription:
             "Kami tidak dapat mendapatkan senarai permohonan anda. Sila semak sambungan internet dan cuba lagi.",
+        refreshDescription:
+            "Permohonan tidak dapat dikemas kini. Maklumat terdahulu sedang dipaparkan.",
       },
 
       buttons: {
@@ -623,6 +634,8 @@ const ms = {
         viewApplication: "Lihat Permohonan",
         checkSubmission: "Semak Penghantaran",
         recoverSubmission: "Pulihkan Penghantaran",
+        browsePrograms: "Lihat Program Bantuan",
+        viewAll: "Lihat Semua Permohonan",
       },
 
       str: {

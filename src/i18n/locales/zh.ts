@@ -560,14 +560,21 @@ const zh = {
     },
 
     applications: {
-      title: "我的申请",
-      description: "查看已提交的援助申请及其最新状态。",
+      title: "申请记录",
+      description: "查看和管理您的援助申请。",
 
       totalApplications: "申请总数",
       myApplications: "申请记录",
 
       status: "申请状态",
       lastUpdated: "最后更新",
+
+      filters: {
+        all: "全部",
+        inProgress: "进行中",
+        submitted: "已提交",
+        labelWithCount: "{{label}} ({{count}})",
+      },
 
       statuses: {
         draft: "草稿",
@@ -589,14 +596,18 @@ const zh = {
 
       empty: {
         title: "暂无申请记录",
-        description:
-            "您尚未提交任何援助申请。提交申请后，您可以在这里查看申请状态。",
+        description: "您保存和提交的申请将显示在这里。",
+        filteredTitle: "暂无相关申请",
+        noInProgress: "您目前没有进行中的申请。",
+        noSubmitted: "您目前没有已提交的申请。",
       },
 
       errors: {
         loadTitle: "无法加载申请记录",
         loadDescription:
             "无法获取您的申请记录。请检查网络连接后重试。",
+        refreshDescription:
+            "暂时无法刷新申请记录，当前显示先前加载的资料。",
       },
 
       buttons: {
@@ -628,6 +639,8 @@ const zh = {
         viewApplication: "查看申请",
         checkSubmission: "检查提交状态",
         recoverSubmission: "恢复提交",
+        browsePrograms: "浏览援助计划",
+        viewAll: "查看全部申请",
       },
 
       str: {

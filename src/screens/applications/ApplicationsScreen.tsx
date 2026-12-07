@@ -43,7 +43,7 @@ import type {
 
 import type {
   ApplicationsStackParamList
-} from "../../navigation/ApplicationsStackNavigator";
+} from "../../types/tabNavigator";
 
 type ApplicationsNavigationProp = NativeStackNavigationProp<
     ApplicationsStackParamList,

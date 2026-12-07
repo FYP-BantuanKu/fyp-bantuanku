@@ -1,8 +1,6 @@
 import { useRef } from "react";
-import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useTranslation } from "react-i18next";
 
-import type { HomeStackParamList } from "../../navigation/HomeStackNavigation";
 import type { EligibilityProgramCode } from "../../types/eligibilityQuestions";
 
 import { useEligibilityContext } from "../../contexts/EligibilityContext";
@@ -19,11 +17,6 @@ export type EligibilityQuestionnaireContentProps = {
   onSaved: () => void;
   onCancel: () => void;
 };
-
-type Props = NativeStackScreenProps<
-    HomeStackParamList,
-    "EligibilityQuestionnaire"
->;
 
 // Shared questionnaire screen
 export function EligibilityQuestionnaireContent({
@@ -71,23 +64,5 @@ export function EligibilityQuestionnaireContent({
             onCancel={onCancel}
         />
       </Screen>
-  );
-}
-
-// Temporary HomeStack compatibility wrapper
-export default function EligibilityQuestionnaireScreen({
-    route,
-    navigation
-}: Props) {
-  return (
-      <EligibilityQuestionnaireContent
-          programCode={route.params.programCode}
-          onSaved={() => {
-            navigation.popTo("HomeScreen", {
-              refreshEligibility: true,
-            });
-          }}
-          onCancel={() => navigation.goBack()}
-      />
   );
 }

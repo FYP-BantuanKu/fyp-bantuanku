@@ -49,7 +49,7 @@ import {
   isStrApplicantProfileComplete
 } from "../../../utils/applications/applicationUtils";
 
-import type { ApplicationsStackParamList } from "../../../navigation/ApplicationsStackNavigator";
+import type { ApplicationsStackParamList } from "../../../types/tabNavigator";
 
 type StrApplicationRoute = RouteProp<
     ApplicationsStackParamList,

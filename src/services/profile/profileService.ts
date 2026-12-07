@@ -53,6 +53,39 @@ export const getCurrentProfileId =
       return profile.id;
     };
 
+export const getCurrentProfileName = async (
+    expectedUserId?: string
+): Promise<string | null> => {
+  const {
+    data: { user },
+    error: userError
+  } = await supabase.auth.getUser();
+
+  if (userError) {
+    throw userError;
+  }
+
+  if (!user) {
+    throw new Error("No authenticated user.");
+  }
+
+  if (expectedUserId && user.id !== expectedUserId) {
+    throw new Error("Authenticated user has changed.");
+  }
+
+  const { data, error } = await supabase
+      .from("profiles")
+      .select("full_name")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+  if (error) {
+    throw error;
+  }
+
+  return data?.full_name?.trim() || null;
+};
+
 export const getProfileOverview = async (): Promise<ProfileOverview> => {
   const {
     data: { user },

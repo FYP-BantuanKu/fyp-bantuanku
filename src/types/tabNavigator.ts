@@ -23,6 +23,8 @@ export type AuthStackParamList = {
 
 export type HomeStackParamList = {
   HomeScreen: undefined;
+  SavedPrograms: undefined;
+  Reminders: undefined;
 };
 
 export type ProgramsStackParamList = {

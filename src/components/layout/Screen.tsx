@@ -37,8 +37,8 @@ export default function Screen({
                 automaticallyAdjustKeyboardInsets={Platform.OS === "ios" && adjustKeyboardInsets}
                 contentInsetAdjustmentBehavior="never"
                 showsVerticalScrollIndicator={false}
-                bounces={false}
-                alwaysBounceVertical={false}
+                bounces={Platform.OS === "ios" && !!onRefresh}
+                alwaysBounceVertical={Platform.OS === "ios" && !!onRefresh}
                 refreshControl={
                   onRefresh ? (
                       <RefreshControl

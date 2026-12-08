@@ -1,6 +1,14 @@
 import type { ReactNode } from "react";
-import { Platform, ScrollView, View } from "react-native";
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  ScrollView,
+  View
+} from "react-native";
+import { useNavigation } from "@react-navigation/native";
 import { useTranslation } from "react-i18next";
+import { RefreshCw } from "lucide-react-native";
 
 import Screen from "../../layout/Screen";
 import ScreenHeader from "../../layout/ScreenHeader";
@@ -18,6 +26,8 @@ type ApplicationScreenLayoutProps = {
   error?: string | null;
   children: ReactNode;
   actions?: ReactNode;
+  onRefresh?: () => void | Promise<void>;
+  refreshDisabled?: boolean;
 };
 
 export default function ApplicationScreenLayout({
@@ -26,9 +36,14 @@ export default function ApplicationScreenLayout({
     loading,
     error,
     children,
-    actions
+    actions,
+    onRefresh,
+    refreshDisabled = false
 }: ApplicationScreenLayoutProps) {
   const { t } = useTranslation();
+  const navigation = useNavigation();
+
+  const isRefreshDisabled = loading || refreshDisabled;
 
   return (
       <Screen
@@ -38,7 +53,35 @@ export default function ApplicationScreenLayout({
                 title={t(`applications.${provider}.title`, {
                   programCode
                 })}
-                description={t(`applications.${provider}.description`)}
+                onBack={() => navigation.goBack()}
+                rightAction={
+                    onRefresh && (
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={t(
+                                `applications.${provider}.buttons.refresh`
+                            )}
+                            accessibilityState={{
+                              disabled: isRefreshDisabled,
+                              busy: loading
+                            }}
+                            disabled={isRefreshDisabled}
+                            onPress={() => void onRefresh()}
+                            className={`
+                      h-11 w-11
+                      items-center justify-center
+                      rounded-xl bg-secondary
+                      ${isRefreshDisabled ? "opacity-50" : ""}
+                    `}
+                        >
+                          {loading ? (
+                              <ActivityIndicator color="#0352CE" />
+                          ) : (
+                              <RefreshCw size={20} color="#626775" />
+                          )}
+                        </Pressable>
+                    )
+                }
             />
           }
       >

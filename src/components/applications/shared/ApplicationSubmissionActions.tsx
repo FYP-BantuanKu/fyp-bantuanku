@@ -3,10 +3,6 @@ import { useTranslation } from "react-i18next";
 
 import Button from "../../ui/Button";
 
-import {
-  confirmApplicationSubmission,
-} from "../../../utils/applications/confirmApplicationSubmission";
-
 import type {
   ApplicationSubmissionActionMode,
 } from "../../../utils/applications/applicationUtils";
@@ -70,29 +66,7 @@ export default function ApplicationSubmissionActions({
       return;
     }
 
-    confirmApplicationSubmission({
-      canSubmit: !submissionDisabled,
-      requiresRecovery,
-
-      title: t(
-          `applications.${provider}.messages.confirmTitle`
-      ),
-
-      description: t(
-          `applications.${provider}.messages.confirmDescription`
-      ),
-
-      cancelLabel:
-          provider === "jkm"
-              ? t("common.cancel")
-              : t("applications.str.buttons.cancel"),
-
-      confirmLabel: t(
-          `applications.${provider}.buttons.confirm`
-      ),
-
-      onSubmit,
-    });
+    void onSubmit();
   };
 
   if (isSubmitted) {

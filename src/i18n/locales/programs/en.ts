@@ -137,7 +137,7 @@ const content: ProgramContentMap = {
         "No fixed annual application deadline was identified. Applicants applying online must attend the relevant JKM office within 14 days.",
 
     notes: [
-      "Medical confirmation letters must not be more than two years old according to the reviewed programme information.",
+      "Medical confirmation letters must not be more than two years old according to the reviewed program information.",
       "JKM may require an investigation report confirming the patient's bedridden condition.",
       "Failure to attend the relevant JKM office within 14 days may result in cancellation of an online application.",
       "The reviewed online application pilot covers Perlis, Kuala Lumpur, Labuan, Selangor and Kedah.",

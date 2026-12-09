@@ -333,6 +333,9 @@ const programs = {
     applyNow: "立即申请",
     prepareApplication: "准备申请",
 
+    reapply: "重新申请",
+    checkingApplications: "正在检查申请...",
+
     informationDisclaimer: "计划资料仅供一般参考。请向相关政府机构查询最新申请要求。",
 
     simulationNotice: "通过 BantuanKu 提交的申请属于模拟申请流程，并非正式的政府援助申请。"
@@ -407,7 +410,9 @@ const programs = {
     loadBookmarks: "我们无法获取您收藏的援助计划，请重试。",
     saveBookmark: "我们无法收藏此援助计划，请重试。",
     removeBookmark: "我们无法取消收藏此援助计划，请重试。",
-    openWebsite: "我们无法打开官方网站。"
+    openWebsite: "我们无法打开官方网站。",
+
+    loadApplications: "无法获取您现有的申请记录。请重试。",
   },
 
   content

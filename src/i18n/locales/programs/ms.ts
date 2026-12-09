@@ -333,6 +333,9 @@ const programs = {
     applyNow: "Mohon Sekarang",
     prepareApplication: "Sediakan Permohonan",
 
+    reapply: "Mohon Semula",
+    checkingApplications: "Menyemak Permohonan...",
+
     informationDisclaimer:
         "Maklumat program disediakan sebagai panduan umum. Rujuk agensi kerajaan yang berkaitan untuk mendapatkan syarat terkini.",
 
@@ -410,7 +413,9 @@ const programs = {
     loadBookmarks: "Kami tidak dapat mendapatkan program yang anda simpan. Sila cuba lagi.",
     saveBookmark: "Kami tidak dapat menyimpan program ini. Sila cuba lagi.",
     removeBookmark: "Kami tidak dapat membuang program yang disimpan ini. Sila cuba lagi.",
-    openWebsite: "Kami tidak dapat membuka laman web rasmi."
+    openWebsite: "Kami tidak dapat membuka laman web rasmi.",
+
+    loadApplications: "Permohonan sedia ada anda tidak dapat diperoleh. Sila cuba lagi.",
   },
 
   content

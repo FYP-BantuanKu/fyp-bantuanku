@@ -49,7 +49,6 @@ import ApplicantInformationSection from "../../../components/applications/shared
 import ApplicationReadinessSection from "../../../components/applications/shared/ApplicationReadinessSection";
 import SupportingDocumentsSection from "../../../components/applications/shared/SupportingDocumentsSection";
 import PreliminaryEligibilitySection from "../../../components/applications/shared/PreliminaryEligibilitySection";
-import ApplicationDetailsSection from "../../../components/applications/shared/ApplicationDetailsSection";
 import SubmissionConfirmationSection from "../../../components/applications/shared/SubmissionConfirmationSection";
 import ApplicationSubmissionActions from "../../../components/applications/shared/ApplicationSubmissionActions";
 import ApplicationDeclaration from "../../../components/applications/shared/ApplicationDeclaration";
@@ -99,10 +98,6 @@ function JkmApplicationContent({
 
   const submission = useApplicationSubmission<JkmSubmissionResult>(getJkmExternalSubmissionState);
 
-  const sections = useApplicationSections({
-    confirmationExpanded: true
-  });
-
   const {
     application,
     setApplication,
@@ -138,9 +133,11 @@ function JkmApplicationContent({
     applyConfirmation
   } = submission;
 
+  const sections = useApplicationSections({
+    alreadySubmitted
+  });
+
   const {
-    showApplicationDetails,
-    setShowApplicationDetails,
     showApplicantDetails,
     setShowApplicantDetails,
     showReadiness,
@@ -150,7 +147,9 @@ function JkmApplicationContent({
     showPreliminaryEligibility,
     setShowPreliminaryEligibility,
     showConfirmationDetails,
-    setShowConfirmationDetails
+    setShowConfirmationDetails,
+    showProgramSpecificData,
+    setShowProgramSpecificData
   } = sections;
 
   const [declarationAccepted, setDeclarationAccepted] = useState(false);
@@ -192,7 +191,6 @@ function JkmApplicationContent({
 
   const [applicant, setApplicant] = useState<JkmApplicantReview | null>(null);
   const [applicationData, setApplicationData] = useState<JkmApplicationDraftData | null>(null);
-  const [showProgramSpecificData, setShowProgramSpecificData] = useState(true);
   const latestApplicationDataRef = useRef<JkmApplicationDraftData | null>(null);
 
   // Persist program-specific draft data
@@ -386,7 +384,6 @@ function JkmApplicationContent({
         );
 
         applyConfirmation(result, jkmApplication);
-        setShowConfirmationDetails(true);
       }
     } catch (err) {
       setError(
@@ -412,7 +409,6 @@ function JkmApplicationContent({
     setExternalSubmissionState,
     setPreliminaryEligibility,
     applyConfirmation,
-    setShowConfirmationDetails,
     loadApplicationSupportingDocuments,
     initializeProgramDataAutosave,
     updateProgramDataAutosave,
@@ -1438,7 +1434,6 @@ function JkmApplicationContent({
           );
 
       applyConfirmation(result, application);
-      setShowConfirmationDetails(true);
 
       // Reload the saved documents after submission
       await loadApplicationSupportingDocuments(
@@ -1498,15 +1493,17 @@ function JkmApplicationContent({
               )
           }
           actions={
-            <ApplicationSubmissionActions
-                provider="jkm"
-                mode={mode}
-                canSubmit={canSubmit}
-                submitting={submitting}
-                refreshing={loading}
-                saving={saving || documentsBusy || leaving}
-                onSubmit={handleSubmit}
-            />
+              mode !== "submitted" && (
+                  <ApplicationSubmissionActions
+                      provider="jkm"
+                      mode={mode}
+                      canSubmit={canSubmit}
+                      submitting={submitting}
+                      refreshing={loading}
+                      saving={saving || documentsBusy || leaving}
+                      onSubmit={handleSubmit}
+                  />
+              )
           }
       >
         <ApplicationSummaryCard
@@ -1515,6 +1512,58 @@ function JkmApplicationContent({
             confirmation={confirmation}
         />
 
+        <SubmissionConfirmationSection
+            provider="jkm"
+            confirmation={confirmation}
+            alreadySubmitted={alreadySubmitted}
+            expanded={showConfirmationDetails}
+            onExpandedChange={setShowConfirmationDetails}
+        />
+
+        {applicationLocked && (
+            <Text className="text-xs text-muted-foreground">
+              {t("applications.jkm.messages.applicationLocked")}
+            </Text>
+        )}
+
+        {externalSubmissionState === "pending" && (
+            <ApplicationAlert
+                variant="warning"
+                title={t("applications.jkm.messages.pendingTitle")}
+            >
+              {t("applications.jkm.messages.pendingDescription")}
+            </ApplicationAlert>
+        )}
+
+        {externalSubmissionState === "unknown" && (
+            <ApplicationAlert
+                variant="warning"
+                title={t("applications.jkm.messages.unknownTitle")}
+            >
+              {t("applications.jkm.messages.unknownDescription")}
+            </ApplicationAlert>
+        )}
+
+        {externalSubmissionState === "failed" && (
+            <ApplicationAlert
+                variant="error"
+                title={t("applications.jkm.messages.failedTitle")}
+            >
+              {t("applications.jkm.messages.failedDescription")}
+            </ApplicationAlert>
+        )}
+
+        {!alreadySubmitted && (
+            <ApplicationReadinessSection
+                provider="jkm"
+                applicant={applicant}
+                programSpecificDataComplete={programSpecificDataComplete}
+                applicationLocked={applicationLocked}
+                expanded={showReadiness}
+                onExpandedChange={setShowReadiness}
+            />
+        )}
+
         <ApplicantInformationSection
             provider="jkm"
             applicant={applicant}
@@ -1522,30 +1571,16 @@ function JkmApplicationContent({
             onExpandedChange={setShowApplicantDetails}
         />
 
-        <ApplicationReadinessSection
-            provider="jkm"
-            applicant={applicant}
-            programSpecificDataComplete={programSpecificDataComplete}
-            applicationLocked={applicationLocked}
-            expanded={showReadiness}
-            onExpandedChange={setShowReadiness}
-        />
-
         {applicationData && (
             <View className="gap-2">
               <JkmProgramSpecificSection
                   data={applicationData}
+                  complete={programSpecificDataComplete}
                   onChange={handleProgramSpecificDataChange}
                   disabled={!canEdit || documentsBusy || leaving}
                   expanded={showProgramSpecificData}
                   onExpandedChange={setShowProgramSpecificData}
               />
-
-              {applicationLocked && (
-                  <Text className="text-xs text-muted-foreground">
-                    {t("applications.jkm.messages.applicationLocked")}
-                  </Text>
-              )}
             </View>
         )}
 
@@ -1586,48 +1621,6 @@ function JkmApplicationContent({
             />
         )}
 
-        <ApplicationDetailsSection
-            provider="jkm"
-            application={application}
-            expanded={showApplicationDetails}
-            onExpandedChange={setShowApplicationDetails}
-        />
-
-        {externalSubmissionState === "pending" && (
-            <ApplicationAlert
-                variant="warning"
-                title={t("applications.jkm.messages.pendingTitle")}
-            >
-              {t("applications.jkm.messages.pendingDescription")}
-            </ApplicationAlert>
-        )}
-
-        {externalSubmissionState === "unknown" && (
-            <ApplicationAlert
-                variant="warning"
-                title={t("applications.jkm.messages.unknownTitle")}
-            >
-              {t("applications.jkm.messages.unknownDescription")}
-            </ApplicationAlert>
-        )}
-
-        {externalSubmissionState === "failed" && (
-            <ApplicationAlert
-                variant="error"
-                title={t("applications.jkm.messages.failedTitle")}
-            >
-              {t("applications.jkm.messages.failedDescription")}
-            </ApplicationAlert>
-        )}
-
-        <SubmissionConfirmationSection
-            provider="jkm"
-            confirmation={confirmation}
-            alreadySubmitted={alreadySubmitted}
-            expanded={showConfirmationDetails}
-            onExpandedChange={setShowConfirmationDetails}
-        />
-
         {application && !applicationLocked && (
             <View className="gap-2">
               <Text className="text-sm text-muted-foreground">
@@ -1648,10 +1641,6 @@ function JkmApplicationContent({
               />
             </View>
         )}
-
-        <ApplicationAlert variant="info">
-          {t("applications.jkm.messages.simulationDisclaimer")}
-        </ApplicationAlert>
       </ApplicationScreenLayout>
   );
 }

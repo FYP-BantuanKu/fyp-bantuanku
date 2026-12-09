@@ -632,6 +632,16 @@ const zh = {
         notAssessed: "系统将在提交申请前进行初步资格评估。",
 
         disclaimer: "此初步资格评估由 BantuanKu 提供，并不代表 STR 的正式申请结果。",
+
+        submissionConfirmation: {
+          title: "初步资格评估提示",
+
+          potentially_ineligible: "根据您提供的资料，您可能不符合此援助计划的资格条件。",
+          insufficient_information: "现有资料不足以确定您是否符合此援助计划的初步资格条件。",
+          manual_verification: "您的申请资格需要由相关政府机构进一步审核。",
+          disclaimer: "您仍可继续提交申请。最终资格审核结果将由相关政府机构决定。",
+          proceed: "继续提交申请",
+        },
       },
 
       actions: {

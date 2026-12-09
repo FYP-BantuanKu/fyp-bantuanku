@@ -627,6 +627,16 @@ const ms = {
         notAssessed: "Kelayakan awal anda akan dinilai sebelum permohonan dihantar.",
 
         disclaimer: "Penilaian awal ini disediakan oleh BantuanKu dan tidak mewakili keputusan rasmi permohonan STR.",
+
+        submissionConfirmation: {
+          title: "Notis Kelayakan Awal",
+
+          potentially_ineligible: "Berdasarkan maklumat yang diberikan, anda mungkin tidak memenuhi kriteria kelayakan bagi program ini.",
+          insufficient_information: "Maklumat yang tersedia tidak mencukupi untuk menentukan kelayakan awal anda bagi program ini.",
+          manual_verification: "Kelayakan anda memerlukan pengesahan lanjut oleh agensi kerajaan yang berkaitan.",
+          disclaimer: "Anda masih boleh meneruskan permohonan anda. Keputusan kelayakan akhir akan ditentukan oleh agensi kerajaan yang berkaitan.",
+          proceed: "Teruskan Penghantaran",
+        },
       },
 
       actions: {

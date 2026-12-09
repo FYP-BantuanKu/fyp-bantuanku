@@ -625,6 +625,16 @@ const en = {
         notAssessed: "Your preliminary eligibility will be assessed before submission.",
 
         disclaimer: "This preliminary assessment is provided by BantuanKu and does not represent an official STR application decision.",
+
+        submissionConfirmation: {
+          title: "Preliminary Eligibility Notice",
+
+          potentially_ineligible: "Based on the information provided, you may not meet the eligibility criteria for this program.",
+          insufficient_information: "There is insufficient information to determine your preliminary eligibility for this program.",
+          manual_verification: "Your eligibility requires further verification by the relevant government agency.",
+          disclaimer: "You may still proceed with your application. The final eligibility decision will be made by the relevant government agency.",
+          proceed: "Proceed with Submission",
+        },
       },
 
       actions: {
@@ -707,7 +717,7 @@ const en = {
           applicationDetails: "Application Details",
           applicantInformation: "Applicant Information",
           applicationReadiness: "Application Readiness",
-          programSpecificInformation: "Programme-Specific Information",
+          programSpecificInformation: "Program-Specific Information",
           supportingDocuments: "Supporting Documents",
           preliminaryEligibility: "Preliminary Eligibility",
           applicationReview: "Application Review",
@@ -736,7 +746,7 @@ const en = {
           address: "Residential Address",
           household: "Household Information",
           householdMembers: "Household Members",
-          programSpecificData: "Programme-Specific Information",
+          programSpecificData: "Program-Specific Information",
 
           complete: "Complete",
           incomplete: "Incomplete",
@@ -781,7 +791,7 @@ const en = {
           submissionUncertain: "The JKM submission could not be confirmed. Please check your application status before trying again.",
           invalidConfirmation: "The JKM service returned an invalid submission confirmation. Please check your application status.",
 
-          invalidProgram: "Unsupported JKM aid programme.",
+          invalidProgram: "Unsupported JKM aid program.",
           invalidSubmissionState: "Invalid JKM external submission state.",
 
           alreadySubmittedTitle: "Application Already Submitted",
@@ -869,7 +879,7 @@ const en = {
 
             fields: {
               receivesOtherJkmMonthlyAssistance: "Are you currently receiving other monthly assistance from JKM?",
-              currentJkmAssistanceProgram: "Current JKM Assistance Programme",
+              currentJkmAssistanceProgram: "Current JKM Assistance Program",
 
               economicHardship: "Are you experiencing economic hardship?",
               healthRelatedNeeds: "Do you have additional health-related needs?",
@@ -880,7 +890,7 @@ const en = {
             },
 
             validation: {
-              currentProgramRequired: "Please provide the name of your current JKM assistance programme.",
+              currentProgramRequired: "Please provide the name of your current JKM assistance program.",
               inconsistentAssistance: "Please review your existing JKM assistance declaration.",
               circumstancesDescriptionRequired: "Please describe the other circumstances.",
             },

@@ -41,7 +41,6 @@ import ApplicantInformationSection from "../../../components/applications/shared
 import ApplicationReadinessSection from "../../../components/applications/shared/ApplicationReadinessSection";
 import SupportingDocumentsSection from "../../../components/applications/shared/SupportingDocumentsSection";
 import PreliminaryEligibilitySection from "../../../components/applications/shared/PreliminaryEligibilitySection";
-import ApplicationDetailsSection from "../../../components/applications/shared/ApplicationDetailsSection";
 import SubmissionConfirmationSection from "../../../components/applications/shared/SubmissionConfirmationSection";
 import ApplicationSubmissionActions from "../../../components/applications/shared/ApplicationSubmissionActions";
 import ApplicationAutosaveIndicator from "../../../components/applications/shared/ApplicationAutosaveIndicator";
@@ -79,7 +78,6 @@ function StrApplicationContent({
   const { t } = useTranslation();
 
   const submission = useApplicationSubmission<StrSubmissionResult>(getStrExternalSubmissionState);
-  const sections = useApplicationSections();
 
   const {
     application,
@@ -113,9 +111,11 @@ function StrApplicationContent({
     applicationLocked,
   } = submission;
 
+  const sections = useApplicationSections({
+    alreadySubmitted
+  });
+
   const {
-    showApplicationDetails,
-    setShowApplicationDetails,
     showApplicantDetails,
     setShowApplicantDetails,
     showReadiness,
@@ -239,7 +239,6 @@ function StrApplicationContent({
         );
 
         applyConfirmation(result, strApplication);
-        setShowConfirmationDetails(true);
       }
     } catch (err) {
       setError(
@@ -264,7 +263,6 @@ function StrApplicationContent({
     setExternalSubmissionState,
     setPreliminaryEligibility,
     applyConfirmation,
-    setShowConfirmationDetails,
     loadApplicationSupportingDocuments,
     waitForDocumentsAutosave,
   ]);
@@ -391,7 +389,6 @@ function StrApplicationContent({
           );
 
       applyConfirmation(result, application);
-      setShowConfirmationDetails(true);
 
       // Reload the saved documents after submission
       await loadApplicationSupportingDocuments(
@@ -453,34 +450,47 @@ function StrApplicationContent({
               )
           }
           actions={
-            <ApplicationSubmissionActions
-                provider="str"
-                mode={mode}
-                canSubmit={canSubmit}
-                submitting={submitting}
-                refreshing={loading}
-                saving={documentsBusy || leaving}
-                onSubmit={handleSubmit}
-            />
+              mode !== "submitted" && (
+                  <ApplicationSubmissionActions
+                      provider="str"
+                      mode={mode}
+                      canSubmit={canSubmit}
+                      submitting={submitting}
+                      refreshing={loading}
+                      saving={documentsBusy || leaving}
+                      onSubmit={handleSubmit}
+                  />
+              )
           }
       >
         <ApplicationSummaryCard
             provider="str"
             application={application}
+            confirmation={confirmation}
         />
+
+        <SubmissionConfirmationSection
+            provider="str"
+            confirmation={confirmation}
+            alreadySubmitted={alreadySubmitted}
+            expanded={showConfirmationDetails}
+            onExpandedChange={setShowConfirmationDetails}
+        />
+
+        {!alreadySubmitted && (
+            <ApplicationReadinessSection
+                provider="str"
+                applicant={applicant}
+                expanded={showReadiness}
+                onExpandedChange={setShowReadiness}
+            />
+        )}
 
         <ApplicantInformationSection
             provider="str"
             applicant={applicant}
             expanded={showApplicantDetails}
             onExpandedChange={setShowApplicantDetails}
-        />
-
-        <ApplicationReadinessSection
-            provider="str"
-            applicant={applicant}
-            expanded={showReadiness}
-            onExpandedChange={setShowReadiness}
         />
 
         {application && (
@@ -519,21 +529,6 @@ function StrApplicationContent({
                 onExpandedChange={setShowPreliminaryEligibility}
             />
         )}
-
-        <ApplicationDetailsSection
-            provider="str"
-            application={application}
-            expanded={showApplicationDetails}
-            onExpandedChange={setShowApplicationDetails}
-        />
-
-        <SubmissionConfirmationSection
-            provider="str"
-            confirmation={confirmation}
-            alreadySubmitted={alreadySubmitted}
-            expanded={showConfirmationDetails}
-            onExpandedChange={setShowConfirmationDetails}
-        />
       </ApplicationScreenLayout>
   );
 }

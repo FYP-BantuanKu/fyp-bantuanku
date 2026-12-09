@@ -1223,6 +1223,16 @@ const en = {
       },
 
       readinessProgress: "{{completed}} of {{total}} requirements completed",
+
+      restriction: {
+        title: "Existing Application",
+        description: "You already have another application for this program. This application is read-only until reapplication is permitted.",
+
+        verifying: "Checking application availability...",
+
+        verificationFailedTitle: "Unable to Verify Application",
+        verificationFailedDescription: "Application editing and submission are temporarily disabled. Please refresh and try again.",
+      },
     },
 
     eligibility: {

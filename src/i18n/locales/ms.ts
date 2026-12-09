@@ -1225,6 +1225,16 @@ const ms = {
       },
 
       readinessProgress: "{{completed}} daripada {{total}} keperluan dipenuhi",
+
+      restriction: {
+        title: "Permohonan Sedia Ada",
+        description: "Anda sudah mempunyai permohonan lain untuk program ini. Permohonan ini hanya boleh dilihat sehingga permohonan semula dibenarkan.",
+
+        verifying: "Sedang menyemak ketersediaan permohonan...",
+
+        verificationFailedTitle: "Permohonan Tidak Dapat Disahkan",
+        verificationFailedDescription: "Penyuntingan dan penghantaran permohonan dinyahaktifkan buat sementara waktu. Sila muat semula dan cuba lagi.",
+      },
     },
 
     eligibility: {

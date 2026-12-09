@@ -1230,6 +1230,16 @@ const zh = {
       },
 
       readinessProgress: "已完成 {{completed}}/{{total}} 项要求",
+
+      restriction: {
+        title: "已有申请",
+        description: "您已有此援助计划的其他申请。在允许重新申请之前，此申请仅供查看。",
+
+        verifying: "正在检查是否可以申请...",
+
+        verificationFailedTitle: "无法验证申请",
+        verificationFailedDescription: "申请编辑及提交功能暂时停用。请刷新后重试。",
+      },
     },
 
     eligibility: {

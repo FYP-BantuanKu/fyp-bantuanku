@@ -1,22 +1,36 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 type UseApplicationSectionsOptions = {
+  alreadySubmitted?: boolean;
   confirmationExpanded?: boolean;
 };
 
 export default function useApplicationSections({
+    alreadySubmitted = false,
     confirmationExpanded = false
 }: UseApplicationSectionsOptions = {}) {
-  const [showApplicationDetails, setShowApplicationDetails] = useState(false);
   const [showApplicantDetails, setShowApplicantDetails] = useState(false);
   const [showReadiness, setShowReadiness] = useState(true);
   const [showSupportingDocuments, setShowSupportingDocuments] = useState(false);
   const [showPreliminaryEligibility, setShowPreliminaryEligibility] = useState(false);
   const [showConfirmationDetails, setShowConfirmationDetails] = useState(confirmationExpanded);
+  const [showProgramSpecificData, setShowProgramSpecificData] = useState(true);
+
+  // Collapse application sections when submission is confirmed.
+  useEffect(() => {
+    if (!alreadySubmitted) {
+      return;
+    }
+
+    setShowApplicantDetails(false);
+    setShowReadiness(false);
+    setShowSupportingDocuments(false);
+    setShowPreliminaryEligibility(false);
+    setShowConfirmationDetails(false);
+    setShowProgramSpecificData(false);
+  }, [alreadySubmitted]);
 
   return {
-    showApplicationDetails,
-    setShowApplicationDetails,
     showApplicantDetails,
     setShowApplicantDetails,
     showReadiness,
@@ -26,6 +40,8 @@ export default function useApplicationSections({
     showPreliminaryEligibility,
     setShowPreliminaryEligibility,
     showConfirmationDetails,
-    setShowConfirmationDetails
+    setShowConfirmationDetails,
+    showProgramSpecificData,
+    setShowProgramSpecificData
   };
 }

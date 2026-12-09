@@ -39,6 +39,10 @@ import useApplicationSections from "../../../hooks/applications/useApplicationSe
 import useApplicationSubmission from "../../../hooks/applications/useApplicationSubmission";
 import { useApplicationSupportingDocuments } from "../../../hooks/applications/supportingDocs/useApplicationSupportingDocs";
 
+import { useApplicationAutosave } from "../../../hooks/applications/useApplicationAutosave";
+import { areJkmApplicationDraftsEqual } from "../../../utils/applications/applicationAutosaveUtils";
+import { useApplicationAutosaveNavigation } from "../../../hooks/applications/useApplicationAutosaveNavigation";
+
 import ApplicationScreenLayout from "../../../components/applications/shared/ApplicationScreenLayout";
 import ApplicationSummaryCard from "../../../components/applications/shared/ApplicationSummaryCard";
 import ApplicantInformationSection from "../../../components/applications/shared/ApplicantInformationSection";
@@ -49,12 +53,18 @@ import ApplicationDetailsSection from "../../../components/applications/shared/A
 import SubmissionConfirmationSection from "../../../components/applications/shared/SubmissionConfirmationSection";
 import ApplicationSubmissionActions from "../../../components/applications/shared/ApplicationSubmissionActions";
 import ApplicationDeclaration from "../../../components/applications/shared/ApplicationDeclaration";
+import ApplicationAutosaveIndicator from "../../../components/applications/shared/ApplicationAutosaveIndicator";
+
+import type { ApplicationAutosaveStatus } from "../../../types/applicationAutosave";
 
 import JkmProgramSpecificSection from "../../../components/applications/jkm/JkmProgramSpecificSection";
 
 import ApplicationAlert from "../../../components/ui/Alert";
 
-import { isExistingSubmission } from "../../../utils/applications/applicationUtils";
+import {
+  isApplicationSubmitted,
+  isExistingSubmission,
+} from "../../../utils/applications/applicationUtils";
 
 import { getSavedEligibilityAnswers } from "../../../services/eligibility/eligibilityQuestionnaireService";
 
@@ -149,8 +159,8 @@ function JkmApplicationContent({
     application,
     canEdit,
     busy,
-    alreadySubmitted,
-    requiresRecovery,
+    submissionStateVerified,
+    applicationLocked,
     operationRef,
     refreshSubmissionState,
     setShowSupportingDocuments,
@@ -168,15 +178,16 @@ function JkmApplicationContent({
     documentsBusy,
     documentsError,
     documentsHaveUnsavedChanges,
+    documentsAutosaveStatus,
 
     loadApplicationSupportingDocuments,
     saveApplicationSupportingDocuments,
 
+    flushDocumentsAutosave,
+    waitForDocumentsAutosave,
+
     handleToggleDocument,
-    handleDiscardSupportingDocuments,
-    handleSaveSupportingDocuments,
     handleRetrySupportingDocuments,
-    handleRefresh
   } = supportingDocuments;
 
   const [applicant, setApplicant] = useState<JkmApplicantReview | null>(null);
@@ -184,9 +195,96 @@ function JkmApplicationContent({
   const [showProgramSpecificData, setShowProgramSpecificData] = useState(true);
   const latestApplicationDataRef = useRef<JkmApplicationDraftData | null>(null);
 
-  useEffect(() => {
-    latestApplicationDataRef.current = applicationData;
-  }, [applicationData]);
+  // Persist program-specific draft data
+  const persistProgramSpecificData = useCallback(
+      async (data: JkmApplicationDraftData | null): Promise<void> => {
+        const currentApplication = applicationRef.current;
+
+        if (!currentApplication || !data) {
+          throw new Error(
+              "Application draft data is unavailable."
+          );
+        }
+
+        await saveJkmApplicationData(
+            currentApplication.id,
+            data
+        );
+      },
+      [applicationRef]
+  );
+
+  const {
+    status: programDataAutosaveStatus,
+    hasUnsavedChanges: programDataHasUnsavedChanges,
+    isSaving: programDataAutosaving,
+
+    initialize: initializeProgramDataAutosave,
+    update: updateProgramDataAutosave,
+    flush: flushProgramDataAutosave,
+    waitForPendingSave: waitForProgramDataAutosave,
+  } = useApplicationAutosave<JkmApplicationDraftData | null>({
+    enabled:
+        !!application &&
+        submissionStateVerified &&
+        !applicationLocked &&
+        !loading,
+
+    onSave: persistProgramSpecificData,
+    isEqual: areJkmApplicationDraftsEqual,
+  });
+
+  // Flush both application autosave queues
+  const flushApplicationAutosave = useCallback(
+      async (): Promise<boolean> => {
+        const results = await Promise.all([
+          flushProgramDataAutosave(),
+          flushDocumentsAutosave(),
+        ]);
+
+        return results.every((saved) => saved);
+      },
+      [
+        flushProgramDataAutosave,
+        flushDocumentsAutosave,
+      ]
+  );
+
+  const applicationHasUnsavedChanges =
+      programDataHasUnsavedChanges ||
+      documentsHaveUnsavedChanges;
+
+  const { leaving } = useApplicationAutosaveNavigation({
+    hasUnsavedChanges: applicationHasUnsavedChanges,
+
+    isSaving:
+        programDataAutosaving ||
+        documentsSaving,
+
+    busy: busy || documentsBusy,
+
+    operationRef,
+    flush: flushApplicationAutosave,
+  });
+
+  // Combine program-specific and supporting document autosave statuses
+  const autosaveStatuses = [
+    programDataAutosaveStatus,
+    documentsAutosaveStatus,
+  ];
+
+  const applicationAutosaveStatus: ApplicationAutosaveStatus =
+      autosaveStatuses.includes("error")
+          ? "error"
+          : autosaveStatuses.includes("saving")
+              ? "saving"
+              : autosaveStatuses.includes("pending") ||
+              programDataHasUnsavedChanges ||
+              documentsHaveUnsavedChanges
+                  ? "pending"
+                  : autosaveStatuses.includes("saved")
+                      ? "saved"
+                      : "idle";
 
   const loadApplication = useCallback(async () => {
     if (operationRef.current) {
@@ -196,6 +294,11 @@ function JkmApplicationContent({
     operationRef.current = true;
 
     try {
+      await Promise.all([
+        waitForProgramDataAutosave(),
+        waitForDocumentsAutosave(),
+      ]);
+
       setLoading(true);
       setError(null);
       setSubmissionStateVerified(false);
@@ -254,6 +357,19 @@ function JkmApplicationContent({
       latestApplicationDataRef.current = initializedApplicationData;
       setApplicationData(initializedApplicationData);
 
+      // Establish the persisted baseline
+      initializeProgramDataAutosave(savedApplicationData);
+
+      // Schedule persistence of newly prefilled application data
+      if (
+          initializedApplicationData &&
+          !savedApplicationData
+      ) {
+        updateProgramDataAutosave(
+            initializedApplicationData
+        );
+      }
+
       setDeclarationAccepted(false);
       setSubmissionStateVerified(true);
 
@@ -298,6 +414,10 @@ function JkmApplicationContent({
     applyConfirmation,
     setShowConfirmationDetails,
     loadApplicationSupportingDocuments,
+    initializeProgramDataAutosave,
+    updateProgramDataAutosave,
+    waitForProgramDataAutosave,
+    waitForDocumentsAutosave,
   ]);
 
   useEffect(() => {
@@ -835,19 +955,10 @@ function JkmApplicationContent({
       applicant?.profileReady === true &&
       programSpecificDataComplete;
 
-  const canSave =
-      canEdit &&
-      !documentsBusy &&
-      documentsLoaded &&
-      (
-          applicationData?.programCode === "BA" ||
-          applicationData?.programCode === "BAT" ||
-          applicationData?.programCode === "BPT" ||
-          applicationData?.programCode === "BWE"
-      );
-
   const canSubmit =
+      !leaving &&
       !documentsBusy &&
+      !(applicationLocked && applicationHasUnsavedChanges) &&
       getCanSubmit(
           applicationReady && documentsLoaded,
           declarationAccepted
@@ -866,9 +977,21 @@ function JkmApplicationContent({
       return;
     }
 
-    setApplicationData(data);
+    if (
+        areJkmApplicationDraftsEqual(
+            latestApplicationDataRef.current,
+            data
+        )
+    ) {
+      return;
+    }
+
     latestApplicationDataRef.current = data;
+
+    setApplicationData(data);
     setDeclarationAccepted(false);
+
+    updateProgramDataAutosave(data);
   };
 
   // Update declaration acceptance
@@ -887,14 +1010,12 @@ function JkmApplicationContent({
     setDeclarationAccepted(accepted);
   };
 
-  const handleSaveDraft = async () => {
-    const dataToSave = latestApplicationDataRef.current;
-
+  // Refresh without silently discarding unsaved application changes
+  const handleApplicationRefresh = async (): Promise<void> => {
     if (
-        !application ||
-        !dataToSave ||
-        !canSave ||
+        busy ||
         documentsBusy ||
+        leaving ||
         operationRef.current
     ) {
       return;
@@ -904,52 +1025,96 @@ function JkmApplicationContent({
 
     try {
       setSaving(true);
-      setError(null);
 
-      const submissionState =
-          await getJkmExternalSubmissionState(
-              application.id
-          );
+      if (application && applicationHasUnsavedChanges) {
+        if (applicationLocked) {
+          const result = await refreshSubmissionState(application.id);
 
-      setExternalSubmissionState(submissionState);
-      setSubmissionStateVerified(true);
+          if (!result.verified) {
+            Alert.alert(
+                t("applications.jkm.messages.attentionRequired"),
+                t("applications.autosave.saveFailed")
+            );
 
-      if (isExistingSubmission(submissionState)) {
-        throw new Error(
-            "applications.jkm.messages.applicationLocked"
-        );
+            return;
+          }
+
+          const externallyLocked =
+              isExistingSubmission(result.state) ||
+              isApplicationSubmitted(application.status, result.state);
+
+          if (!externallyLocked) {
+            return;
+          }
+
+          const discardConfirmed = await new Promise<boolean>((resolve) => {
+            Alert.alert(
+                t("applications.autosave.conflictTitle"),
+                t("applications.autosave.conflictDescription"),
+                [
+                  {
+                    text: t("common.cancel"),
+                    style: "cancel",
+                    onPress: () => resolve(false),
+                  },
+                  {
+                    text: t("applications.autosave.discardAndRefresh"),
+                    style: "destructive",
+                    onPress: () => resolve(true),
+                  },
+                ],
+                { cancelable: false }
+            );
+          });
+
+          if (!discardConfirmed) {
+            return;
+          }
+        } else {
+          const saved = await flushApplicationAutosave();
+
+          if (!saved) {
+            await refreshSubmissionState(application.id);
+
+            Alert.alert(
+                t("applications.jkm.messages.attentionRequired"),
+                t("applications.autosave.saveFailed")
+            );
+
+            return;
+          }
+        }
       }
+    } finally {
+      operationRef.current = false;
+      setSaving(false);
+    }
 
-      const savedData =
-          await saveJkmApplicationData(
-              application.id,
-              dataToSave
-          );
+    await loadApplication();
+  };
 
-      latestApplicationDataRef.current = savedData;
-      setApplicationData(savedData);
+  // Retry failed application autosave operations
+  const handleRetryAutosave = async (): Promise<void> => {
+    if (
+        !application ||
+        !canEdit ||
+        documentsBusy ||
+        leaving ||
+        operationRef.current
+    ) {
+      return;
+    }
 
-      // Save supporting document selection
-      await saveApplicationSupportingDocuments(application.id);
+    operationRef.current = true;
 
-      Alert.alert(
-          t("applications.jkm.buttons.saveDraft"),
-          t("applications.jkm.messages.draftSaved")
-      );
-    } catch (err) {
-      const message =
-          err instanceof Error
-              ? err.message
-              : "applications.jkm.messages.draftSaveError";
+    try {
+      setSaving(true);
 
-      setError(message);
+      const saved = await flushApplicationAutosave();
 
-      await refreshSubmissionState(application.id);
-
-      Alert.alert(
-          t("applications.jkm.messages.attentionRequired"),
-          t(message, { defaultValue: message })
-      );
+      if (!saved) {
+        await refreshSubmissionState(application.id);
+      }
     } finally {
       operationRef.current = false;
       setSaving(false);
@@ -982,6 +1147,16 @@ function JkmApplicationContent({
       setExternalSubmissionState(submissionState);
       setSubmissionStateVerified(true);
 
+      // Prevent recovery from overwriting unsaved application changes
+      if (
+          isExistingSubmission(submissionState) &&
+          applicationHasUnsavedChanges
+      ) {
+        throw new Error(
+            "applications.autosave.conflictDescription"
+        );
+      }
+
       if (!isExistingSubmission(submissionState)) {
         if (
             !latestApplicationData ||
@@ -996,14 +1171,18 @@ function JkmApplicationContent({
           );
         }
 
-        await saveJkmApplicationData(
-            application.id,
-            latestApplicationData
-        );
+        // Ensure all program-specific changes are persisted
+        const programDataSaved =
+            await flushProgramDataAutosave();
+
+        if (!programDataSaved) {
+          throw new Error(
+              "applications.jkm.messages.draftSaveError"
+          );
+        }
 
         // Save supporting documents before submission
         await saveApplicationSupportingDocuments(application.id);
-
 
         let eligibilityAnswers: ProgramEligibilityAnswers = {};
 
@@ -1302,27 +1481,31 @@ function JkmApplicationContent({
           programCode={programCode}
           loading={loading}
           error={error}
+          onRefresh={handleApplicationRefresh}
+          refreshDisabled={busy || documentsBusy || leaving}
+          autosaveIndicator={
+              application &&
+              (!applicationLocked || applicationHasUnsavedChanges) && (
+                  <ApplicationAutosaveIndicator
+                      status={applicationAutosaveStatus}
+                      onRetry={handleRetryAutosave}
+                      disabled={
+                          !canEdit ||
+                          documentsBusy ||
+                          leaving
+                      }
+                  />
+              )
+          }
           actions={
             <ApplicationSubmissionActions
                 provider="jkm"
                 mode={mode}
                 canSubmit={canSubmit}
-                canSave={canSave}
                 submitting={submitting}
                 refreshing={loading}
-                saving={saving || documentsBusy}
+                saving={saving || documentsBusy || leaving}
                 onSubmit={handleSubmit}
-                onRefresh={() => handleRefresh(loadApplication)}
-                onSaveDraft={
-                  (
-                      applicationData?.programCode === "BA" ||
-                      applicationData?.programCode === "BAT" ||
-                      applicationData?.programCode === "BPT" ||
-                      applicationData?.programCode === "BWE"
-                  )
-                      ? handleSaveDraft
-                      : undefined
-                }
             />
           }
       >
@@ -1353,7 +1536,7 @@ function JkmApplicationContent({
               <JkmProgramSpecificSection
                   data={applicationData}
                   onChange={handleProgramSpecificDataChange}
-                  disabled={!canEdit || documentsBusy}
+                  disabled={!canEdit || documentsBusy || leaving}
                   expanded={showProgramSpecificData}
                   onExpandedChange={setShowProgramSpecificData}
               />
@@ -1372,22 +1555,20 @@ function JkmApplicationContent({
                 selectedDocumentIds={selectedDocumentIds}
                 savedDocumentIds={savedDocumentIds}
                 applicationLocked={
-                  alreadySubmitted || requiresRecovery
+                    alreadySubmitted || requiresRecovery
                 }
                 loading={documentsLoading}
                 saving={documentsSaving}
                 loaded={documentsLoaded}
                 error={documentsError}
-                canEdit={canEdit}
+                canEdit={canEdit && !leaving}
                 busy={
-                  busy || !submissionStateVerified
-                }
-                hasUnsavedChanges={
-                  documentsHaveUnsavedChanges
+                    busy ||
+                    documentsBusy ||
+                    !submissionStateVerified ||
+                    leaving
                 }
                 onToggleDocument={handleToggleDocument}
-                onSave={handleSaveSupportingDocuments}
-                onDiscard={handleDiscardSupportingDocuments}
                 onRetry={handleRetrySupportingDocuments}
                 expanded={showSupportingDocuments}
                 onExpandedChange={setShowSupportingDocuments}
@@ -1459,9 +1640,10 @@ function JkmApplicationContent({
                   accepted={declarationAccepted}
                   onChange={handleDeclarationChange}
                   disabled={
-                    !canEdit ||
-                    !documentsLoaded ||
-                    documentsBusy
+                      !canEdit ||
+                      !documentsLoaded ||
+                      documentsBusy ||
+                      leaving
                   }
               />
             </View>

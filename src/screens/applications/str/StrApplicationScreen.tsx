@@ -33,6 +33,7 @@ import type {
 import useApplicationSections from "../../../hooks/applications/useApplicationSections";
 import useApplicationSubmission from "../../../hooks/applications/useApplicationSubmission";
 import { useApplicationSupportingDocuments } from "../../../hooks/applications/supportingDocs/useApplicationSupportingDocs";
+import { useApplicationAutosaveNavigation } from "../../../hooks/applications/useApplicationAutosaveNavigation";
 
 import ApplicationScreenLayout from "../../../components/applications/shared/ApplicationScreenLayout";
 import ApplicationSummaryCard from "../../../components/applications/shared/ApplicationSummaryCard";
@@ -43,6 +44,7 @@ import PreliminaryEligibilitySection from "../../../components/applications/shar
 import ApplicationDetailsSection from "../../../components/applications/shared/ApplicationDetailsSection";
 import SubmissionConfirmationSection from "../../../components/applications/shared/SubmissionConfirmationSection";
 import ApplicationSubmissionActions from "../../../components/applications/shared/ApplicationSubmissionActions";
+import ApplicationAutosaveIndicator from "../../../components/applications/shared/ApplicationAutosaveIndicator";
 
 import {
   isExistingSubmission,
@@ -107,7 +109,8 @@ function StrApplicationContent({
     mode,
     getCanSubmit,
     refreshSubmissionState,
-    applyConfirmation
+    applyConfirmation,
+    applicationLocked,
   } = submission;
 
   const {
@@ -129,8 +132,8 @@ function StrApplicationContent({
     application,
     canEdit,
     busy,
-    alreadySubmitted,
-    requiresRecovery,
+    submissionStateVerified,
+    applicationLocked,
     operationRef,
     refreshSubmissionState,
     setShowSupportingDocuments
@@ -147,16 +150,27 @@ function StrApplicationContent({
     documentsBusy,
     documentsError,
     documentsHaveUnsavedChanges,
+    documentsAutosaveStatus,
 
     loadApplicationSupportingDocuments,
     saveApplicationSupportingDocuments,
 
+    flushDocumentsAutosave,
+    retryDocumentsAutosave,
+    waitForDocumentsAutosave,
+
     handleToggleDocument,
-    handleDiscardSupportingDocuments,
-    handleSaveSupportingDocuments,
     handleRetrySupportingDocuments,
     handleRefresh
   } = supportingDocuments;
+
+  const { leaving } = useApplicationAutosaveNavigation({
+    hasUnsavedChanges: documentsHaveUnsavedChanges,
+    isSaving: documentsSaving,
+    busy: busy || documentsBusy,
+    operationRef,
+    flush: flushDocumentsAutosave,
+  });
 
   const [applicant, setApplicant] =
       useState<StrApplicantReview | null>(null);
@@ -170,6 +184,8 @@ function StrApplicationContent({
     operationRef.current = true;
 
     try {
+      await waitForDocumentsAutosave();
+
       setLoading(true);
       setError(null);
       setSubmissionStateVerified(false);
@@ -249,7 +265,8 @@ function StrApplicationContent({
     setPreliminaryEligibility,
     applyConfirmation,
     setShowConfirmationDetails,
-    loadApplicationSupportingDocuments
+    loadApplicationSupportingDocuments,
+    waitForDocumentsAutosave,
   ]);
 
   useEffect(() => {
@@ -266,11 +283,38 @@ function StrApplicationContent({
       applicant?.householdMembersComplete;
 
   const canSubmit =
+      !leaving &&
       !documentsBusy &&
+      !(applicationLocked && documentsHaveUnsavedChanges) &&
       getCanSubmit(
           applicationReady && documentsLoaded
       ) &&
       (requiresRecovery || documentsLoaded);
+
+  // Retry failed supporting document persistence
+  const handleRetryAutosave = async (): Promise<void> => {
+    if (
+        !application ||
+        !canEdit ||
+        documentsBusy ||
+        leaving ||
+        operationRef.current
+    ) {
+      return;
+    }
+
+    operationRef.current = true;
+
+    try {
+      const saved = await retryDocumentsAutosave();
+
+      if (!saved) {
+        await refreshSubmissionState(application.id);
+      }
+    } finally {
+      operationRef.current = false;
+    }
+  };
 
   // Submit or recover the STR application
   const handleSubmit = async () => {
@@ -296,6 +340,16 @@ function StrApplicationContent({
 
       setExternalSubmissionState(submissionState);
       setSubmissionStateVerified(true);
+
+      // Prevent recovery from overwriting unsaved document selections
+      if (
+          isExistingSubmission(submissionState) &&
+          documentsHaveUnsavedChanges
+      ) {
+        throw new Error(
+            "applications.autosave.conflictDescription"
+        );
+      }
 
       if (!isExistingSubmission(submissionState)) {
         if (
@@ -382,6 +436,22 @@ function StrApplicationContent({
           provider="str"
           loading={loading}
           error={error}
+          onRefresh={() => handleRefresh(loadApplication)}
+          refreshDisabled={busy || documentsBusy || leaving}
+          autosaveIndicator={
+              application &&
+              (!applicationLocked || documentsHaveUnsavedChanges) && (
+                  <ApplicationAutosaveIndicator
+                      status={documentsAutosaveStatus}
+                      onRetry={handleRetryAutosave}
+                      disabled={
+                          !canEdit ||
+                          documentsBusy ||
+                          leaving
+                      }
+                  />
+              )
+          }
           actions={
             <ApplicationSubmissionActions
                 provider="str"
@@ -389,9 +459,8 @@ function StrApplicationContent({
                 canSubmit={canSubmit}
                 submitting={submitting}
                 refreshing={loading}
-                saving={documentsBusy}
+                saving={documentsBusy || leaving}
                 onSubmit={handleSubmit}
-                onRefresh={() => handleRefresh(loadApplication)}
             />
           }
       >
@@ -426,16 +495,14 @@ function StrApplicationContent({
                 saving={documentsSaving}
                 loaded={documentsLoaded}
                 error={documentsError}
-                canEdit={canEdit}
+                canEdit={canEdit && !leaving}
                 busy={
-                    busy || !submissionStateVerified
-                }
-                hasUnsavedChanges={
-                  documentsHaveUnsavedChanges
+                    busy ||
+                    documentsBusy ||
+                    !submissionStateVerified ||
+                    leaving
                 }
                 onToggleDocument={handleToggleDocument}
-                onSave={handleSaveSupportingDocuments}
-                onDiscard={handleDiscardSupportingDocuments}
                 onRetry={handleRetrySupportingDocuments}
                 expanded={showSupportingDocuments}
                 onExpandedChange={setShowSupportingDocuments}

@@ -1,4 +1,4 @@
-import { View } from "react-native";
+import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 
 import CollapsibleSection from "../../layout/CollapsibleSection";
@@ -109,20 +109,16 @@ export default function PreliminaryEligibilitySection({
                     {statusLabel}
                   </Badge>
                 </View>
-            ) : undefined
+            ) : (
+                <Text className="text-sm leading-5 text-muted-foreground">
+                  {notAssessed}
+                </Text>
+            )
           }
       >
-        <View className="gap-3">
-          {assessment && statusLabel ? (
+        <View className="gap-2">
+          {assessment && statusLabel && (
               <>
-                <ApplicationDetailRow
-                    label={t("applications.eligibility.status", {
-                      defaultValue: "Eligibility Status"
-                    })}
-                    value={statusLabel}
-                    fallback={notAvailable}
-                />
-
                 <ApplicationDetailRow
                     label={t("applications.eligibility.criteriaVersion", {
                       defaultValue: "Criteria Version"
@@ -143,10 +139,6 @@ export default function PreliminaryEligibilitySection({
                     fallback={notAvailable}
                 />
               </>
-          ) : (
-              <Alert variant="info">
-                {notAssessed}
-              </Alert>
           )}
 
           <Alert variant="info">

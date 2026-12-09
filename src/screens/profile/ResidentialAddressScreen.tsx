@@ -568,7 +568,7 @@ export default function ResidentialAddressScreen({
                   </Text>
 
                   {saveError ? (
-                      <Text className="text-sm text-destructive">
+                      <Text className="text-sm text-error">
                         {saveError}
                       </Text>
                   ) : null}

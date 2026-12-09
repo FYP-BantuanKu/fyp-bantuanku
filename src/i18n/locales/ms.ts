@@ -1213,6 +1213,8 @@ const ms = {
         conflictDescription: "Permohonan ini tidak lagi boleh disunting kerana penghantaran kepada agensi telah direkodkan. Memuat semula akan membuang perubahan yang belum disimpan.",
         discardAndRefresh: "Buang dan muat semula",
       },
+
+      readinessProgress: "{{completed}} daripada {{total}} keperluan dipenuhi",
     },
 
     eligibility: {

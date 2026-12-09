@@ -1218,6 +1218,8 @@ const zh = {
         conflictDescription: "由于此申请已存在外部提交记录，因此无法继续编辑。刷新将丢弃尚未保存的更改。",
         discardAndRefresh: "丢弃更改并刷新",
       },
+
+      readinessProgress: "已完成 {{completed}}/{{total}} 项要求",
     },
 
     eligibility: {

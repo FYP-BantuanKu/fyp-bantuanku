@@ -1211,6 +1211,8 @@ const en = {
         conflictDescription: "This application is no longer editable because an external submission exists. Refreshing will discard your unsaved changes.",
         discardAndRefresh: "Discard and refresh",
       },
+
+      readinessProgress: "{{completed}} of {{total}} requirements completed",
     },
 
     eligibility: {

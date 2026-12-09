@@ -115,7 +115,7 @@ export default function SupportingDocumentsSection({
             </View>
           }
       >
-        <View className="gap-3">
+        <View className="gap-2">
           {!applicationLocked && (
               <View className="gap-1">
                 <Text className="text-sm leading-5 text-foreground">
@@ -128,7 +128,7 @@ export default function SupportingDocumentsSection({
               </View>
           )}
 
-          {loading && (
+          {loading && !expanded && (
               <View
                   className="items-center gap-2 py-4"
                   accessibilityState={{ busy: true }}
@@ -200,7 +200,7 @@ export default function SupportingDocumentsSection({
 
                   const documentContent = (
                       <>
-                        <View className="mr-3 h-10 w-10 items-center justify-center rounded-lg bg-secondary">
+                        <View className="mr-3 h-8 w-8 shrink-0 items-center justify-center">
                           <FileText
                               size={20}
                               color="#626775"
@@ -208,11 +208,11 @@ export default function SupportingDocumentsSection({
                         </View>
 
                         <View className="flex-1 gap-1">
-                          <Text className="text-sm font-semibold text-foreground">
+                          <Text className="text-sm font-medium text-foreground">
                             {documentTypeLabel}
                           </Text>
 
-                          <Text className="text-sm text-muted-foreground">
+                          <Text className="text-xs text-muted-foreground">
                             {document.original_filename}
                           </Text>
 

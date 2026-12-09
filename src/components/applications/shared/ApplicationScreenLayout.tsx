@@ -28,6 +28,7 @@ type ApplicationScreenLayoutProps = {
   actions?: ReactNode;
   onRefresh?: () => void | Promise<void>;
   refreshDisabled?: boolean;
+  autosaveIndicator?: ReactNode;
 };
 
 export default function ApplicationScreenLayout({
@@ -38,6 +39,7 @@ export default function ApplicationScreenLayout({
     children,
     actions,
     onRefresh,
+    autosaveIndicator,
     refreshDisabled = false
 }: ApplicationScreenLayoutProps) {
   const { t } = useTranslation();
@@ -122,8 +124,9 @@ export default function ApplicationScreenLayout({
                 {children}
               </ScrollView>
 
-              {actions && (
-                  <View className="border-t border-border bg-background pb-4 pt-3">
+              {(actions || autosaveIndicator) && (
+                  <View className="gap-2 border-t border-border bg-background pb-4 pt-3">
+                    {autosaveIndicator}
                     {actions}
                   </View>
               )}

@@ -54,6 +54,7 @@ import SubmissionConfirmationSection from "../../../components/applications/shar
 import ApplicationSubmissionActions from "../../../components/applications/shared/ApplicationSubmissionActions";
 import ApplicationDeclaration from "../../../components/applications/shared/ApplicationDeclaration";
 import ApplicationAutosaveIndicator from "../../../components/applications/shared/ApplicationAutosaveIndicator";
+import ApplicationRestrictionNotice from "../../../components/applications/shared/ApplicationRestrictionNotice";
 
 import type { ApplicationAutosaveStatus } from "../../../types/applicationAutosave";
 
@@ -131,7 +132,12 @@ function JkmApplicationContent({
     mode,
     getCanSubmit,
     refreshSubmissionState,
-    applyConfirmation
+    applyConfirmation,
+
+    restrictionVerified,
+    restrictionCheckFailed,
+    restrictedByExistingApplication,
+    refreshApplicationRestriction,
   } = submission;
 
   const sections = useApplicationSections({
@@ -164,7 +170,8 @@ function JkmApplicationContent({
     operationRef,
     refreshSubmissionState,
     setShowSupportingDocuments,
-    onSelectionChange: () => setDeclarationAccepted(false)
+    onSelectionChange: () => setDeclarationAccepted(false),
+    refreshApplicationRestriction,
   });
 
   const {
@@ -344,13 +351,28 @@ function JkmApplicationContent({
       setExternalSubmissionState(submissionState);
       setPreliminaryEligibility(eligibilitySnapshot);
 
+      // Determine whether the application can be edited
+      let canInitializeApplication = false;
+
+      if (
+          !isExistingSubmission(submissionState) &&
+          jkmApplication.status !== "simulated_submitted"
+      ) {
+        const restriction =
+            await refreshApplicationRestriction(jkmApplication);
+
+        canInitializeApplication =
+            restriction.verified &&
+            !restriction.blocked;
+      }
+
+      // Preserve existing data without initializing restricted drafts
       const initializedApplicationData =
           savedApplicationData ??
           (
-              isExistingSubmission(submissionState) ||
-              jkmApplication.status === "simulated_submitted"
-                  ? null
-                  : await buildPrefilledJkmApplicationData(programCode)
+              canInitializeApplication
+                  ? await buildPrefilledJkmApplicationData(programCode)
+                  : null
           );
 
       latestApplicationDataRef.current = initializedApplicationData;
@@ -361,6 +383,7 @@ function JkmApplicationContent({
 
       // Schedule persistence of newly prefilled application data
       if (
+          canInitializeApplication &&
           initializedApplicationData &&
           !savedApplicationData
       ) {
@@ -415,6 +438,7 @@ function JkmApplicationContent({
     updateProgramDataAutosave,
     waitForProgramDataAutosave,
     waitForDocumentsAutosave,
+    refreshApplicationRestriction,
   ]);
 
   useEffect(() => {
@@ -875,7 +899,7 @@ function JkmApplicationContent({
       Number.isFinite(bweSupportingHouseholdMonthlyIncome) &&
       bweSupportingHouseholdMonthlyIncome >= 0;
 
-// BWE supporting household size validation
+  // BWE supporting household size validation
   const bweSupportingHouseholdSize =
       bweData?.familyOrCaregiverHouseholdSize;
 
@@ -1036,12 +1060,29 @@ function JkmApplicationContent({
             return;
           }
 
-          const externallyLocked =
+          let externallyLocked =
               isExistingSubmission(result.state) ||
               isApplicationSubmitted(application.status, result.state);
 
           if (!externallyLocked) {
-            return;
+            const restriction =
+                await refreshApplicationRestriction(application);
+
+            if (!restriction.verified) {
+              Alert.alert(
+                  t("applications.restriction.verificationFailedTitle"),
+                  t("applications.restriction.verificationFailedDescription")
+              );
+
+              return;
+            }
+
+            externallyLocked = restriction.blocked;
+
+            // Preserve unsaved changes and allow autosave to resume
+            if (!externallyLocked) {
+              return;
+            }
           }
 
           const discardConfirmed = await new Promise<boolean>((resolve) => {
@@ -1155,6 +1196,22 @@ function JkmApplicationContent({
       }
 
       if (!isExistingSubmission(submissionState)) {
+        // Revalidate application restrictions before a new submission
+        const restriction =
+            await refreshApplicationRestriction(application);
+
+        if (!restriction.verified) {
+          throw new Error(
+              "applications.restriction.verificationFailedDescription"
+          );
+        }
+
+        if (restriction.blocked) {
+          throw new Error(
+              "applications.restriction.description"
+          );
+        }
+
         if (
             !latestApplicationData ||
             !applicationReady ||
@@ -1547,6 +1604,14 @@ function JkmApplicationContent({
             confirmation={confirmation}
         />
 
+        {application && !alreadySubmitted && !requiresRecovery && (
+            <ApplicationRestrictionNotice
+                restrictionVerified={restrictionVerified}
+                restrictionCheckFailed={restrictionCheckFailed}
+                restrictedByExistingApplication={restrictedByExistingApplication}
+            />
+        )}
+
         <SubmissionConfirmationSection
             provider="jkm"
             confirmation={confirmation}
@@ -1555,7 +1620,7 @@ function JkmApplicationContent({
             onExpandedChange={setShowConfirmationDetails}
         />
 
-        {applicationLocked && (
+        {(alreadySubmitted || requiresRecovery) && (
             <Text className="text-xs text-muted-foreground">
               {t("applications.jkm.messages.applicationLocked")}
             </Text>

@@ -26,37 +26,27 @@ export default function Input({
   return (
       <View className="w-full">
         {label && (
-            <View className="mb-2 flex-row">
-              <Text className="text-base font-medium text-foreground">
-                {label}
-              </Text>
+            <Text className="mb-2 text-sm font-medium text-foreground">
+              {label}
 
               {required && (
-                  <Text className="ml-1 text-accent-red">
-                    *
+                  <Text className="text-accent-red">
+                    {" *"}
                   </Text>
               )}
-            </View>
+            </Text>
         )}
 
         <View
             className={`
-              min-h-14
+              min-h-12
               flex-row
               items-center
               rounded-xl
               border
               px-4
-              ${
-                isDisabled 
-                  ? "border-border bg-muted opacity-60"
-                  : "border-border bg-background"  
-              }
-              ${
-                error
-                  ? "border-accent-red"
-                  : ""
-              }
+              ${isDisabled ? "bg-secondary" : "bg-background"}
+              ${error ? "border-accent-red" : "border-border"}
             `}
         >
           <TextInput
@@ -71,6 +61,7 @@ export default function Input({
               }
               className={`
                 flex-1
+                min-w-0
                 py-3
                 text-base
                 ${isDisabled ? "text-muted-foreground" : "text-foreground"}

@@ -7,7 +7,10 @@ import type { ApplicationSummary } from "../../../types/applications";
 import { useSupportingDocuments } from "./useSupportingDocuments";
 
 import type {
-  SubmissionStateRefreshResult,
+  SubmissionStateRefreshResult
+} from "../useApplicationSubmission";
+import type {
+  ApplicationRestrictionRefreshResult
 } from "../useApplicationSubmission";
 
 import {
@@ -33,6 +36,10 @@ type ApplicationSupportingDocumentsOptions = {
       applicationId: string
   ) => Promise<SubmissionStateRefreshResult>;
 
+  refreshApplicationRestriction: (
+      application: ApplicationSummary
+  ) => Promise<ApplicationRestrictionRefreshResult>;
+
   submissionStateVerified: boolean;
   applicationLocked: boolean;
 };
@@ -45,6 +52,7 @@ export const useApplicationSupportingDocuments = ({
   applicationLocked,
   operationRef,
   refreshSubmissionState,
+  refreshApplicationRestriction,
   setShowSupportingDocuments,
   onSelectionChange
 }: ApplicationSupportingDocumentsOptions) => {
@@ -184,12 +192,29 @@ export const useApplicationSupportingDocuments = ({
             return;
           }
 
-          const externallyLocked =
+          let externallyLocked =
               isExistingSubmission(result.state) ||
               isApplicationSubmitted(application.status, result.state);
 
           if (!externallyLocked) {
-            return;
+            const restriction =
+                await refreshApplicationRestriction(application);
+
+            if (!restriction.verified) {
+              Alert.alert(
+                  t("applications.restriction.verificationFailedTitle"),
+                  t("applications.restriction.verificationFailedDescription")
+              );
+
+              return;
+            }
+
+            externallyLocked = restriction.blocked;
+
+            // Preserve unsaved changes and allow autosave to resume
+            if (!externallyLocked) {
+              return;
+            }
           }
 
           const discardConfirmed = await new Promise<boolean>((resolve) => {

@@ -1,6 +1,6 @@
 import { Text, View } from "react-native";
 import {
-  Check,
+  CircleCheck,
   AlertCircle,
   Minus,
 } from "lucide-react-native";
@@ -24,17 +24,11 @@ export default function ApplicationReadinessRow({
     notRequiredLabel,
     className = ""
 }: ApplicationReadinessRowProps) {
-  const indicatorClassName = notRequired
-      ? "bg-gray-100"
-      : complete
-          ? "bg-green-100"
-          : "bg-amber-100";
-
   const statusClassName = notRequired
       ? "text-muted-foreground"
       : complete
-          ? "text-green-700"
-          : "text-amber-700";
+          ? "text-success-dark"
+          : "text-warning-dark";
 
   const statusLabel = notRequired
       ? notRequiredLabel ?? "Not required"
@@ -44,37 +38,22 @@ export default function ApplicationReadinessRow({
 
   return (
       <View
-          className={`
-            flex-row
-            items-center
-            gap-3
-            py-2
-            ${className}
-          `}
+          className={`flex-row items-center gap-2.5 py-1 ${className}`}
       >
-        <View
-            className={`
-              h-6
-              w-6
-              items-center
-              justify-center
-              rounded-full
-              ${indicatorClassName}
-            `}
-        >
+        <View className="h-5 w-5 shrink-0 items-center justify-center">
           {notRequired ? (
               <Minus
-                  size={14}
-                  color="#6B7280"
+                  size={18}
+                  color="#626775"
               />
           ) : complete ? (
-              <Check
-                  size={14}
-                  color="#15803D"
+              <CircleCheck
+                  size={18}
+                  color="#16A34A"
               />
           ) : (
               <AlertCircle
-                  size={14}
+                  size={18}
                   color="#B45309"
               />
           )}
@@ -85,12 +64,7 @@ export default function ApplicationReadinessRow({
         </Text>
 
         <Text
-            className={`
-              text-right
-              text-xs
-              font-medium
-              ${statusClassName}
-            `}
+            className={`max-w-[35%] shrink text-right text-xs font-medium ${statusClassName}`}
         >
           {statusLabel}
         </Text>

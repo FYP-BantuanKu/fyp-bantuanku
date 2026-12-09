@@ -8,12 +8,14 @@ import type {
 } from "../../types/applications";
 
 import type { PreliminaryEligibilitySnapshot } from "../../types/eligibility";
+import { getMyApplications } from "../../services/applications/applicationServices";
 
 import {
   isApplicationSubmitted,
   isExistingSubmission,
   getApplicationSubmissionActionMode,
-  canSubmitApplication
+  canSubmitApplication,
+  hasBlockingExternalApplication
 } from "../../utils/applications/applicationUtils";
 
 type ApplicationSubmissionResult = StrSubmissionResult | JkmSubmissionResult;
@@ -22,6 +24,15 @@ export type SubmissionStateRefreshResult =
     | {
   verified: true;
   state: ExternalSubmissionState | null;
+}
+    | {
+  verified: false;
+};
+
+export type ApplicationRestrictionRefreshResult =
+    | {
+  verified: true;
+  blocked: boolean;
 }
     | {
   verified: false;
@@ -40,6 +51,17 @@ export default function useApplicationSubmission<TConfirmation extends Applicati
   const [preliminaryEligibility, setPreliminaryEligibility] = useState<PreliminaryEligibilitySnapshot | null>(null);
 
   const [submissionStateVerified, setSubmissionStateVerified] = useState(false);
+
+  const [applicationRestriction, setApplicationRestriction] =
+      useState<{
+        applicationId: string;
+        blocked: boolean;
+      } | null>(null);
+
+  const [restrictionCheckFailed, setRestrictionCheckFailed] = useState(false);
+
+  const restrictionRequestIdRef = useRef(0);
+
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -47,6 +69,55 @@ export default function useApplicationSubmission<TConfirmation extends Applicati
 
   const operationRef = useRef(false);
   const applicationRef = useRef<ApplicationSummary | null>(null);
+
+  // Verify whether another application prevents editing or submission
+  const refreshApplicationRestriction = useCallback(async (
+      currentApplication: ApplicationSummary
+  ): Promise<ApplicationRestrictionRefreshResult> => {
+    const requestId = ++restrictionRequestIdRef.current;
+
+    // setApplicationRestriction(null);
+    setRestrictionCheckFailed(false);
+
+    try {
+      const applications = await getMyApplications();
+
+      if (requestId !== restrictionRequestIdRef.current) {
+        return { verified: false };
+      }
+
+      const blocked = hasBlockingExternalApplication(
+          currentApplication,
+          applications
+      );
+
+      setApplicationRestriction({
+        applicationId: currentApplication.id,
+        blocked,
+      });
+
+      return {
+        verified: true,
+        blocked,
+      };
+    } catch (error) {
+      if (requestId !== restrictionRequestIdRef.current) {
+        return { verified: false };
+      }
+
+      setApplicationRestriction(null);
+      setRestrictionCheckFailed(true);
+
+      if (__DEV__) {
+        console.error(
+            "Failed to verify application restriction:",
+            error
+        );
+      }
+
+      return { verified: false };
+    }
+  }, []);
 
   const busy = loading || submitting || saving;
 
@@ -59,12 +130,32 @@ export default function useApplicationSubmission<TConfirmation extends Applicati
       externalSubmissionState
   );
 
+  // Existing submissions must remain accessible for recovery
+  const requiresRestrictionCheck =
+      !!application &&
+      !alreadySubmitted &&
+      !requiresRecovery;
+
+  const restrictionVerified =
+      !requiresRestrictionCheck ||
+      applicationRestriction?.applicationId === application?.id;
+
+  const restrictedByExistingApplication =
+      requiresRestrictionCheck &&
+      restrictionVerified &&
+      applicationRestriction?.blocked === true;
+
   const applicationLocked =
       !submissionStateVerified ||
       requiresRecovery ||
-      alreadySubmitted;
+      alreadySubmitted ||
+      !restrictionVerified ||
+      restrictedByExistingApplication;
 
-  const canEdit = !!application && !applicationLocked && !busy;
+  const canEdit =
+      !!application &&
+      !applicationLocked &&
+      !busy;
 
   const mode = getApplicationSubmissionActionMode(
       alreadySubmitted,
@@ -76,6 +167,17 @@ export default function useApplicationSubmission<TConfirmation extends Applicati
       applicationReady: boolean,
       declarationAccepted = true
   ): boolean => {
+    // Restrict new submissions without affecting recovery
+    if (
+        !requiresRecovery &&
+        (
+            !restrictionVerified ||
+            restrictedByExistingApplication
+        )
+    ) {
+      return false;
+    }
+
     return canSubmitApplication({
       hasApplication: !!application,
       submissionStateVerified,
@@ -174,5 +276,10 @@ export default function useApplicationSubmission<TConfirmation extends Applicati
     getCanSubmit,
     refreshSubmissionState,
     applyConfirmation,
+
+    restrictionVerified,
+    restrictionCheckFailed,
+    restrictedByExistingApplication,
+    refreshApplicationRestriction,
   };
 }

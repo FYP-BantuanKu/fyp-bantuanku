@@ -55,8 +55,8 @@ export default function CollapsibleSection({
       <View
           className={
             hasError
-                ? "overflow-hidden rounded-xl border border-destructive bg-card"
-                : "overflow-hidden rounded-xl border border-border bg-card"
+                ? "overflow-hidden rounded-xl border border-error bg-background"
+                : "overflow-hidden rounded-xl border border-border bg-background"
           }
       >
         <Pressable
@@ -75,7 +75,7 @@ export default function CollapsibleSection({
             <Text
                 className={
                   hasError
-                      ? "text-base font-semibold text-destructive"
+                      ? "text-base font-semibold text-error"
                       : "text-base font-semibold text-foreground"
                 }
             >
@@ -91,7 +91,7 @@ export default function CollapsibleSection({
 
           <View className="flex-row items-center gap-2">
             {hasError && !expanded && (
-                <View className="h-2 w-2 rounded-full bg-destructive" />
+                <View className="h-2 w-2 rounded-full bg-error" />
             )}
 
             {expanded ? (

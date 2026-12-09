@@ -496,6 +496,17 @@ async function claimSubmission(
   );
 
   if (error) {
+    if (
+        error.code === "23505" &&
+        error.message ===
+        "Another application for this program already exists."
+    ) {
+      throw new HttpError(
+          409,
+          "Another application for this program already exists.",
+      );
+    }
+
     logDatabaseError("STR submission claim failed", error);
 
     throw new HttpError(

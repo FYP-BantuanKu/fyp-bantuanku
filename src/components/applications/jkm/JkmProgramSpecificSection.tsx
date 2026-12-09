@@ -1,5 +1,5 @@
-import {Text} from "react-native";
-import {useTranslation} from "react-i18next";
+import { Text } from "react-native";
+import { useTranslation } from "react-i18next";
 
 import CollapsibleSection from "../../layout/CollapsibleSection";
 import BaApplicationForm from "../jkm/forms/BaApplicationForm";
@@ -16,6 +16,7 @@ export type JkmProgramSpecificSectionProps = {
   defaultExpanded?: boolean;
   expanded?: boolean;
   onExpandedChange?: (expanded: boolean) => void;
+  complete: boolean
 };
 
 export default function JkmProgramSpecificSection({
@@ -23,6 +24,7 @@ export default function JkmProgramSpecificSection({
     onChange,
     disabled = false,
     defaultExpanded = true,
+    complete,
     expanded,
     onExpandedChange
 }: JkmProgramSpecificSectionProps) {
@@ -108,6 +110,22 @@ export default function JkmProgramSpecificSection({
           defaultExpanded={defaultExpanded}
           expanded={expanded}
           onExpandedChange={onExpandedChange}
+          summaryAlwaysVisible
+          summary={
+            <Text
+                className={`text-sm font-medium ${
+                    complete
+                        ? "text-success-dark"
+                        : "text-warning-dark"
+                }`}
+            >
+              {t(
+                  complete
+                      ? "applications.jkm.readiness.complete"
+                      : "applications.jkm.readiness.incomplete"
+              )}
+            </Text>
+          }
       >
         {renderProgramForm()}
       </CollapsibleSection>

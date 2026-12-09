@@ -1,6 +1,5 @@
-import { Text, View } from "react-native";
+import { View } from "react-native";
 import { useTranslation } from "react-i18next";
-import { CircleCheck } from "lucide-react-native";
 
 import Button from "../../ui/Button";
 
@@ -97,20 +96,7 @@ export default function ApplicationSubmissionActions({
   };
 
   if (isSubmitted) {
-    return (
-        <View
-            className={`
-              min-h-12 flex-row items-center justify-center
-              gap-2 py-2 ${className}
-            `}
-        >
-          <CircleCheck size={20} color="#16A34A" />
-
-          <Text className="shrink text-center text-sm font-medium text-success-foreground">
-            {t(`applications.${provider}.buttons.alreadySubmitted`)}
-          </Text>
-        </View>
-    );
+    return null;
   }
 
   return (

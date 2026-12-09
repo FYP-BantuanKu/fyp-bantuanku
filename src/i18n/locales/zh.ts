@@ -1202,6 +1202,22 @@ const zh = {
           saveFailed: "无法保存您的文件选择，请重试。",
         },
       },
+
+      autosave: {
+        pending: "有未保存的更改",
+        saving: "正在保存更改...",
+        saved: "所有更改已保存",
+        error: "无法保存更改",
+        retry: "重试",
+        saveFailed: "无法保存您的更改，请重试。",
+        leaveTitle: "未保存的更改",
+        leaveDescription: "无法保存您的更改。如果现在离开，未保存的更改可能会丢失。",
+        leaveWithoutSaving: "不保存并离开",
+        keepEditing: "继续编辑",
+        conflictTitle: "申请已锁定",
+        conflictDescription: "由于此申请已存在外部提交记录，因此无法继续编辑。刷新将丢弃尚未保存的更改。",
+        discardAndRefresh: "丢弃更改并刷新",
+      },
     },
 
     eligibility: {

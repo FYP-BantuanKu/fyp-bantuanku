@@ -1195,6 +1195,22 @@ const en = {
           saveFailed: "Unable to save your document selection. Please try again.",
         },
       },
+
+      autosave: {
+        pending: "Unsaved changes",
+        saving: "Saving changes...",
+        saved: "All changes saved",
+        error: "Unable to save changes",
+        retry: "Retry",
+        saveFailed: "Your changes could not be saved. Please try again.",
+        leaveTitle: "Unsaved changes",
+        leaveDescription: "Your changes could not be saved. Leaving now may discard your unsaved changes.",
+        leaveWithoutSaving: "Leave without saving",
+        keepEditing: "Keep editing",
+        conflictTitle: "Application locked",
+        conflictDescription: "This application is no longer editable because an external submission exists. Refreshing will discard your unsaved changes.",
+        discardAndRefresh: "Discard and refresh",
+      },
     },
 
     eligibility: {

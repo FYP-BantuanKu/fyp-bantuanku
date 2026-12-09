@@ -1197,6 +1197,22 @@ const ms = {
           saveFailed: "Pilihan dokumen tidak dapat disimpan. Sila cuba lagi.",
         },
       },
+
+      autosave: {
+        pending: "Perubahan belum disimpan",
+        saving: "Menyimpan perubahan...",
+        saved: "Semua perubahan telah disimpan",
+        error: "Perubahan tidak dapat disimpan",
+        retry: "Cuba lagi",
+        saveFailed: "Perubahan anda tidak dapat disimpan. Sila cuba lagi.",
+        leaveTitle: "Perubahan belum disimpan",
+        leaveDescription: "Perubahan anda tidak dapat disimpan. Jika anda keluar sekarang, perubahan yang belum disimpan mungkin akan hilang.",
+        leaveWithoutSaving: "Keluar tanpa menyimpan",
+        keepEditing: "Teruskan penyuntingan",
+        conflictTitle: "Permohonan dikunci",
+        conflictDescription: "Permohonan ini tidak lagi boleh disunting kerana penghantaran kepada agensi telah direkodkan. Memuat semula akan membuang perubahan yang belum disimpan.",
+        discardAndRefresh: "Buang dan muat semula",
+      },
     },
 
     eligibility: {

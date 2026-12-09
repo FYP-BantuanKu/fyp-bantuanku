@@ -335,6 +335,9 @@ const programs = {
     applyNow: "Apply Now",
     prepareApplication: "Prepare Application",
 
+    reapply: "Reapply",
+    checkingApplications: "Checking Applications...",
+
     informationDisclaimer:
         "Program information is provided for general guidance. Refer to the relevant government agency for the latest requirements.",
 
@@ -413,7 +416,9 @@ const programs = {
     loadBookmarks: "We couldn't retrieve your saved programs. Please try again.",
     saveBookmark: "We couldn't save this program. Please try again.",
     removeBookmark: "We couldn't remove this saved program. Please try again.",
-    openWebsite: "We couldn't open the official website."
+    openWebsite: "We couldn't open the official website.",
+
+    loadApplications: "Unable to retrieve your existing applications. Please try again.",
   },
 
   content

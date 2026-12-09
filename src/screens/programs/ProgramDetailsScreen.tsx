@@ -39,6 +39,18 @@ import { useRemindersContext } from "../../contexts/RemindersContext";
 import ProgramEligibility from "../../components/programs/ProgramEligibility";
 import type { EligibilityProgramCode } from "../../types/eligibilityQuestions";
 
+import type {
+  ApplicationSummary,
+} from "../../types/applications";
+
+import {
+  getMyApplications,
+} from "../../services/applications/applicationServices";
+
+import {
+  getProgramApplicationActionLabel,
+} from "../../utils/applications/applicationUtils";
+
 type ProgramDetailsScreenProps = NativeStackScreenProps<
     ProgramsStackParamList,
     "ProgramDetails"
@@ -103,7 +115,11 @@ export default function ProgramDetailsScreen({
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState(false);
+  const [applications, setApplications] = useState<ApplicationSummary[]>([]);
+  const [applicationsLoading, setApplicationsLoading] = useState(true);
+  const [applicationsError, setApplicationsError] = useState(false);
 
+  const applicationRequestIdRef = useRef(0);
   const requestIdRef = useRef(0);
 
   const [selectedTab, setSelectedTab] = useState<ProgramDetailsTab>("overview");
@@ -154,6 +170,41 @@ export default function ProgramDetailsScreen({
       }
     }
   }, [programCode]);
+
+  // Retrieve the applicant's existing applications
+  const loadApplications = useCallback(async () => {
+    const requestId = ++applicationRequestIdRef.current;
+
+    setApplicationsLoading(true);
+    setApplicationsError(false);
+
+    try {
+      const result = await getMyApplications();
+
+      if (requestId !== applicationRequestIdRef.current) {
+        return;
+      }
+
+      setApplications(result);
+    } catch (error) {
+      if (requestId !== applicationRequestIdRef.current) {
+        return;
+      }
+
+      setApplicationsError(true);
+
+      if (__DEV__) {
+        console.error(
+            "Failed to load existing applications:",
+            error
+        );
+      }
+    } finally {
+      if (requestId === applicationRequestIdRef.current) {
+        setApplicationsLoading(false);
+      }
+    }
+  }, []);
 
   // Save or remove a program bookmark
   const handleToggleBookmark = useCallback(async (
@@ -342,17 +393,19 @@ export default function ProgramDetailsScreen({
     t,
   ]);
 
-  // Refresh program details, bookmarks and reminders
+  // Refresh program details, bookmarks, reminders and applications
   const handleRefresh = useCallback(async () => {
     await Promise.all([
       loadProgram(true),
       refreshSavedPrograms(),
       refreshReminders(),
+      loadApplications(),
     ]);
   }, [
     loadProgram,
     refreshSavedPrograms,
     refreshReminders,
+    loadApplications,
   ]);
 
   // Assess the selected program
@@ -388,6 +441,14 @@ export default function ProgramDetailsScreen({
 
   // Open the corresponding application form
   const handlePrepareApplication = useCallback(() => {
+    if (
+        !isFocused ||
+        applicationsLoading ||
+        applicationsError
+    ) {
+      return;
+    }
+
     if (programCode === "STR") {
       navigation.navigate("StrApplication");
       return;
@@ -396,46 +457,12 @@ export default function ProgramDetailsScreen({
     navigation.navigate("JkmApplication", {
       programCode,
     });
-  }, [navigation, programCode]);
-
-  // Reassess after successful questionnaire completion
-  useEffect(() => {
-    if (!route.params.refreshEligibility) {
-      refreshEligibilityHandledRef.current = false;
-      return;
-    }
-
-    if (
-        !isFocused ||
-        loading ||
-        refreshing ||
-        eligibilityLoading ||
-        !program ||
-        program.code !== programCode ||
-        refreshEligibilityHandledRef.current
-    ) {
-      return;
-    }
-
-    refreshEligibilityHandledRef.current = true;
-
-    navigation.setParams({
-      refreshEligibility: false,
-    });
-
-    setSelectedTab("eligibility");
-
-    void handleCheckEligibility();
   }, [
-    route.params.refreshEligibility,
     isFocused,
-    loading,
-    refreshing,
-    eligibilityLoading,
-    program,
-    programCode,
+    applicationsLoading,
+    applicationsError,
     navigation,
-    handleCheckEligibility,
+    programCode,
   ]);
 
   // Load program when the route changes
@@ -453,10 +480,34 @@ export default function ProgramDetailsScreen({
     setShowReminderModal(false);
   }, [programCode]);
 
+  // Refresh application availability when returning to program details
+  useEffect(() => {
+    if (!isFocused) {
+      return;
+    }
+
+    void loadApplications();
+
+    return () => {
+      applicationRequestIdRef.current += 1;
+    };
+  }, [
+    isFocused,
+    programCode,
+    loadApplications,
+  ]);
+
   const currentProgram =
       program?.code === programCode
           ? program
           : null;
+
+  const applicationActionLabel = currentProgram
+      ? getProgramApplicationActionLabel(
+          applications,
+          currentProgram.id
+      )
+      : "programs.details.prepareApplication";
 
   const currentReminder = currentProgram
       ? getProgramReminder(currentProgram.id)
@@ -621,9 +672,39 @@ export default function ProgramDetailsScreen({
                   />
               )}
 
-              <ProgramApplicationAction
-                  onPress={handlePrepareApplication}
-              />
+              {applicationsError ? (
+                  <Card>
+                    <Text
+                        accessibilityRole="alert"
+                        className="text-sm leading-5 text-accent-red"
+                    >
+                      {t("programs.errors.loadApplications")}
+                    </Text>
+
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        className="mt-3"
+                        disabled={applicationsLoading}
+                        onPress={() => void loadApplications()}
+                    >
+                      {t("common.retry")}
+                    </Button>
+                  </Card>
+              ) : (
+                  <ProgramApplicationAction
+                      label={
+                        applicationsLoading
+                            ? "programs.details.checkingApplications"
+                            : applicationActionLabel
+                      }
+                      disabled={
+                          applicationsLoading ||
+                          !isFocused
+                      }
+                      onPress={handlePrepareApplication}
+                  />
+              )}
 
               <SetReminderModal
                   visible={showReminderModal}

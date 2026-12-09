@@ -265,7 +265,7 @@ export function filterApplications(
       );
 }
 
-// Determine whether the programme has a supported application screen
+// Determine whether the program has a supported application screen
 export function canOpenApplication(
     application: ApplicationSummary
 ): boolean {

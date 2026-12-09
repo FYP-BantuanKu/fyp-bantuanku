@@ -39,7 +39,7 @@ interface ApplicationRow {
   external_application_submissions?: ExternalSubmissionRow[] | null;
 }
 
-// Validate supported JKM application programmes
+// Validate supported JKM application programs
 function isJkmProgramCode(
     value: unknown,
 ): value is JkmProgramCode {
@@ -51,7 +51,7 @@ function isJkmProgramCode(
   );
 }
 
-// Identify the external provider for a supported programme
+// Identify the external provider for a supported program
 function getExternalProvider(
     programCode: string,
 ): ExternalApplicationProvider | null {
@@ -383,7 +383,7 @@ export async function getOrCreateStrApplication(): Promise<ApplicationSummary> {
 export async function getOrCreateJkmApplication(
     programCode: JkmProgramCode,
 ): Promise<ApplicationSummary> {
-  // Validate the requested JKM programme
+  // Validate the requested JKM program
   if (!isJkmProgramCode(programCode)) {
     throw new Error(
         "Unsupported JKM aid program.",
@@ -392,7 +392,7 @@ export async function getOrCreateJkmApplication(
 
   const profileId = await getCurrentProfileId();
 
-  // Retrieve the requested active JKM aid programme
+  // Retrieve the requested active JKM aid program
   const { data: program, error: programError } = await supabase
       .from("aid_programs")
       .select("id, code, name, agency, is_active")

@@ -96,7 +96,7 @@ export default function BweApplicationForm({
     });
   }, [familyOrCaregiverMonthlyIncome]);
 
-  // Update programme-specific declarations
+  // Update program-specific declarations
   function updateData(
       changes: Partial<BweApplicationSpecificData>,
   ): void {

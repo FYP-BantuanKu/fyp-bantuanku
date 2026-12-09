@@ -94,7 +94,7 @@ export default function ApplicationReadinessSection(
 
   if (props.provider === "jkm") {
     requirements.push({
-      id: "programme",
+      id: "program",
       label: t("applications.jkm.readiness.programSpecificData"),
       complete: props.programSpecificDataComplete
     });

@@ -56,7 +56,7 @@ function areJsonValuesEqual(
   );
 }
 
-// Compare programme-specific application drafts
+// Compare program-specific application drafts
 export function areJkmApplicationDraftsEqual(
     previous: JkmApplicationDraftData | null,
     current: JkmApplicationDraftData | null

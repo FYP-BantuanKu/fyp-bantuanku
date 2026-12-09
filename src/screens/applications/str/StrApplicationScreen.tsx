@@ -45,6 +45,7 @@ import PreliminaryEligibilitySection from "../../../components/applications/shar
 import SubmissionConfirmationSection from "../../../components/applications/shared/SubmissionConfirmationSection";
 import ApplicationSubmissionActions from "../../../components/applications/shared/ApplicationSubmissionActions";
 import ApplicationAutosaveIndicator from "../../../components/applications/shared/ApplicationAutosaveIndicator";
+import ApplicationRestrictionNotice from "../../../components/applications/shared/ApplicationRestrictionNotice";
 
 import {
   isExistingSubmission,
@@ -110,6 +111,11 @@ function StrApplicationContent({
     refreshSubmissionState,
     applyConfirmation,
     applicationLocked,
+
+    restrictionVerified,
+    restrictionCheckFailed,
+    restrictedByExistingApplication,
+    refreshApplicationRestriction,
   } = submission;
 
   const sections = useApplicationSections({
@@ -137,7 +143,8 @@ function StrApplicationContent({
     applicationLocked,
     operationRef,
     refreshSubmissionState,
-    setShowSupportingDocuments
+    setShowSupportingDocuments,
+    refreshApplicationRestriction,
   });
 
   const {
@@ -226,6 +233,15 @@ function StrApplicationContent({
       setApplicant(applicantReview);
       setExternalSubmissionState(submissionState);
       setPreliminaryEligibility(eligibilitySnapshot);
+
+      // Verify restrictions for editable applications
+      if (
+          !isExistingSubmission(submissionState) &&
+          strApplication.status !== "simulated_submitted"
+      ) {
+        await refreshApplicationRestriction(strApplication);
+      }
+
       setSubmissionStateVerified(true);
 
       // Load documents independently of application details
@@ -266,6 +282,7 @@ function StrApplicationContent({
     applyConfirmation,
     loadApplicationSupportingDocuments,
     waitForDocumentsAutosave,
+    refreshApplicationRestriction,
   ]);
 
   useEffect(() => {
@@ -351,6 +368,22 @@ function StrApplicationContent({
       }
 
       if (!isExistingSubmission(submissionState)) {
+        // Revalidate application restrictions before a new submission
+        const restriction =
+            await refreshApplicationRestriction(application);
+
+        if (!restriction.verified) {
+          throw new Error(
+              "applications.restriction.verificationFailedDescription"
+          );
+        }
+
+        if (restriction.blocked) {
+          throw new Error(
+              "applications.restriction.description"
+          );
+        }
+
         if (
             !applicationReady ||
             !documentsLoaded ||
@@ -504,6 +537,14 @@ function StrApplicationContent({
             confirmation={confirmation}
         />
 
+        {application && !alreadySubmitted && !requiresRecovery && (
+            <ApplicationRestrictionNotice
+                restrictionVerified={restrictionVerified}
+                restrictionCheckFailed={restrictionCheckFailed}
+                restrictedByExistingApplication={restrictedByExistingApplication}
+            />
+        )}
+
         <SubmissionConfirmationSection
             provider="str"
             confirmation={confirmation}
@@ -533,9 +574,7 @@ function StrApplicationContent({
                 documents={documents}
                 selectedDocumentIds={selectedDocumentIds}
                 savedDocumentIds={savedDocumentIds}
-                applicationLocked={
-                    alreadySubmitted || requiresRecovery
-                }
+                applicationLocked={applicationLocked}
                 loading={documentsLoading}
                 saving={documentsSaving}
                 loaded={documentsLoaded}

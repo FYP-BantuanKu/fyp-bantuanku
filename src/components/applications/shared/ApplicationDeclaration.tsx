@@ -41,11 +41,11 @@ export default function ApplicationDeclaration({
         className={`
           w-full
           gap-3
-          rounded-2xl
+          rounded-xl
           border
-          bg-card
+          bg-background
           p-4
-          ${error ? "border-red-500" : "border-border"}
+          ${error ? "border-accent-red" : "border-border"}
           ${className}
         `}
       >
@@ -77,8 +77,9 @@ export default function ApplicationDeclaration({
           <View
             className={`
               mt-0.5
-              h-5
-              w-5
+              h-6
+              w-6
+              shrink-0
               items-center
               justify-center
               rounded
@@ -88,7 +89,7 @@ export default function ApplicationDeclaration({
           >
             {accepted && (
                 <Check
-                  size={14}
+                  size={16}
                   color="#FFFFFF"
                   strokeWidth={3}
                 />
@@ -101,7 +102,10 @@ export default function ApplicationDeclaration({
         </Pressable>
 
         {error && (
-            <Text className="text-xs text-red-600">
+            <Text
+                accessibilityRole="alert"
+                className="text-sm text-accent-red"
+            >
               {error}
             </Text>
         )}

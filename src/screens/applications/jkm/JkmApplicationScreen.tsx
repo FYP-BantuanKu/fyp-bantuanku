@@ -42,6 +42,7 @@ import { useApplicationSupportingDocuments } from "../../../hooks/applications/s
 import { useApplicationAutosave } from "../../../hooks/applications/useApplicationAutosave";
 import { areJkmApplicationDraftsEqual } from "../../../utils/applications/applicationAutosaveUtils";
 import { useApplicationAutosaveNavigation } from "../../../hooks/applications/useApplicationAutosaveNavigation";
+import { confirmApplicationSubmission } from "../../../utils/applications/confirmApplicationSubmission";
 
 import ApplicationScreenLayout from "../../../components/applications/shared/ApplicationScreenLayout";
 import ApplicationSummaryCard from "../../../components/applications/shared/ApplicationSummaryCard";
@@ -935,7 +936,7 @@ function JkmApplicationContent({
       bweIncomeDeclarationDetailsValid &&
       bweSpecialConsiderationReasonValid;
 
-  // Determine programme-specific application readiness
+  // Determine program-specific application readiness
   const programSpecificDataComplete =
       applicationData?.programCode === "BA"
           ? baDataComplete
@@ -1418,6 +1419,40 @@ function JkmApplicationContent({
 
         setPreliminaryEligibility(snapshot);
         setShowPreliminaryEligibility(true);
+
+        const requiresEligibilityNotice = snapshot.status !== "potentially_eligible";
+
+        const confirmationDescription =
+            requiresEligibilityNotice
+                ? [
+                  t(
+                      `applications.eligibility.submissionConfirmation.${snapshot.status}`
+                  ),
+                  t(
+                      "applications.eligibility.submissionConfirmation.disclaimer"
+                  ),
+                  t("applications.jkm.messages.confirmDescription"),
+                ].join("\n\n")
+                : t("applications.jkm.messages.confirmDescription");
+
+        const submissionConfirmed =
+            await confirmApplicationSubmission({
+              title: requiresEligibilityNotice
+                  ? t("applications.eligibility.submissionConfirmation.title")
+                  : t("applications.jkm.messages.confirmTitle"),
+
+              description: confirmationDescription,
+
+              cancelLabel: t("common.cancel"),
+
+              confirmLabel: requiresEligibilityNotice
+                  ? t("applications.eligibility.submissionConfirmation.proceed")
+                  : t("applications.jkm.buttons.confirm"),
+            });
+
+        if (!submissionConfirmed) {
+          return;
+        }
       } else {
         const snapshot =
             await getApplicationPreliminaryEligibility(

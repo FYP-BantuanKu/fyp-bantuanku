@@ -1,29 +1,36 @@
-import { View } from "react-native";
+import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
+import { CircleCheck } from "lucide-react-native";
 
 import Button from "../../ui/Button";
 
-import { confirmApplicationSubmission } from "../../../utils/applications/confirmApplicationSubmission";
+import {
+  confirmApplicationSubmission,
+} from "../../../utils/applications/confirmApplicationSubmission";
 
-import type { ApplicationSubmissionActionMode } from "../../../utils/applications/applicationUtils";
-import type { ExternalApplicationProvider } from "../../../types/applications";
+import type {
+  ApplicationSubmissionActionMode,
+} from "../../../utils/applications/applicationUtils";
 
-export type { ApplicationSubmissionActionMode } from "../../../utils/applications/applicationUtils";
+import type {
+  ExternalApplicationProvider,
+} from "../../../types/applications";
+
+export type {
+  ApplicationSubmissionActionMode,
+} from "../../../utils/applications/applicationUtils";
 
 export type ApplicationSubmissionActionsProps = {
   provider: ExternalApplicationProvider;
   mode: ApplicationSubmissionActionMode;
 
   canSubmit: boolean;
-  canSave?: boolean;
 
   submitting?: boolean;
   refreshing?: boolean;
   saving?: boolean;
 
   onSubmit: () => void | Promise<void>;
-  onRefresh: () => void | Promise<void>;
-  onSaveDraft?: () => void | Promise<void>;
 
   className?: string;
 };
@@ -32,42 +39,32 @@ export default function ApplicationSubmissionActions({
     provider,
     mode,
     canSubmit,
-    canSave = false,
     submitting = false,
     refreshing = false,
     saving = false,
     onSubmit,
-    onRefresh,
-    onSaveDraft,
     className = ""
 }: ApplicationSubmissionActionsProps) {
   const { t } = useTranslation();
 
   const isSubmitted = mode === "submitted";
   const requiresRecovery = mode === "recover";
+
   const isBusy = submitting || refreshing || saving;
 
-  const showSaveDraft =
-      provider === "jkm" &&
-      mode === "submit" &&
-      !!onSaveDraft;
-
   const submissionDisabled = isSubmitted || !canSubmit || isBusy;
-  const saveDisabled = !showSaveDraft || !canSave || isBusy;
 
   const recoveryLabel =
       provider === "jkm"
           ? t("applications.jkm.buttons.checkSubmission")
           : t("applications.buttons.retrieveConfirmation", {
-            defaultValue: "Retrieve Submission Confirmation"
+            defaultValue: "Retrieve Submission Confirmation",
           });
 
   const submissionLabel =
-      isSubmitted
-          ? t(`applications.${provider}.buttons.alreadySubmitted`)
-          : requiresRecovery
-              ? recoveryLabel
-              : t(`applications.${provider}.buttons.submit`);
+      requiresRecovery
+          ? recoveryLabel
+          : t(`applications.${provider}.buttons.submit`);
 
   const handleSubmit = () => {
     if (submissionDisabled) {
@@ -77,68 +74,55 @@ export default function ApplicationSubmissionActions({
     confirmApplicationSubmission({
       canSubmit: !submissionDisabled,
       requiresRecovery,
-      title: t(`applications.${provider}.messages.confirmTitle`),
-      description: t(`applications.${provider}.messages.confirmDescription`),
+
+      title: t(
+          `applications.${provider}.messages.confirmTitle`
+      ),
+
+      description: t(
+          `applications.${provider}.messages.confirmDescription`
+      ),
+
       cancelLabel:
           provider === "jkm"
               ? t("common.cancel")
               : t("applications.str.buttons.cancel"),
-      confirmLabel: t(`applications.${provider}.buttons.confirm`),
+
+      confirmLabel: t(
+          `applications.${provider}.buttons.confirm`
+      ),
+
       onSubmit,
     });
   };
 
-  const handleRefresh = () => {
-    if (isBusy) {
-      return;
-    }
+  if (isSubmitted) {
+    return (
+        <View
+            className={`
+              min-h-12 flex-row items-center justify-center
+              gap-2 py-2 ${className}
+            `}
+        >
+          <CircleCheck size={20} color="#16A34A" />
 
-    void onRefresh();
-  };
-
-  const handleSaveDraft = () => {
-    if (saveDisabled || !onSaveDraft) {
-      return;
-    }
-
-    void onSaveDraft();
-  };
+          <Text className="shrink text-center text-sm font-medium text-success-foreground">
+            {t(`applications.${provider}.buttons.alreadySubmitted`)}
+          </Text>
+        </View>
+    );
+  }
 
   return (
-      <View className={`w-full gap-3 ${className}`}>
-        {showSaveDraft && (
-            <Button
-                variant="outline"
-                size="lg"
-                fullWidth
-                loading={saving}
-                disabled={saveDisabled}
-                onPress={handleSaveDraft}
-            >
-              {t("applications.jkm.buttons.saveDraft")}
-            </Button>
-        )}
-
+      <View className={`w-full ${className}`}>
         <Button
-            variant={isSubmitted ? "secondary" : "primary"}
-            size="lg"
-            fullWidth
+            size="md"
+            className="w-full"
             loading={submitting}
             disabled={submissionDisabled}
             onPress={handleSubmit}
         >
           {submissionLabel}
-        </Button>
-
-        <Button
-            variant="outline"
-            size="lg"
-            fullWidth
-            loading={refreshing}
-            disabled={isBusy}
-            onPress={handleRefresh}
-        >
-          {t(`applications.${provider}.buttons.refresh`)}
         </Button>
       </View>
   );

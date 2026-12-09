@@ -34,6 +34,7 @@ import useApplicationSections from "../../../hooks/applications/useApplicationSe
 import useApplicationSubmission from "../../../hooks/applications/useApplicationSubmission";
 import { useApplicationSupportingDocuments } from "../../../hooks/applications/supportingDocs/useApplicationSupportingDocs";
 import { useApplicationAutosaveNavigation } from "../../../hooks/applications/useApplicationAutosaveNavigation";
+import { confirmApplicationSubmission } from "../../../utils/applications/confirmApplicationSubmission";
 
 import ApplicationScreenLayout from "../../../components/applications/shared/ApplicationScreenLayout";
 import ApplicationSummaryCard from "../../../components/applications/shared/ApplicationSummaryCard";
@@ -374,6 +375,40 @@ function StrApplicationContent({
 
         setPreliminaryEligibility(snapshot);
         setShowPreliminaryEligibility(true);
+
+        const requiresEligibilityNotice = snapshot.status !== "potentially_eligible";
+
+        const confirmationDescription =
+            requiresEligibilityNotice
+                ? [
+                  t(
+                      `applications.eligibility.submissionConfirmation.${snapshot.status}`
+                  ),
+                  t(
+                      "applications.eligibility.submissionConfirmation.disclaimer"
+                  ),
+                  t("applications.str.messages.confirmDescription"),
+                ].join("\n\n")
+                : t("applications.str.messages.confirmDescription");
+
+        const submissionConfirmed =
+            await confirmApplicationSubmission({
+              title: requiresEligibilityNotice
+                  ? t("applications.eligibility.submissionConfirmation.title")
+                  : t("applications.str.messages.confirmTitle"),
+
+              description: confirmationDescription,
+
+              cancelLabel: t("applications.str.buttons.cancel"),
+
+              confirmLabel: requiresEligibilityNotice
+                  ? t("applications.eligibility.submissionConfirmation.proceed")
+                  : t("applications.str.buttons.confirm"),
+            });
+
+        if (!submissionConfirmed) {
+          return;
+        }
       } else {
         const snapshot =
             await getApplicationPreliminaryEligibility(

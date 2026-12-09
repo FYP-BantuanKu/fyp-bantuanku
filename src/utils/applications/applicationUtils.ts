@@ -313,3 +313,120 @@ export function getApplicationActionLabel(
 
   return "applications.actions.viewApplication";
 }
+
+// Determine whether an application permits reapplication
+export function canReapplyForProgram(
+    application: ApplicationSummary
+): boolean {
+  const submission = application.externalSubmission;
+
+  if (submission?.submissionState !== "submitted") {
+    return false;
+  }
+
+  return (
+      submission.providerStatus === "rejected" ||
+      (
+          submission.provider === "jkm" &&
+          submission.providerStatus === "cancelled"
+      )
+  );
+}
+
+// Prioritize applications that prevent reapplication
+function getApplicationPriority(
+    application: ApplicationSummary
+): number {
+  const submissionState =
+      application.externalSubmission?.submissionState;
+
+  if (
+      isApplicationSubmitted(
+          application.status,
+          submissionState
+      )
+  ) {
+    return 0;
+  }
+
+  if (isSubmissionRecoveryRequired(submissionState)) {
+    return 1;
+  }
+
+  return 2;
+}
+
+// Retrieve the application that prevents reapplication
+export function getBlockingProgramApplication(
+    applications: readonly ApplicationSummary[],
+    programId: string
+): ApplicationSummary | null {
+  return applications
+      .filter(application =>
+          application.programId === programId &&
+          !canReapplyForProgram(application)
+      )
+      .sort((first, second) =>
+          getApplicationPriority(first) -
+          getApplicationPriority(second) ||
+          new Date(second.createdAt).getTime() -
+          new Date(first.createdAt).getTime() ||
+          second.id.localeCompare(first.id)
+      )[0] ?? null;
+}
+
+// Resolve the application action for a program
+export function getProgramApplicationActionLabel(
+    applications: readonly ApplicationSummary[],
+    programId: string
+): string {
+  const blockingApplication =
+      getBlockingProgramApplication(
+          applications,
+          programId
+      );
+
+  if (blockingApplication) {
+    return getApplicationActionLabel(
+        blockingApplication
+    );
+  }
+
+  const hasPreviousApplication = applications.some(
+      application => application.programId === programId
+  );
+
+  return hasPreviousApplication
+      ? "programs.details.reapply"
+      : "programs.details.prepareApplication";
+}
+
+// Determine whether another application prevents submission
+export function hasBlockingExternalApplication(
+    application: ApplicationSummary,
+    applications: readonly ApplicationSummary[]
+): boolean {
+  return applications.some(otherApplication => {
+    if (
+        otherApplication.id === application.id ||
+        otherApplication.programId !== application.programId ||
+        otherApplication.profileId !== application.profileId
+    ) {
+      return false;
+    }
+
+    if (canReapplyForProgram(otherApplication)) {
+      return false;
+    }
+
+    return (
+        isApplicationSubmitted(
+            otherApplication.status,
+            otherApplication.externalSubmission?.submissionState
+        ) ||
+        isSubmissionRecoveryRequired(
+            otherApplication.externalSubmission?.submissionState
+        )
+    );
+  });
+}

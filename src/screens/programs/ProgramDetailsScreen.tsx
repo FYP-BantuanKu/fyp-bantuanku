@@ -17,6 +17,7 @@ import type { CreateProgramReminderInput } from "../../types/reminders";
 import { getAidProgramByCode } from "../../services/programs/programService";
 import { formatDateTime } from "../../utils/dateUtils";
 import { useReminderCancellation } from "../../hooks/reminders/useReminderCancellation";
+import { useProgramDetails } from "../../hooks/programs/useProgramDetails";
 
 import Screen from "../../components/layout/Screen";
 import ScreenHeader from "../../components/layout/ScreenHeader";
@@ -73,6 +74,16 @@ export default function ProgramDetailsScreen({
 }: ProgramDetailsScreenProps) {
   const { t, i18n } = useTranslation();
   const { programCode } = route.params;
+
+  const {
+    details: programDetails,
+    loading: detailsLoading,
+    refreshing: detailsRefreshing,
+    error: detailsError,
+    refreshDetails,
+  } = useProgramDetails([programCode]);
+
+  const currentDetails = programDetails[programCode];
 
   const isFocused = useIsFocused();
 
@@ -393,16 +404,18 @@ export default function ProgramDetailsScreen({
     t,
   ]);
 
-  // Refresh program details, bookmarks, reminders and applications
+  // Refresh program information, bookmarks, reminders and applications
   const handleRefresh = useCallback(async () => {
     await Promise.all([
       loadProgram(true),
+      refreshDetails(),
       refreshSavedPrograms(),
       refreshReminders(),
       loadApplications(),
     ]);
   }, [
     loadProgram,
+    refreshDetails,
     refreshSavedPrograms,
     refreshReminders,
     loadApplications,
@@ -513,18 +526,19 @@ export default function ProgramDetailsScreen({
       ? getProgramReminder(currentProgram.id)
       : undefined;
 
-  // Resolve localized program information
-  const contentKey = `programs.content.${programCode}`;
-
   const category = currentProgram?.category
       ? t(`programs.category.${currentProgram.category}`, {
         defaultValue: currentProgram.category,
       })
       : t("programs.category.other");
 
-  const benefitSummary = t(`${contentKey}.benefitSummary`, {
-    defaultValue: currentProgram?.benefits ?? "",
-  });
+  const benefitSummary =
+      currentDetails?.content.benefitSummary ??
+      (
+          detailsLoading
+              ? t("programs.loading")
+              : t("programs.details.informationUnavailable")
+      );
 
   return (
       <Screen
@@ -555,10 +569,13 @@ export default function ProgramDetailsScreen({
             refreshControl={
               <RefreshControl
                   refreshing={
-                      refreshing ||
-                      bookmarksRefreshing ||
-                      remindersRefreshing ||
-                      applicationsLoading
+                      !loading &&
+                      (
+                          refreshing ||
+                          detailsRefreshing ||
+                          bookmarksRefreshing ||
+                          remindersRefreshing
+                      )
                   }
                   onRefresh={() => void handleRefresh()}
                   colors={["#0352CE"]}
@@ -623,6 +640,31 @@ export default function ProgramDetailsScreen({
                       handleReminderPress(currentProgram.id)
                   }
               />
+
+              {detailsError && (
+                  <Card>
+                    <Text
+                        accessibilityRole="alert"
+                        className="text-sm leading-5 text-accent-red"
+                    >
+                      {t(
+                          currentDetails
+                              ? "programs.errors.refreshProgramDetails"
+                              : "programs.errors.loadProgramDetails"
+                      )}
+                    </Text>
+
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        className="mt-3"
+                        disabled={detailsLoading || detailsRefreshing}
+                        onPress={() => void refreshDetails()}
+                    >
+                      {t("common.retry")}
+                    </Button>
+                  </Card>
+              )}
 
               {bookmarksError && (
                   <Card>
@@ -713,11 +755,19 @@ export default function ProgramDetailsScreen({
                         </Card>
                     )}
                   </View>
-              ) : (
+              ) : currentDetails ? (
                   <ProgramOverview
-                      key={currentProgram.code}
-                      program={currentProgram}
+                      key={`${currentProgram.code}-${currentDetails.language}`}
+                      details={currentDetails}
                   />
+              ) : detailsLoading ? (
+                  <LoadingState
+                      description={t("programs.loading")}
+                  />
+              ) : detailsRefreshing ? null : (
+                  <Text className="text-sm leading-5 text-muted-foreground">
+                    {t("programs.details.informationUnavailable")}
+                  </Text>
               )}
 
               <SetReminderModal

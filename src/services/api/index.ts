@@ -1,13 +1,22 @@
 // Mock JKM API
-export { getJkmEligibilityCriteria, getAllJkmEligibilityCriteria } from "./jkmApi";
+export {
+  getJkmEligibilityCriteria,
+  getAllJkmEligibilityCriteria,
+  getJkmProgramDetails,
+} from "./jkmApi";
 
 export type {
   JkmProgramCode,
   JkmEligibilityResponse,
-  JkmAllEligibilityResponse
+  JkmAllEligibilityResponse,
 } from "./jkmApi";
 
 // Mock STR API
-export { getStrEligibilityCriteria } from "./strApi";
+export {
+  getStrEligibilityCriteria,
+  getStrProgramDetails,
+} from "./strApi";
 
-export type { StrEligibilityApiResponse } from "./strApi";
+export type {
+  StrEligibilityApiResponse,
+} from "./strApi";

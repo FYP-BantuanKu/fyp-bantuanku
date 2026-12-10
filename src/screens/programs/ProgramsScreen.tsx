@@ -21,6 +21,7 @@ import {
   getVisiblePrograms,
   type ProgramDisplayItem,
 } from "../../utils/programs/programUtils";
+import { useProgramDetails } from "../../hooks/programs/useProgramDetails";
 
 import Screen from "../../components/layout/Screen";
 import ScreenHeader from "../../components/layout/ScreenHeader";
@@ -52,6 +53,17 @@ export default function ProgramsScreen({
 
   const [searchQuery, setSearchQuery] = useState("");
   const [sortOption, setSortOption] = useState<ProgramSortOption>("relevance");
+
+  // Retrieve localized program information
+  const {
+    details: programDetails,
+    loading: detailsLoading,
+    refreshing: detailsRefreshing,
+    error: detailsError,
+    refreshDetails,
+  } = useProgramDetails(
+      programs.map((program) => program.code)
+  );
 
   const {
     assessments,
@@ -117,39 +129,26 @@ export default function ProgramsScreen({
     void loadPrograms();
   }, [loadPrograms]);
 
-  // Retrieve localized content arrays
-  const getContentArray = useCallback((
-      key: string
-  ): string[] => {
-    const value = t(key, {
-      returnObjects: true,
-    });
-
-    if (!Array.isArray(value)) {
-      return [];
-    }
-
-    return value.filter(
-        (item): item is string => typeof item === "string"
-    );
-  }, [t]);
 
   // Prepare localized program information
   const displayPrograms = useMemo<ProgramDisplayItem[]>(() => {
     return programs.map((program) => {
-      const contentKey = `programs.content.${program.code}`;
+      const content = programDetails[program.code]?.content;
 
       const check = assessments.find(
           (item) => item.programCode === program.code
       );
 
-      const description = t(`${contentKey}.description`, {
-        defaultValue: program.description ?? "",
-      });
+      const description =
+          content?.description ??
+          t(
+              detailsLoading
+                  ? "programs.loading"
+                  : "programs.details.informationUnavailable"
+          );
 
-      const benefitSummary = t(`${contentKey}.benefitSummary`, {
-        defaultValue: program.benefits ?? "",
-      });
+      const benefitSummary =
+          content?.benefitSummary ?? "";
 
       const category = program.category
           ? t(`programs.category.${program.category}`, {
@@ -164,17 +163,25 @@ export default function ProgramsScreen({
         benefitSummary,
         status: getProgramEligibilityStatus(check),
 
-        searchKeywords: [
-          ...getContentArray(`${contentKey}.eligibilityRequirements`),
-          ...getContentArray(`${contentKey}.benefits`),
-          ...getContentArray(`${contentKey}.requiredDocuments`),
-          ...getContentArray(`${contentKey}.applicationProcedures`),
-          t(`${contentKey}.applicationPeriod`),
-          ...getContentArray(`${contentKey}.notes`),
-        ],
+        searchKeywords: content
+            ? [
+              ...content.eligibilityRequirements,
+              ...content.benefits,
+              ...content.requiredDocuments,
+              ...content.applicationProcedures,
+              content.applicationPeriod,
+              ...content.notes,
+            ]
+            : [],
       };
     });
-  }, [programs, assessments, t, getContentArray]);
+  }, [
+    programs,
+    programDetails,
+    assessments,
+    detailsLoading,
+    t,
+  ]);
 
   // Apply search and sorting
   const visiblePrograms = useMemo(() => {
@@ -246,13 +253,18 @@ export default function ProgramsScreen({
     }
   }, [isSaved, toggleSavedProgram, t]);
 
-  // Refresh programs and bookmarks
+  // Refresh programs, program information and bookmarks
   const handleRefresh = useCallback(async () => {
     await Promise.all([
       loadPrograms(true),
+      refreshDetails(),
       refreshSavedPrograms(),
     ]);
-  }, [loadPrograms, refreshSavedPrograms]);
+  }, [
+    loadPrograms,
+    refreshDetails,
+    refreshSavedPrograms,
+  ]);
 
   // Handle one-time automatic assessment requests
   useEffect(() => {
@@ -323,7 +335,11 @@ export default function ProgramsScreen({
 
   return (
       <Screen
-          refreshing={refreshing || bookmarksRefreshing}
+          refreshing={
+              refreshing ||
+              detailsRefreshing ||
+              bookmarksRefreshing
+          }
           onRefresh={() => void handleRefresh()}
           header={
             <ScreenHeader
@@ -404,6 +420,27 @@ export default function ProgramsScreen({
                               className="mt-3"
                               disabled={bookmarksLoading || bookmarksRefreshing}
                               onPress={() => void refreshSavedPrograms()}
+                          >
+                            {t("common.retry")}
+                          </Button>
+                        </Card>
+                    )}
+
+                    {detailsError && (
+                        <Card className="mt-4">
+                          <Text
+                              accessibilityRole="alert"
+                              className="text-sm leading-5 text-accent-red"
+                          >
+                            {t("programs.errors.partialProgramDetails")}
+                          </Text>
+
+                          <Button
+                              variant="outline"
+                              size="sm"
+                              className="mt-3"
+                              disabled={detailsLoading || detailsRefreshing}
+                              onPress={() => void refreshDetails()}
                           >
                             {t("common.retry")}
                           </Button>

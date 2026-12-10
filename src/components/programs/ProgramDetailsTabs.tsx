@@ -10,12 +10,12 @@ export type ProgramDetailsTabsProps = {
 
 const tabs = [
   {
-    value: "overview",
-    labelKey: "programs.details.overview",
-  },
-  {
     value: "eligibility",
     labelKey: "programs.details.myEligibility",
+  },
+  {
+    value: "overview",
+    labelKey: "programs.details.overview",
   },
 ] as const;
 

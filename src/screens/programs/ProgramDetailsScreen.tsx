@@ -5,7 +5,7 @@ import {
   useState,
 } from "react";
 import { useIsFocused } from "@react-navigation/native";
-import { Alert, Linking, Text, View } from "react-native";
+import { Alert, Linking, Platform, RefreshControl, ScrollView, Text, View } from "react-native";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { useTranslation } from "react-i18next";
 import { FileSearch } from "lucide-react-native";
@@ -122,7 +122,7 @@ export default function ProgramDetailsScreen({
   const applicationRequestIdRef = useRef(0);
   const requestIdRef = useRef(0);
 
-  const [selectedTab, setSelectedTab] = useState<ProgramDetailsTab>("overview");
+  const [selectedTab, setSelectedTab] = useState<ProgramDetailsTab>("eligibility");
   const [showReminderModal, setShowReminderModal] = useState(false);
 
   // Retrieve program details
@@ -476,7 +476,7 @@ export default function ProgramDetailsScreen({
 
   // Reset the interface when the program changes
   useEffect(() => {
-    setSelectedTab("overview");
+    setSelectedTab("eligibility");
     setShowReminderModal(false);
   }, [programCode]);
 
@@ -528,12 +528,7 @@ export default function ProgramDetailsScreen({
 
   return (
       <Screen
-          refreshing={
-              refreshing ||
-              bookmarksRefreshing ||
-              remindersRefreshing
-          }
-          onRefresh={() => void handleRefresh()}
+          scroll={false}
           header={
             <ScreenHeader
                 title={t("programs.details.title")}
@@ -541,6 +536,36 @@ export default function ProgramDetailsScreen({
             />
           }
       >
+        <ScrollView
+            className="flex-1"
+            contentContainerClassName="pb-6"
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode={
+              Platform.OS === "ios"
+                  ? "interactive"
+                  : "on-drag"
+            }
+            automaticallyAdjustKeyboardInsets={
+                Platform.OS === "ios"
+            }
+            contentInsetAdjustmentBehavior="never"
+            bounces={Platform.OS === "ios"}
+            alwaysBounceVertical={Platform.OS === "ios"}
+            refreshControl={
+              <RefreshControl
+                  refreshing={
+                      refreshing ||
+                      bookmarksRefreshing ||
+                      remindersRefreshing ||
+                      applicationsLoading
+                  }
+                  onRefresh={() => void handleRefresh()}
+                  colors={["#0352CE"]}
+                  tintColor="#0352CE"
+              />
+            }
+        >
 
         {loading ? (
             <LoadingState
@@ -654,55 +679,44 @@ export default function ProgramDetailsScreen({
               />
 
               {/* Tab content */}
-              {selectedTab === "overview" ? (
+              {selectedTab === "eligibility" ? (
+                  <View className="gap-4">
+                    <ProgramEligibility
+                        check={programCheck}
+                        loading={eligibilityLoading}
+                        onCheckEligibility={handleCheckEligibility}
+                        onQuestionnairePress={
+                          supportsQuestionnaire(programCode)
+                              ? handleOpenQuestionnaire
+                              : undefined
+                        }
+                    />
+
+                    {applicationsError && (
+                        <Card>
+                          <Text
+                              accessibilityRole="alert"
+                              className="text-sm leading-5 text-accent-red"
+                          >
+                            {t("programs.errors.loadApplications")}
+                          </Text>
+
+                          <Button
+                              variant="outline"
+                              size="sm"
+                              className="mt-3"
+                              disabled={applicationsLoading}
+                              onPress={() => void loadApplications()}
+                          >
+                            {t("common.retry")}
+                          </Button>
+                        </Card>
+                    )}
+                  </View>
+              ) : (
                   <ProgramOverview
                       key={currentProgram.code}
                       program={currentProgram}
-                  />
-              ) : (
-                  <ProgramEligibility
-                      check={programCheck}
-                      loading={eligibilityLoading}
-                      onCheckEligibility={handleCheckEligibility}
-                      onQuestionnairePress={
-                        supportsQuestionnaire(programCode)
-                            ? handleOpenQuestionnaire
-                            : undefined
-                      }
-                  />
-              )}
-
-              {applicationsError ? (
-                  <Card>
-                    <Text
-                        accessibilityRole="alert"
-                        className="text-sm leading-5 text-accent-red"
-                    >
-                      {t("programs.errors.loadApplications")}
-                    </Text>
-
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        className="mt-3"
-                        disabled={applicationsLoading}
-                        onPress={() => void loadApplications()}
-                    >
-                      {t("common.retry")}
-                    </Button>
-                  </Card>
-              ) : (
-                  <ProgramApplicationAction
-                      label={
-                        applicationsLoading
-                            ? "programs.details.checkingApplications"
-                            : applicationActionLabel
-                      }
-                      disabled={
-                          applicationsLoading ||
-                          !isFocused
-                      }
-                      onPress={handlePrepareApplication}
                   />
               )}
 
@@ -716,6 +730,29 @@ export default function ProgramDetailsScreen({
               />
             </View>
         )}
+        </ScrollView>
+
+        {/* Fixed application action */}
+        {selectedTab === "eligibility" &&
+            currentProgram &&
+            !loading &&
+            !applicationsError && (
+                <View className="gap-2 border-t border-border bg-background pb-4 pt-3">
+                  <ProgramApplicationAction
+                      label={
+                        applicationsLoading
+                            ? "programs.details.checkingApplications"
+                            : applicationActionLabel
+                      }
+                      disabled={
+                          applicationsLoading ||
+                          !isFocused
+                      }
+                      onPress={handlePrepareApplication}
+                  />
+                </View>
+            )}
+
       </Screen>
   );
 }

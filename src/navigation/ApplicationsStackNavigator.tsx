@@ -1,22 +1,10 @@
 import { createNativeStackNavigator } from "@react-navigation/native-stack";
 import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import type { ApplicationsStackParamList } from "../types/tabNavigator";
+
 import ApplicationsScreen from "../screens/applications/ApplicationsScreen";
 import StrApplicationScreen from "../screens/applications/str/StrApplicationScreen";
 import JkmApplicationScreen from "../screens/applications/jkm/JkmApplicationScreen";
-import type { JkmProgramCode } from "../types/applications";
-
-export type ApplicationsStackParamList = {
-  ApplicationsScreen: undefined;
-
-  StrApplication: {
-    applicationId?: string;
-  } | undefined;
-
-  JkmApplication: {
-    programCode: JkmProgramCode;
-    applicationId?: string;
-  };
-};
 
 type JkmApplicationRouteProps = NativeStackScreenProps<
     ApplicationsStackParamList,

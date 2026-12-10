@@ -340,7 +340,7 @@ describe("Eligibility Explanation Service", () => {
       "BWE",
       "STR",
     ] as const)(
-        "should send the correct programme code for %s",
+        "should send the correct program code for %s",
         async programCode => {
           const assessment = createAssessment();
 

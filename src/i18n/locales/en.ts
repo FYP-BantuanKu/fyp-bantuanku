@@ -45,6 +45,13 @@ const en = {
       chinese: "中文",
     },
 
+    navigation: {
+      home: "Home",
+      programs: "Programs",
+      applications: "Applications",
+      profile: "Profile",
+    },
+
     auth: {
       common: {
         backToLogin: "Back to Login",
@@ -298,6 +305,48 @@ const en = {
       },
     },
 
+    home: {
+      welcome: "Welcome back",
+      welcomeWithName: "Welcome back, {{name}}",
+      subtitle: "Making government assistance easier to understand, access and apply for.",
+
+      eligibilityShortcut: {
+        title: "Find assistance for you",
+        description: "Discover which government assistance programs you may qualify for.",
+        action: "Check my eligibility",
+      },
+
+      quickActions: {
+        title: "Quick access",
+        // applications: "Applications",
+      },
+
+      statistics: {
+        title: "Malaysia in numbers",
+        medianIncome: "Median monthly household income",
+        meanIncome: "Mean monthly household income",
+        absolutePoverty: "Absolute poverty rate",
+        hardcorePoverty: "Hardcore poverty rate",
+        relativePoverty: "Relative poverty rate",
+        reportingYear: "Malaysia · {{year}}",
+        source: "Source: DOSM",
+        sourceFull: "Department of Statistics Malaysia (DOSM)",
+        viewStatistics: "View statistics",
+        detailsTitle: "Malaysia statistics",
+        householdIncome: "Household income",
+        poverty: "Poverty",
+        unavailable: "Unavailable",
+        loading: "Loading statistics...",
+        loadError: "Statistics are temporarily unavailable.",
+        partialError: "Some statistics are temporarily unavailable.",
+        staleNotice: "Showing previously retrieved statistics.",
+        incomeSource: "View official household income data",
+        povertySource: "View official poverty data",
+        sourceError: "Unable to open the official data source.",
+        disclaimer: "These national statistics are provided for general information and do not determine individual assistance eligibility.",
+      },
+    },
+
     profile: {
       title: "Profile",
       description: "Manage your personal and household information.",
@@ -504,14 +553,21 @@ const en = {
     },
 
     applications: {
-      title: "My Applications",
-      description: "Track your submitted aid applications and their latest status.",
+      title: "Applications",
+      description: "Track and manage your aid applications.",
 
       totalApplications: "Total Applications",
       myApplications: "Application History",
 
       status: "Application Status",
       lastUpdated: "Last Updated",
+
+      filters: {
+        all: "All",
+        inProgress: "In progress",
+        submitted: "Submitted",
+        labelWithCount: "{{label}} ({{count}})",
+      },
 
       statuses: {
         draft: "Draft",
@@ -533,14 +589,18 @@ const en = {
 
       empty: {
         title: "No Applications Yet",
-        description:
-            "You haven't submitted any aid applications yet. Once you submit an application, you can track its status here.",
+        description: "Your saved and submitted applications will appear here.",
+        filteredTitle: "No Applications Found",
+        noInProgress: "You have no applications in progress.",
+        noSubmitted: "You have no submitted applications.",
       },
 
       errors: {
         loadTitle: "Unable to Load Applications",
         loadDescription:
             "We couldn't retrieve your applications. Please check your connection and try again.",
+        refreshDescription:
+            "Unable to refresh applications. Showing previously loaded information.",
       },
 
       buttons: {
@@ -565,6 +625,16 @@ const en = {
         notAssessed: "Your preliminary eligibility will be assessed before submission.",
 
         disclaimer: "This preliminary assessment is provided by BantuanKu and does not represent an official STR application decision.",
+
+        submissionConfirmation: {
+          title: "Preliminary Eligibility Notice",
+
+          potentially_ineligible: "Based on the information provided, you may not meet the eligibility criteria for this program.",
+          insufficient_information: "There is insufficient information to determine your preliminary eligibility for this program.",
+          manual_verification: "Your eligibility requires further verification by the relevant government agency.",
+          disclaimer: "You may still proceed with your application. The final eligibility decision will be made by the relevant government agency.",
+          proceed: "Proceed with Submission",
+        },
       },
 
       actions: {
@@ -572,6 +642,8 @@ const en = {
         viewApplication: "View Application",
         checkSubmission: "Check Submission",
         recoverSubmission: "Recover Submission",
+        browsePrograms: "Browse Programs",
+        viewAll: "View All Applications",
       },
 
       str: {
@@ -645,7 +717,7 @@ const en = {
           applicationDetails: "Application Details",
           applicantInformation: "Applicant Information",
           applicationReadiness: "Application Readiness",
-          programSpecificInformation: "Programme-Specific Information",
+          programSpecificInformation: "Program-Specific Information",
           supportingDocuments: "Supporting Documents",
           preliminaryEligibility: "Preliminary Eligibility",
           applicationReview: "Application Review",
@@ -674,7 +746,7 @@ const en = {
           address: "Residential Address",
           household: "Household Information",
           householdMembers: "Household Members",
-          programSpecificData: "Programme-Specific Information",
+          programSpecificData: "Program-Specific Information",
 
           complete: "Complete",
           incomplete: "Incomplete",
@@ -719,7 +791,7 @@ const en = {
           submissionUncertain: "The JKM submission could not be confirmed. Please check your application status before trying again.",
           invalidConfirmation: "The JKM service returned an invalid submission confirmation. Please check your application status.",
 
-          invalidProgram: "Unsupported JKM aid programme.",
+          invalidProgram: "Unsupported JKM aid program.",
           invalidSubmissionState: "Invalid JKM external submission state.",
 
           alreadySubmittedTitle: "Application Already Submitted",
@@ -807,7 +879,7 @@ const en = {
 
             fields: {
               receivesOtherJkmMonthlyAssistance: "Are you currently receiving other monthly assistance from JKM?",
-              currentJkmAssistanceProgram: "Current JKM Assistance Programme",
+              currentJkmAssistanceProgram: "Current JKM Assistance Program",
 
               economicHardship: "Are you experiencing economic hardship?",
               healthRelatedNeeds: "Do you have additional health-related needs?",
@@ -818,7 +890,7 @@ const en = {
             },
 
             validation: {
-              currentProgramRequired: "Please provide the name of your current JKM assistance programme.",
+              currentProgramRequired: "Please provide the name of your current JKM assistance program.",
               inconsistentAssistance: "Please review your existing JKM assistance declaration.",
               circumstancesDescriptionRequired: "Please describe the other circumstances.",
             },
@@ -1132,6 +1204,34 @@ const en = {
           loadFailed: "Unable to load your documents. Please try again.",
           saveFailed: "Unable to save your document selection. Please try again.",
         },
+      },
+
+      autosave: {
+        pending: "Unsaved changes",
+        saving: "Saving changes...",
+        saved: "All changes saved",
+        error: "Unable to save changes",
+        retry: "Retry",
+        saveFailed: "Your changes could not be saved. Please try again.",
+        leaveTitle: "Unsaved changes",
+        leaveDescription: "Your changes could not be saved. Leaving now may discard your unsaved changes.",
+        leaveWithoutSaving: "Leave without saving",
+        keepEditing: "Keep editing",
+        conflictTitle: "Application locked",
+        conflictDescription: "This application is no longer editable because an external submission exists. Refreshing will discard your unsaved changes.",
+        discardAndRefresh: "Discard and refresh",
+      },
+
+      readinessProgress: "{{completed}} of {{total}} requirements completed",
+
+      restriction: {
+        title: "Existing Application",
+        description: "You already have another application for this program. This application is read-only until reapplication is permitted.",
+
+        verifying: "Checking application availability...",
+
+        verificationFailedTitle: "Unable to Verify Application",
+        verificationFailedDescription: "Application editing and submission are temporarily disabled. Please refresh and try again.",
       },
     },
 

@@ -8,6 +8,7 @@ import { adaptJkmEligibilityResponse } from "../../adapters/jkmEligibilityAdapte
 import { adaptStrEligibilityResponse } from "../../adapters/strEligibilityAdapter";
 import { evaluateProgramEligibility } from "../../utils/eligibility/eligibilityEngine";
 import { DEFAULT_ELIGIBILITY_THRESHOLDS } from "../../constants/eligibility/eligibilityPgk";
+import { STR_SCHEME_YEAR } from "../../constants/programs/programDetails";
 
 export type SupportedProgramCode = JkmProgramCode | "STR";
 
@@ -19,7 +20,7 @@ export const ELIGIBILITY_PROGRAM_CODES: readonly SupportedProgramCode[] = [
   "STR",
 ];
 
-const STR_SCHEME_YEAR = 2026;
+// const STR_SCHEME_YEAR = 2026;
 
 // Complete eligibility assessment output
 export interface ApplicantEligibilityAssessment {

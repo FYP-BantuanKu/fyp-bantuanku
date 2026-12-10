@@ -54,7 +54,7 @@ export default function Select({
               {label}
 
               {required && (
-                  <Text className="text-red-600">
+                  <Text className="text-accent-red">
                     {" *"}
                   </Text>
               )}
@@ -65,47 +65,49 @@ export default function Select({
             disabled={disabled}
             onPress={() => setVisible(true)}
             accessibilityRole="button"
-            accessibilityLabel={label}
+            accessibilityLabel={label ?? displayPlaceholder}
+            accessibilityValue={{
+              text: selectedOption?.label ?? displayPlaceholder
+            }}
+            accessibilityState={{ disabled, expanded: visible }}
             className={`
               min-h-12
               flex-row
               items-center
               justify-between
+              gap-3
               rounded-xl
               border
               px-4
-            ${
-              error 
-                  ? "border-red-600"
-                  : "border-border"
-            }
-          
-            ${
-              disabled
-                  ? "opacity-50"
-                  : "bg-background"
-            }
-          `}
+              py-3
+              ${error ? "border-accent-red" : "border-border"}
+              ${disabled ? "bg-secondary" : "bg-background"}
+            `}
         >
           <Text
-              className={
-                selectedOption
-                    ? "text-base text-foreground"
-                    : "text-base text-muted-foreground"
-              }
+              className={`flex-1 text-base ${
+                  selectedOption && !disabled
+                      ? "text-foreground"
+                      : "text-muted-foreground"
+              }`}
           >
             {selectedOption?.label ?? displayPlaceholder}
           </Text>
 
-          <ChevronDown size={20} color="#626775"/>
+          <View className="shrink-0">
+            <ChevronDown size={20} color="#626775" />
+          </View>
         </Pressable>
 
         {error ? (
-            <Text className="mt-1.5 text-sm text-red-600">
+            <Text
+                accessibilityRole="alert"
+                className="mt-2 text-sm text-accent-red"
+            >
               {error}
             </Text>
         ) : helperText ? (
-            <Text className="mt-1.5 text-sm text-muted-foreground">
+            <Text className="mt-2 text-sm text-muted-foreground">
               {helperText}
             </Text>
         ) : null}
@@ -124,9 +126,10 @@ export default function Select({
               accessibilityRole="button"
               accessibilityLabel={t("common.close")}
             />
-              <View className="min-h-[70%] rounded-t-3xl bg-background px-5 pb-8 pt-5">
+              <View className="max-h-[85%] rounded-t-3xl bg-background px-5 pb-8 pt-3">
+                <View className="mb-4 h-1 w-10 self-center rounded-full bg-border" />
                 <View className="mb-4 flex-row items-center justify-between">
-                  <Text className="text-lg font-semibold text-foreground">
+                  <Text className="flex-1 pr-4 text-lg font-semibold text-foreground">
                     {title ?? label ?? t("common.selectOption")}
                   </Text>
 
@@ -141,7 +144,7 @@ export default function Select({
                 </View>
 
                 <ScrollView
-                  showsHorizontalScrollIndicator={false}
+                  showsVerticalScrollIndicator={false}
                   bounces={false}
                 >
                   {options.map((option) => {
@@ -153,7 +156,16 @@ export default function Select({
                             onPress={() => handleSelect(option.value)}
                             accessibilityRole="button"
                             accessibilityState={{ selected }}
-                            className="min-h-14 flex-row items-center justify-between border-b border-border py-4"
+                            className={`
+                              min-h-14
+                              flex-row
+                              items-center
+                              justify-between
+                              rounded-lg
+                              px-3
+                              py-4
+                              ${selected ? "bg-info-background" : "bg-background"}
+                            `}
                         >
                           <Text
                               className={`flex-1 pr-4 text-base ${

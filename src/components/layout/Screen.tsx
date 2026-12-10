@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 export type ScreenProps = ViewProps & {
   children: ReactNode;
+  header?: ReactNode;
   scroll?: boolean;
   transparent?: boolean;
   refreshing?: boolean;
@@ -13,6 +14,7 @@ export type ScreenProps = ViewProps & {
 
 export default function Screen({
     children,
+    header,
     scroll = true,
     transparent = false,
     refreshing = false,
@@ -26,10 +28,20 @@ export default function Screen({
           edges={["top", "left", "right"]}
           className={`flex-1 ${transparent ? "bg-transparent" : "bg-background"}`}
       >
+        {header && (
+            <View className="px-6 pt-6 pb-4">
+              {header}
+            </View>
+        )}
+
         {scroll ? (
             <ScrollView
                 className="flex-1"
-                contentContainerClassName={`flex-grow px-6 py-6 ${className}`}
+                contentContainerClassName={`
+                  flex-grow px-6
+                  ${header ? "pb-6" : "py-6"}
+                  ${className}
+                `}
                 keyboardShouldPersistTaps="handled"
                 keyboardDismissMode={
                   Platform.OS === "ios" ? "interactive" : "on-drag"
@@ -37,8 +49,8 @@ export default function Screen({
                 automaticallyAdjustKeyboardInsets={Platform.OS === "ios" && adjustKeyboardInsets}
                 contentInsetAdjustmentBehavior="never"
                 showsVerticalScrollIndicator={false}
-                bounces={false}
-                alwaysBounceVertical={false}
+                bounces={Platform.OS === "ios" && !!onRefresh}
+                alwaysBounceVertical={Platform.OS === "ios" && !!onRefresh}
                 refreshControl={
                   onRefresh ? (
                       <RefreshControl
@@ -55,7 +67,11 @@ export default function Screen({
         ) : (
             <View
                 {...props}
-                className={`flex-1 px-6 py-6 ${className}`}
+                className={`
+                  flex-1 px-6
+                  ${header ? "pb-6" : "py-6"}
+                  ${className}
+                `}
             >
               {children}
             </View>

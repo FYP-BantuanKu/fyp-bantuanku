@@ -3,16 +3,13 @@ import * as Linking from "expo-linking";
 import { ExternalLink, FileText, Globe } from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 
-import type { AidProgram } from "../../types/programs";
-
-import {
-  PROGRAM_SOURCES,
-} from "../../constants/programs/programSource";
+import type { ProgramSource } from "../../types/programs";
 
 import CollapsibleSection from "../layout/CollapsibleSection";
 
 export type ProgramOfficialSourcesProps = {
-  program: AidProgram;
+  officialUrl: string;
+  sources: ProgramSource[];
 };
 
 // Validate and normalize HTTPS URLs
@@ -49,12 +46,13 @@ function isPdfUrl(value: string): boolean {
 }
 
 export default function ProgramOfficialSources({
-    program
-}: ProgramOfficialSourcesProps) {
+                                                 officialUrl: rawOfficialUrl,
+                                                 sources: rawSources
+                                               }: ProgramOfficialSourcesProps) {
   const { t } = useTranslation();
 
   const officialUrl = normalizeHttpsUrl(
-      program.officialUrl
+      rawOfficialUrl
   );
 
   const seenUrls = new Set<string>();
@@ -64,9 +62,7 @@ export default function ProgramOfficialSources({
   }
 
   // Remove invalid and duplicate source URLs
-  const sources = (
-      PROGRAM_SOURCES[program.code] ?? []
-  ).flatMap((source) => {
+  const sources = rawSources.flatMap((source) => {
     const url = normalizeHttpsUrl(source.url);
 
     if (!url || seenUrls.has(url)) {

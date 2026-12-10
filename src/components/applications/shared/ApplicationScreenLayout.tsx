@@ -1,6 +1,14 @@
 import type { ReactNode } from "react";
-import { Platform, ScrollView, View } from "react-native";
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  ScrollView,
+  View
+} from "react-native";
+import { useNavigation } from "@react-navigation/native";
 import { useTranslation } from "react-i18next";
+import { RefreshCw } from "lucide-react-native";
 
 import Screen from "../../layout/Screen";
 import ScreenHeader from "../../layout/ScreenHeader";
@@ -18,6 +26,9 @@ type ApplicationScreenLayoutProps = {
   error?: string | null;
   children: ReactNode;
   actions?: ReactNode;
+  onRefresh?: () => void | Promise<void>;
+  refreshDisabled?: boolean;
+  autosaveIndicator?: ReactNode;
 };
 
 export default function ApplicationScreenLayout({
@@ -26,19 +37,56 @@ export default function ApplicationScreenLayout({
     loading,
     error,
     children,
-    actions
+    actions,
+    onRefresh,
+    autosaveIndicator,
+    refreshDisabled = false
 }: ApplicationScreenLayoutProps) {
   const { t } = useTranslation();
+  const navigation = useNavigation();
+
+  const isRefreshDisabled = loading || refreshDisabled;
 
   return (
-      <Screen scroll={false}>
-        <ScreenHeader
-            title={t(`applications.${provider}.title`, {
-              programCode
-            })}
-            description={t(`applications.${provider}.description`)}
-        />
-
+      <Screen
+          scroll={false}
+          header={
+            <ScreenHeader
+                title={t(`applications.${provider}.title`, {
+                  programCode
+                })}
+                onBack={() => navigation.goBack()}
+                rightAction={
+                    onRefresh && (
+                        <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={t(
+                                `applications.${provider}.buttons.refresh`
+                            )}
+                            accessibilityState={{
+                              disabled: isRefreshDisabled,
+                              busy: loading
+                            }}
+                            disabled={isRefreshDisabled}
+                            onPress={() => void onRefresh()}
+                            className={`
+                      h-11 w-11
+                      items-center justify-center
+                      rounded-xl bg-secondary
+                      ${isRefreshDisabled ? "opacity-50" : ""}
+                    `}
+                        >
+                          {loading ? (
+                              <ActivityIndicator color="#0352CE" />
+                          ) : (
+                              <RefreshCw size={20} color="#626775" />
+                          )}
+                        </Pressable>
+                    )
+                }
+            />
+          }
+      >
         {loading ? (
             <LoadingState
                 title={t(`applications.${provider}.messages.loading`)}
@@ -47,7 +95,7 @@ export default function ApplicationScreenLayout({
             <>
               <ScrollView
                   className="flex-1"
-                  contentContainerClassName="gap-3 pb-6 pt-3"
+                  contentContainerClassName="gap-3 pb-6"
                   showsVerticalScrollIndicator={false}
                   keyboardShouldPersistTaps="handled"
                   keyboardDismissMode={
@@ -76,8 +124,9 @@ export default function ApplicationScreenLayout({
                 {children}
               </ScrollView>
 
-              {actions && (
-                  <View className="border-t border-border bg-background pb-4 pt-3">
+              {(actions || autosaveIndicator) && (
+                  <View className="gap-2 border-t border-border bg-background pb-4 pt-3">
+                    {autosaveIndicator}
                     {actions}
                   </View>
               )}

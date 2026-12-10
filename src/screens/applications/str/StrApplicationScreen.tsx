@@ -33,6 +33,8 @@ import type {
 import useApplicationSections from "../../../hooks/applications/useApplicationSections";
 import useApplicationSubmission from "../../../hooks/applications/useApplicationSubmission";
 import { useApplicationSupportingDocuments } from "../../../hooks/applications/supportingDocs/useApplicationSupportingDocs";
+import { useApplicationAutosaveNavigation } from "../../../hooks/applications/useApplicationAutosaveNavigation";
+import { confirmApplicationSubmission } from "../../../utils/applications/confirmApplicationSubmission";
 
 import ApplicationScreenLayout from "../../../components/applications/shared/ApplicationScreenLayout";
 import ApplicationSummaryCard from "../../../components/applications/shared/ApplicationSummaryCard";
@@ -40,16 +42,17 @@ import ApplicantInformationSection from "../../../components/applications/shared
 import ApplicationReadinessSection from "../../../components/applications/shared/ApplicationReadinessSection";
 import SupportingDocumentsSection from "../../../components/applications/shared/SupportingDocumentsSection";
 import PreliminaryEligibilitySection from "../../../components/applications/shared/PreliminaryEligibilitySection";
-import ApplicationDetailsSection from "../../../components/applications/shared/ApplicationDetailsSection";
 import SubmissionConfirmationSection from "../../../components/applications/shared/SubmissionConfirmationSection";
 import ApplicationSubmissionActions from "../../../components/applications/shared/ApplicationSubmissionActions";
+import ApplicationAutosaveIndicator from "../../../components/applications/shared/ApplicationAutosaveIndicator";
+import ApplicationRestrictionNotice from "../../../components/applications/shared/ApplicationRestrictionNotice";
 
 import {
   isExistingSubmission,
   isStrApplicantProfileComplete
 } from "../../../utils/applications/applicationUtils";
 
-import type { ApplicationsStackParamList } from "../../../navigation/ApplicationsStackNavigator";
+import type { ApplicationsStackParamList } from "../../../types/tabNavigator";
 
 type StrApplicationRoute = RouteProp<
     ApplicationsStackParamList,
@@ -77,7 +80,6 @@ function StrApplicationContent({
   const { t } = useTranslation();
 
   const submission = useApplicationSubmission<StrSubmissionResult>(getStrExternalSubmissionState);
-  const sections = useApplicationSections();
 
   const {
     application,
@@ -107,12 +109,20 @@ function StrApplicationContent({
     mode,
     getCanSubmit,
     refreshSubmissionState,
-    applyConfirmation
+    applyConfirmation,
+    applicationLocked,
+
+    restrictionVerified,
+    restrictionCheckFailed,
+    restrictedByExistingApplication,
+    refreshApplicationRestriction,
   } = submission;
 
+  const sections = useApplicationSections({
+    alreadySubmitted
+  });
+
   const {
-    showApplicationDetails,
-    setShowApplicationDetails,
     showApplicantDetails,
     setShowApplicantDetails,
     showReadiness,
@@ -129,11 +139,12 @@ function StrApplicationContent({
     application,
     canEdit,
     busy,
-    alreadySubmitted,
-    requiresRecovery,
+    submissionStateVerified,
+    applicationLocked,
     operationRef,
     refreshSubmissionState,
-    setShowSupportingDocuments
+    setShowSupportingDocuments,
+    refreshApplicationRestriction,
   });
 
   const {
@@ -147,16 +158,27 @@ function StrApplicationContent({
     documentsBusy,
     documentsError,
     documentsHaveUnsavedChanges,
+    documentsAutosaveStatus,
 
     loadApplicationSupportingDocuments,
     saveApplicationSupportingDocuments,
 
+    flushDocumentsAutosave,
+    retryDocumentsAutosave,
+    waitForDocumentsAutosave,
+
     handleToggleDocument,
-    handleDiscardSupportingDocuments,
-    handleSaveSupportingDocuments,
     handleRetrySupportingDocuments,
     handleRefresh
   } = supportingDocuments;
+
+  const { leaving } = useApplicationAutosaveNavigation({
+    hasUnsavedChanges: documentsHaveUnsavedChanges,
+    isSaving: documentsSaving,
+    busy: busy || documentsBusy,
+    operationRef,
+    flush: flushDocumentsAutosave,
+  });
 
   const [applicant, setApplicant] =
       useState<StrApplicantReview | null>(null);
@@ -170,6 +192,8 @@ function StrApplicationContent({
     operationRef.current = true;
 
     try {
+      await waitForDocumentsAutosave();
+
       setLoading(true);
       setError(null);
       setSubmissionStateVerified(false);
@@ -209,6 +233,15 @@ function StrApplicationContent({
       setApplicant(applicantReview);
       setExternalSubmissionState(submissionState);
       setPreliminaryEligibility(eligibilitySnapshot);
+
+      // Verify restrictions for editable applications
+      if (
+          !isExistingSubmission(submissionState) &&
+          strApplication.status !== "simulated_submitted"
+      ) {
+        await refreshApplicationRestriction(strApplication);
+      }
+
       setSubmissionStateVerified(true);
 
       // Load documents independently of application details
@@ -223,7 +256,6 @@ function StrApplicationContent({
         );
 
         applyConfirmation(result, strApplication);
-        setShowConfirmationDetails(true);
       }
     } catch (err) {
       setError(
@@ -248,8 +280,9 @@ function StrApplicationContent({
     setExternalSubmissionState,
     setPreliminaryEligibility,
     applyConfirmation,
-    setShowConfirmationDetails,
-    loadApplicationSupportingDocuments
+    loadApplicationSupportingDocuments,
+    waitForDocumentsAutosave,
+    refreshApplicationRestriction,
   ]);
 
   useEffect(() => {
@@ -266,11 +299,38 @@ function StrApplicationContent({
       applicant?.householdMembersComplete;
 
   const canSubmit =
+      !leaving &&
       !documentsBusy &&
+      !(applicationLocked && documentsHaveUnsavedChanges) &&
       getCanSubmit(
           applicationReady && documentsLoaded
       ) &&
       (requiresRecovery || documentsLoaded);
+
+  // Retry failed supporting document persistence
+  const handleRetryAutosave = async (): Promise<void> => {
+    if (
+        !application ||
+        !canEdit ||
+        documentsBusy ||
+        leaving ||
+        operationRef.current
+    ) {
+      return;
+    }
+
+    operationRef.current = true;
+
+    try {
+      const saved = await retryDocumentsAutosave();
+
+      if (!saved) {
+        await refreshSubmissionState(application.id);
+      }
+    } finally {
+      operationRef.current = false;
+    }
+  };
 
   // Submit or recover the STR application
   const handleSubmit = async () => {
@@ -297,7 +357,33 @@ function StrApplicationContent({
       setExternalSubmissionState(submissionState);
       setSubmissionStateVerified(true);
 
+      // Prevent recovery from overwriting unsaved document selections
+      if (
+          isExistingSubmission(submissionState) &&
+          documentsHaveUnsavedChanges
+      ) {
+        throw new Error(
+            "applications.autosave.conflictDescription"
+        );
+      }
+
       if (!isExistingSubmission(submissionState)) {
+        // Revalidate application restrictions before a new submission
+        const restriction =
+            await refreshApplicationRestriction(application);
+
+        if (!restriction.verified) {
+          throw new Error(
+              "applications.restriction.verificationFailedDescription"
+          );
+        }
+
+        if (restriction.blocked) {
+          throw new Error(
+              "applications.restriction.description"
+          );
+        }
+
         if (
             !applicationReady ||
             !documentsLoaded ||
@@ -322,6 +408,40 @@ function StrApplicationContent({
 
         setPreliminaryEligibility(snapshot);
         setShowPreliminaryEligibility(true);
+
+        const requiresEligibilityNotice = snapshot.status !== "potentially_eligible";
+
+        const confirmationDescription =
+            requiresEligibilityNotice
+                ? [
+                  t(
+                      `applications.eligibility.submissionConfirmation.${snapshot.status}`
+                  ),
+                  t(
+                      "applications.eligibility.submissionConfirmation.disclaimer"
+                  ),
+                  t("applications.str.messages.confirmDescription"),
+                ].join("\n\n")
+                : t("applications.str.messages.confirmDescription");
+
+        const submissionConfirmed =
+            await confirmApplicationSubmission({
+              title: requiresEligibilityNotice
+                  ? t("applications.eligibility.submissionConfirmation.title")
+                  : t("applications.str.messages.confirmTitle"),
+
+              description: confirmationDescription,
+
+              cancelLabel: t("applications.str.buttons.cancel"),
+
+              confirmLabel: requiresEligibilityNotice
+                  ? t("applications.eligibility.submissionConfirmation.proceed")
+                  : t("applications.str.buttons.confirm"),
+            });
+
+        if (!submissionConfirmed) {
+          return;
+        }
       } else {
         const snapshot =
             await getApplicationPreliminaryEligibility(
@@ -337,7 +457,6 @@ function StrApplicationContent({
           );
 
       applyConfirmation(result, application);
-      setShowConfirmationDetails(true);
 
       // Reload the saved documents after submission
       await loadApplicationSupportingDocuments(
@@ -382,23 +501,66 @@ function StrApplicationContent({
           provider="str"
           loading={loading}
           error={error}
+          onRefresh={() => handleRefresh(loadApplication)}
+          refreshDisabled={busy || documentsBusy || leaving}
+          autosaveIndicator={
+              application &&
+              (!applicationLocked || documentsHaveUnsavedChanges) && (
+                  <ApplicationAutosaveIndicator
+                      status={documentsAutosaveStatus}
+                      onRetry={handleRetryAutosave}
+                      disabled={
+                          !canEdit ||
+                          documentsBusy ||
+                          leaving
+                      }
+                  />
+              )
+          }
           actions={
-            <ApplicationSubmissionActions
-                provider="str"
-                mode={mode}
-                canSubmit={canSubmit}
-                submitting={submitting}
-                refreshing={loading}
-                saving={documentsBusy}
-                onSubmit={handleSubmit}
-                onRefresh={() => handleRefresh(loadApplication)}
-            />
+              mode !== "submitted" && (
+                  <ApplicationSubmissionActions
+                      provider="str"
+                      mode={mode}
+                      canSubmit={canSubmit}
+                      submitting={submitting}
+                      refreshing={loading}
+                      saving={documentsBusy || leaving}
+                      onSubmit={handleSubmit}
+                  />
+              )
           }
       >
         <ApplicationSummaryCard
             provider="str"
             application={application}
+            confirmation={confirmation}
         />
+
+        {application && !alreadySubmitted && !requiresRecovery && (
+            <ApplicationRestrictionNotice
+                restrictionVerified={restrictionVerified}
+                restrictionCheckFailed={restrictionCheckFailed}
+                restrictedByExistingApplication={restrictedByExistingApplication}
+            />
+        )}
+
+        <SubmissionConfirmationSection
+            provider="str"
+            confirmation={confirmation}
+            alreadySubmitted={alreadySubmitted}
+            expanded={showConfirmationDetails}
+            onExpandedChange={setShowConfirmationDetails}
+        />
+
+        {!alreadySubmitted && (
+            <ApplicationReadinessSection
+                provider="str"
+                applicant={applicant}
+                expanded={showReadiness}
+                onExpandedChange={setShowReadiness}
+            />
+        )}
 
         <ApplicantInformationSection
             provider="str"
@@ -407,35 +569,24 @@ function StrApplicationContent({
             onExpandedChange={setShowApplicantDetails}
         />
 
-        <ApplicationReadinessSection
-            provider="str"
-            applicant={applicant}
-            expanded={showReadiness}
-            onExpandedChange={setShowReadiness}
-        />
-
         {application && (
             <SupportingDocumentsSection
                 documents={documents}
                 selectedDocumentIds={selectedDocumentIds}
                 savedDocumentIds={savedDocumentIds}
-                applicationLocked={
-                    alreadySubmitted || requiresRecovery
-                }
+                applicationLocked={applicationLocked}
                 loading={documentsLoading}
                 saving={documentsSaving}
                 loaded={documentsLoaded}
                 error={documentsError}
-                canEdit={canEdit}
+                canEdit={canEdit && !leaving}
                 busy={
-                    busy || !submissionStateVerified
-                }
-                hasUnsavedChanges={
-                  documentsHaveUnsavedChanges
+                    busy ||
+                    documentsBusy ||
+                    !submissionStateVerified ||
+                    leaving
                 }
                 onToggleDocument={handleToggleDocument}
-                onSave={handleSaveSupportingDocuments}
-                onDiscard={handleDiscardSupportingDocuments}
                 onRetry={handleRetrySupportingDocuments}
                 expanded={showSupportingDocuments}
                 onExpandedChange={setShowSupportingDocuments}
@@ -452,21 +603,6 @@ function StrApplicationContent({
                 onExpandedChange={setShowPreliminaryEligibility}
             />
         )}
-
-        <ApplicationDetailsSection
-            provider="str"
-            application={application}
-            expanded={showApplicationDetails}
-            onExpandedChange={setShowApplicationDetails}
-        />
-
-        <SubmissionConfirmationSection
-            provider="str"
-            confirmation={confirmation}
-            alreadySubmitted={alreadySubmitted}
-            expanded={showConfirmationDetails}
-            onExpandedChange={setShowConfirmationDetails}
-        />
       </ApplicationScreenLayout>
   );
 }

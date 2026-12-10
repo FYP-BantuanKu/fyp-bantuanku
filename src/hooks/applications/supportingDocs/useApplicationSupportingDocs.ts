@@ -6,38 +6,53 @@ import { useTranslation } from "react-i18next";
 import type { ApplicationSummary } from "../../../types/applications";
 import { useSupportingDocuments } from "./useSupportingDocuments";
 
-import type { SubmissionStateRefreshResult } from "../useApplicationSubmission";
-import { isExistingSubmission } from "../../../utils/applications/applicationUtils";
+import type {
+  SubmissionStateRefreshResult
+} from "../useApplicationSubmission";
+import type {
+  ApplicationRestrictionRefreshResult
+} from "../useApplicationSubmission";
+
+import {
+  isApplicationSubmitted,
+  isExistingSubmission,
+} from "../../../utils/applications/applicationUtils";
 
 type ApplicationSupportingDocumentsOptions = {
   application: ApplicationSummary | null;
 
   canEdit: boolean;
   busy: boolean;
-  alreadySubmitted: boolean;
-  requiresRecovery: boolean;
 
   operationRef: RefObject<boolean>;
-
-  refreshSubmissionState: (
-      applicationId: string
-  ) => Promise<SubmissionStateRefreshResult>;
 
   setShowSupportingDocuments: (
       expanded: boolean
   ) => void;
 
   onSelectionChange?: () => void;
+
+  refreshSubmissionState: (
+      applicationId: string
+  ) => Promise<SubmissionStateRefreshResult>;
+
+  refreshApplicationRestriction: (
+      application: ApplicationSummary
+  ) => Promise<ApplicationRestrictionRefreshResult>;
+
+  submissionStateVerified: boolean;
+  applicationLocked: boolean;
 };
 
 export const useApplicationSupportingDocuments = ({
   application,
   canEdit,
   busy,
-  alreadySubmitted,
-  requiresRecovery,
+  submissionStateVerified,
+  applicationLocked,
   operationRef,
   refreshSubmissionState,
+  refreshApplicationRestriction,
   setShowSupportingDocuments,
   onSelectionChange
 }: ApplicationSupportingDocumentsOptions) => {
@@ -45,25 +60,35 @@ export const useApplicationSupportingDocuments = ({
 
   const [verifyingSubmissionState, setVerifyingSubmissionState] = useState(false);
 
-  const supportingDocuments = useSupportingDocuments();
+  const supportingDocuments = useSupportingDocuments({
+    autosaveEnabled:
+        !!application &&
+        submissionStateVerified &&
+        !applicationLocked,
+  });
 
   const {
     documents,
-      selectedDocumentIds,
-      savedDocumentIds,
+    selectedDocumentIds,
+    savedDocumentIds,
 
-      loading: documentsLoading,
-      saving: documentsSaving,
-      loaded: documentsLoaded,
-      busy: documentOperationBusy,
-      error: documentsError,
+    loading: documentsLoading,
+    saving: documentsSaving,
+    loaded: documentsLoaded,
+    busy: documentOperationBusy,
+    error: documentsError,
 
-      hasUnsavedChanges: documentsHaveUnsavedChanges,
+    hasUnsavedChanges: documentsHaveUnsavedChanges,
 
     loadSupportingDocuments,
     toggleDocument,
-    discardChanges,
-    saveSupportingDocuments
+    // discardChanges,
+    saveSupportingDocuments,
+
+    autosaveStatus: documentsAutosaveStatus,
+    flushAutosave: flushDocumentsAutosave,
+    retryAutosave: retryDocumentsAutosave,
+    waitForPendingSave: waitForDocumentsAutosave,
   } = supportingDocuments;
 
   const documentsBusy = documentOperationBusy || verifyingSubmissionState;
@@ -80,7 +105,7 @@ export const useApplicationSupportingDocuments = ({
     }
   }, [loadSupportingDocuments, setShowSupportingDocuments]);
 
-  // Save supporting docs during draft saving or submission
+  // Ensure supporting documents are persisted before submission
   const saveApplicationSupportingDocuments = useCallback(async (
       applicationId: string
   ): Promise<void> => {
@@ -106,59 +131,8 @@ export const useApplicationSupportingDocuments = ({
       return;
     }
 
-    toggleDocument(documentId);
-    onSelectionChange?.();
-  };
-
-  // Restore the last saved doc selection
-  const handleDiscardSupportingDocuments = (): void => {
-    if (
-        !canEdit ||
-        !documentsLoaded ||
-        documentsBusy ||
-        operationRef.current
-    ) {
-      return;
-    }
-
-    discardChanges();
-    onSelectionChange?.();
-  };
-
-  // Save supporting doc selection
-  const handleSaveSupportingDocuments = async (): Promise<void> => {
-    if (
-        !application ||
-        !canEdit ||
-        !documentsLoaded ||
-        documentsBusy ||
-        operationRef.current
-    ) {
-      return;
-    }
-
-    operationRef.current = true;
-    setVerifyingSubmissionState(true);
-
-    try {
-      await saveApplicationSupportingDocuments(application.id);
-    } catch {
-      const result = await refreshSubmissionState(application.id);
-
-      if (
-          result.verified &&
-          isExistingSubmission(result.state)
-      ) {
-        onSelectionChange?.();
-
-        await loadApplicationSupportingDocuments(
-            application.id,
-            application.profileId
-        );
-      }
-    } finally {
-      setVerifyingSubmissionState(false);
-      operationRef.current = false;
+    if (toggleDocument(documentId)) {
+      onSelectionChange?.();
     }
   };
 
@@ -168,6 +142,8 @@ export const useApplicationSupportingDocuments = ({
         !application ||
         busy ||
         documentsBusy ||
+        documentsSaving ||
+        documentsHaveUnsavedChanges ||
         operationRef.current
     ) {
       return;
@@ -187,7 +163,7 @@ export const useApplicationSupportingDocuments = ({
     }
   };
 
-  // Refresh without discarding unsaved doc selections
+  // Refresh without silently discarding unsaved document selections
   const handleRefresh = async (
       loadApplication: () => Promise<void>
   ): Promise<void> => {
@@ -199,38 +175,86 @@ export const useApplicationSupportingDocuments = ({
       return;
     }
 
-    if (
-        application &&
-        documentsHaveUnsavedChanges &&
-        !alreadySubmitted &&
-        !requiresRecovery
-    ) {
+    if (application && documentsHaveUnsavedChanges) {
       operationRef.current = true;
       setVerifyingSubmissionState(true);
 
       try {
-        const result =
+        if (applicationLocked) {
+          const result = await refreshSubmissionState(application.id);
+
+          if (!result.verified) {
+            Alert.alert(
+                t("applications.supportingDocumentsSection.title"),
+                t("applications.autosave.saveFailed")
+            );
+
+            return;
+          }
+
+          let externallyLocked =
+              isExistingSubmission(result.state) ||
+              isApplicationSubmitted(application.status, result.state);
+
+          if (!externallyLocked) {
+            const restriction =
+                await refreshApplicationRestriction(application);
+
+            if (!restriction.verified) {
+              Alert.alert(
+                  t("applications.restriction.verificationFailedTitle"),
+                  t("applications.restriction.verificationFailedDescription")
+              );
+
+              return;
+            }
+
+            externallyLocked = restriction.blocked;
+
+            // Preserve unsaved changes and allow autosave to resume
+            if (!externallyLocked) {
+              return;
+            }
+          }
+
+          const discardConfirmed = await new Promise<boolean>((resolve) => {
+            Alert.alert(
+                t("applications.autosave.conflictTitle"),
+                t("applications.autosave.conflictDescription"),
+                [
+                  {
+                    text: t("common.cancel"),
+                    style: "cancel",
+                    onPress: () => resolve(false),
+                  },
+                  {
+                    text: t("applications.autosave.discardAndRefresh"),
+                    style: "destructive",
+                    onPress: () => resolve(true),
+                  },
+                ],
+                { cancelable: false }
+            );
+          });
+
+          if (!discardConfirmed) {
+            return;
+          }
+        } else {
+          const saved = await flushDocumentsAutosave();
+
+          if (!saved) {
             await refreshSubmissionState(application.id);
 
-        if (
-            result.verified &&
-            isExistingSubmission(result.state)
-        ) {
-          onSelectionChange?.();
+            setShowSupportingDocuments(true);
 
-          await loadApplicationSupportingDocuments(
-              application.id,
-              application.profileId
-          );
-        } else {
-          setShowSupportingDocuments(true);
+            Alert.alert(
+                t("applications.supportingDocumentsSection.title"),
+                t("applications.autosave.saveFailed")
+            );
 
-          Alert.alert(
-              t("applications.supportingDocumentsSection.title"),
-              t("applications.supportingDocumentsSection.unsavedChanges")
-          );
-
-          return;
+            return;
+          }
         }
       } finally {
         setVerifyingSubmissionState(false);
@@ -257,9 +281,12 @@ export const useApplicationSupportingDocuments = ({
     saveApplicationSupportingDocuments,
 
     handleToggleDocument,
-    handleDiscardSupportingDocuments,
-    handleSaveSupportingDocuments,
     handleRetrySupportingDocuments,
-    handleRefresh
+    handleRefresh,
+
+    documentsAutosaveStatus,
+    flushDocumentsAutosave,
+    retryDocumentsAutosave,
+    waitForDocumentsAutosave,
   };
 }

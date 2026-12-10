@@ -1,17 +1,14 @@
-import { DOSM_HOUSEHOLD_INCOME_API_URL, DOSM_HOUSEHOLD_POVERTY_API_URL } from "../constants/api/api.ts";
+import {
+  DOSM_HOUSEHOLD_INCOME_API_URL,
+  DOSM_HOUSEHOLD_POVERTY_API_URL,
+} from "../constants/api/api";
 
-type HouseholdIncomeApiResult = {
-  date: string;
-  income_mean: number;
-  income_media: number;
-};
-
-type PovertyApiResult = {
-  date: string;
-  poverty_absolute: number;
-  poverty_hardcore: number;
-  poverty_relative: number;
-};
+import {
+  STATISTICS_CACHE_DURATION_MS,
+  STATISTICS_REQUEST_TIMEOUT_MS,
+  STATISTICS_CACHE_VERSION,
+  STATISTICS_CACHE_KEYS,
+} from "../constants/statistics/statistics";
 
 export type HouseholdIncomeResult = {
   year: number;
@@ -26,82 +23,361 @@ export type PovertyResult = {
   relativePovertyRate: number;
 };
 
-type CacheEntry<T> = {
+export type StatisticsResult<T> = {
   data: T;
+  fetchedAt: number;
+  isStale: boolean;
+};
+
+type CacheEntry<T> = {
+  version: number;
+  data: T;
+  fetchedAt: number;
   expiresAt: number;
 };
 
-// TODO-1: Add 7-day persistent cache with in-memory cache + stale-data fallback
-const CACHE_DURATION = 7 * 24 * 60 * 60 * 1000; // 7 days
+type CacheState<T> = {
+  entry: CacheEntry<T> | null;
+  pending: Promise<StatisticsResult<T>> | null;
+};
 
-let householdIncomeCache: CacheEntry<HouseholdIncomeResult | null> | null = null;
-let povertyCache: CacheEntry<PovertyResult | null> | null = null;
+type StatisticsConfig<T> = {
+  url: string;
+  cacheKey: string;
+  parseRecord: (record: unknown) => T;
+  isValidData: (data: unknown) => data is T;
+};
 
-async function fetchLatestRecord<T extends { date: string }>(
-    url: string
-): Promise<T | null> {
-  const response = await fetch(`${url}&sort=date:desc&limit=1`);
+const householdIncomeCache: CacheState<HouseholdIncomeResult> = {
+  entry: null,
+  pending: null,
+};
 
-  if (!response.ok) {
-    throw new Error(`Statistics lookup failed with status ${response.status}`);
+const povertyCache: CacheState<PovertyResult> = {
+  entry: null,
+  pending: null,
+};
+
+const isRecord = (
+    value: unknown
+): value is Record<string, unknown> => {
+  return (
+      typeof value === "object" &&
+      value !== null &&
+      !Array.isArray(value)
+  );
+};
+
+const isNonNegativeNumber = (
+    value: unknown
+): value is number => {
+  return (
+      typeof value === "number" &&
+      Number.isFinite(value) &&
+      value >= 0
+  );
+};
+
+const isPercentage = (
+    value: unknown
+): value is number => {
+  return isNonNegativeNumber(value) && value <= 100;
+};
+
+const isValidYear = (
+    value: unknown
+): value is number => {
+  return (
+      typeof value === "number" &&
+      Number.isInteger(value) &&
+      value >= 1900 &&
+      value <= new Date().getFullYear()
+  );
+};
+
+const parseYear = (date: unknown): number => {
+  if (
+      typeof date !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      !Number.isFinite(Date.parse(date))
+  ) {
+    throw new Error("Invalid statistics reporting date.");
   }
 
-  const data: T[] = await response.json();
+  const year = Number(date.slice(0, 4));
 
-  if (data.length === 0) {
+  if (!isValidYear(year)) {
+    throw new Error("Invalid statistics reporting year.");
+  }
+
+  return year;
+};
+
+// Validate normalized household income data
+const isValidHouseholdIncome = (
+    data: unknown
+): data is HouseholdIncomeResult => {
+  return (
+      isRecord(data) &&
+      isValidYear(data.year) &&
+      isNonNegativeNumber(data.meanIncome) &&
+      isNonNegativeNumber(data.medianIncome)
+  );
+};
+
+// Validate normalized poverty data
+const isValidPoverty = (
+    data: unknown
+): data is PovertyResult => {
+  return (
+      isRecord(data) &&
+      isValidYear(data.year) &&
+      isPercentage(data.absolutePovertyRate) &&
+      isPercentage(data.hardcorePovertyRate) &&
+      isPercentage(data.relativePovertyRate)
+  );
+};
+
+// Normalize household income API response
+const parseHouseholdIncome = (
+    record: unknown
+): HouseholdIncomeResult => {
+  if (!isRecord(record)) {
+    throw new Error("Invalid household income record.");
+  }
+
+  const data = {
+    year: parseYear(record.date),
+    meanIncome: record.income_mean,
+    medianIncome: record.income_median,
+  };
+
+  if (!isValidHouseholdIncome(data)) {
+    throw new Error("Invalid household income data.");
+  }
+
+  return data;
+};
+
+// Normalize poverty API response
+const parsePoverty = (
+    record: unknown
+): PovertyResult => {
+  if (!isRecord(record)) {
+    throw new Error("Invalid poverty record.");
+  }
+
+  const data = {
+    year: parseYear(record.date),
+    absolutePovertyRate: record.poverty_absolute,
+    hardcorePovertyRate: record.poverty_hardcore,
+    relativePovertyRate: record.poverty_relative,
+  };
+
+  if (!isValidPoverty(data)) {
+    throw new Error("Invalid poverty data.");
+  }
+
+  return data;
+};
+
+const householdIncomeConfig: StatisticsConfig<HouseholdIncomeResult> = {
+  url: DOSM_HOUSEHOLD_INCOME_API_URL,
+  cacheKey: STATISTICS_CACHE_KEYS.householdIncome,
+  parseRecord: parseHouseholdIncome,
+  isValidData: isValidHouseholdIncome,
+};
+
+const povertyConfig: StatisticsConfig<PovertyResult> = {
+  url: DOSM_HOUSEHOLD_POVERTY_API_URL,
+  cacheKey: STATISTICS_CACHE_KEYS.poverty,
+  parseRecord: parsePoverty,
+  isValidData: isValidPoverty,
+};
+
+// Retrieve and validate persistent cache
+const readPersistentCache = <T>(
+    config: StatisticsConfig<T>
+): CacheEntry<T> | null => {
+  try {
+    const stored = localStorage.getItem(config.cacheKey);
+
+    if (!stored) {
+      return null;
+    }
+
+    const entry: unknown = JSON.parse(stored);
+
+    if (
+        !isRecord(entry) ||
+        entry.version !== STATISTICS_CACHE_VERSION ||
+        !config.isValidData(entry.data) ||
+        !isNonNegativeNumber(entry.fetchedAt) ||
+        !isNonNegativeNumber(entry.expiresAt) ||
+        entry.fetchedAt > Date.now() ||
+        entry.expiresAt !==
+        entry.fetchedAt + STATISTICS_CACHE_DURATION_MS
+    ) {
+      return null;
+    }
+
+    return {
+      version: STATISTICS_CACHE_VERSION,
+      data: entry.data,
+      fetchedAt: entry.fetchedAt,
+      expiresAt: entry.expiresAt,
+    };
+  } catch (error) {
+    if (__DEV__) {
+      console.error("Failed to read statistics cache:", error);
+    }
+
     return null;
   }
+};
 
-  return data[0];
-}
-
-export async function getLatestHouseholdIncome(): Promise<HouseholdIncomeResult | null> {
-  if (householdIncomeCache && Date.now() < householdIncomeCache.expiresAt) {
-    return householdIncomeCache.data;
+// Persist successfully retrieved statistics
+const writePersistentCache = <T>(
+    cacheKey: string,
+    entry: CacheEntry<T>
+): void => {
+  try {
+    localStorage.setItem(
+        cacheKey,
+        JSON.stringify(entry)
+    );
+  } catch (error) {
+    if (__DEV__) {
+      console.error("Failed to persist statistics cache:", error);
+    }
   }
+};
 
-  const result = await fetchLatestRecord<HouseholdIncomeApiResult>(
-      DOSM_HOUSEHOLD_INCOME_API_URL
+// Retrieve the latest record with a request timeout
+const fetchLatestRecord = async (
+    url: string
+): Promise<unknown> => {
+  const controller = new AbortController();
+
+  const timeout = setTimeout(
+      () => controller.abort(),
+      STATISTICS_REQUEST_TIMEOUT_MS
   );
 
-  const data: HouseholdIncomeResult | null = result
-      ? {
-        year: Number(result.date.slice(0, 4)),
-        meanIncome: result.income_mean,
-        medianIncome: result.income_media,
-      }
-      : null;
+  try {
+    const response = await fetch(
+        `${url}&sort=-date&limit=1`,
+        {
+          signal: controller.signal,
+        }
+    );
 
-  householdIncomeCache = {
-    data,
-    expiresAt: Date.now() + CACHE_DURATION,
+    if (!response.ok) {
+      throw new Error(
+          `Statistics lookup failed with status ${response.status}`
+      );
+    }
+
+    const data: unknown = await response.json();
+
+    if (!Array.isArray(data) || data.length === 0) {
+      throw new Error("No statistics records available.");
+    }
+
+    return data[0];
+  } finally {
+    clearTimeout(timeout);
+  }
+};
+
+// Prepare the result with cache freshness information
+const buildResult = <T>(
+    entry: CacheEntry<T>
+): StatisticsResult<T> => {
+  return {
+    data: entry.data,
+    fetchedAt: entry.fetchedAt,
+    isStale: Date.now() >= entry.expiresAt,
   };
+};
 
-  return data;
-}
+// Fetch and cache statistics with stale-data fallback
+const fetchAndCacheStatistics = async <T>(
+    config: StatisticsConfig<T>,
+    cache: CacheState<T>
+): Promise<StatisticsResult<T>> => {
+  try {
+    const record = await fetchLatestRecord(config.url);
+    const data = config.parseRecord(record);
+    const fetchedAt = Date.now();
 
-export async function getLatestPovertyStats(): Promise<PovertyResult | null> {
-  if (povertyCache && Date.now() < povertyCache.expiresAt) {
-    return povertyCache.data;
+    const entry: CacheEntry<T> = {
+      version: STATISTICS_CACHE_VERSION,
+      data,
+      fetchedAt,
+      expiresAt: fetchedAt + STATISTICS_CACHE_DURATION_MS,
+    };
+
+    cache.entry = entry;
+
+    writePersistentCache(config.cacheKey, entry);
+
+    return buildResult(entry);
+  } catch (error) {
+    if (__DEV__) {
+      console.error("Failed to retrieve statistics:", error);
+    }
+
+    if (cache.entry) {
+      return buildResult(cache.entry);
+    }
+
+    throw error;
+  }
+};
+
+// Reuse valid cached data and deduplicate concurrent requests
+const getStatistics = <T>(
+    config: StatisticsConfig<T>,
+    cache: CacheState<T>
+): Promise<StatisticsResult<T>> => {
+  if (cache.pending) {
+    return cache.pending;
   }
 
-  const result = await fetchLatestRecord<PovertyApiResult>(
-      DOSM_HOUSEHOLD_POVERTY_API_URL
+  if (!cache.entry) {
+    cache.entry = readPersistentCache(config);
+  }
+
+  if (
+      cache.entry &&
+      Date.now() < cache.entry.expiresAt
+  ) {
+    return Promise.resolve(buildResult(cache.entry));
+  }
+
+  cache.pending = fetchAndCacheStatistics(
+      config,
+      cache
+  ).finally(() => {
+    cache.pending = null;
+  });
+
+  return cache.pending;
+};
+
+export const getLatestHouseholdIncome = (
+): Promise<StatisticsResult<HouseholdIncomeResult>> => {
+  return getStatistics(
+      householdIncomeConfig,
+      householdIncomeCache
   );
+};
 
-  const data: PovertyResult | null = result
-      ? {
-        year: Number(result.date.slice(0, 4)),
-        absolutePovertyRate: result.poverty_absolute,
-        hardcorePovertyRate: result.poverty_hardcore,
-        relativePovertyRate: result.poverty_relative,
-      }
-      : null;
-
-  povertyCache = {
-    data,
-    expiresAt: Date.now() + CACHE_DURATION,
-  };
-
-  return data;
-}
+export const getLatestPovertyStats = (
+): Promise<StatisticsResult<PovertyResult>> => {
+  return getStatistics(
+      povertyConfig,
+      povertyCache
+  );
+};

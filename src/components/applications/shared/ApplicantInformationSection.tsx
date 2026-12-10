@@ -61,7 +61,7 @@ export default function ApplicantInformationSection({
           defaultExpanded={defaultExpanded}
           expanded={expanded}
           onExpandedChange={onExpandedChange}
-          summaryAlwaysVisible
+          summaryAlwaysVisible={false}
           summary={
             <View className="gap-1">
               <Text className="text-base font-semibold text-foreground">
@@ -74,7 +74,7 @@ export default function ApplicantInformationSection({
             </View>
           }
       >
-        <View className="gap-3">
+        <View className="gap-2">
           <ApplicationDetailRow
               label={t(`applications.${provider}.fields.fullName`)}
               value={applicant.fullName}

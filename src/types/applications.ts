@@ -84,7 +84,7 @@ export interface StrApplicantReview {
   householdMembersComplete: boolean;
 }
 
-// Supported JKM application programmes
+// Supported JKM application programs
 export type JkmProgramCode =
     | "BA"
     | "BAT"
@@ -254,7 +254,7 @@ export interface BweApplicationSpecificData {
   specialConsiderationReason?: string | null;
 }
 
-// Programme-specific application data
+// Program-specific application data
 export interface BaApplicationDraftData {
   schemaVersion: 1;
   programCode: "BA";

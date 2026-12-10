@@ -2,6 +2,7 @@ import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import type { MainTabParamList } from "../types/tabNavigator";
 import { FileText, Home, Search, UserRound } from "lucide-react-native";
 import { Platform } from "react-native";
+import { useTranslation } from "react-i18next";
 
 import ProgramsStackNavigator from "./ProgramsStackNavigator";
 import AnimatedTabIcon from "./AnimatedTabIcon";
@@ -12,6 +13,8 @@ import ApplicationsStackNavigator from "./ApplicationsStackNavigator.tsx";
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
 export default function MainTabNavigator() {
+  const { t } = useTranslation();
+
   return (
       <Tab.Navigator
         screenOptions={{
@@ -39,7 +42,7 @@ export default function MainTabNavigator() {
           name="Home"
           component={HomeStackNavigator}
           options={{
-            title: "Home",
+            title: t("navigation.home"),
             tabBarIcon: ({ color, size, focused }) => (
                 <AnimatedTabIcon
                     icon={Home}
@@ -56,7 +59,7 @@ export default function MainTabNavigator() {
           name="Programs"
           component={ProgramsStackNavigator}
           options={{
-            title: "Programs",
+            title: t("navigation.programs"),
             tabBarIcon: ({ color, size, focused }) => (
                 <AnimatedTabIcon
                     icon={Search}
@@ -73,7 +76,7 @@ export default function MainTabNavigator() {
           name="Applications"
           component={ApplicationsStackNavigator}
           options={{
-            title: "Applications",
+            title: t("navigation.applications"),
             tabBarIcon: ({ color, size, focused }) => (
                 <AnimatedTabIcon
                     icon={FileText}
@@ -90,7 +93,7 @@ export default function MainTabNavigator() {
           name="Profile"
           component={ProfileStackNavigator}
           options={{
-            title: "Profile",
+            title: t("navigation.profile"),
             popToTopOnBlur: true,
             tabBarIcon: ({ color, size, focused }) => (
                 <AnimatedTabIcon

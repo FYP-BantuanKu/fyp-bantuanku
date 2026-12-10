@@ -27,21 +27,18 @@ export default function ApplicationDetailRow({
 
   return (
       <View
-          className={`
-            flex-row
-            items-start
-            justify-between
-            gap-4
-            py-2
-            ${className}
-          `}
+          className={`flex-row items-start justify-between gap-3 py-1.5 ${className}`}
       >
-        <Text className="max-w-[42%] text-xs text-muted-foreground">
+        <Text className="w-[40%] shrink-0 text-sm text-muted-foreground">
           {label}
         </Text>
 
         <Text
-            className="flex-1 text-right text-sm font-medium text-foreground"
+            className={`flex-1 text-right text-sm ${
+                hasValue
+                    ? "font-medium text-foreground"
+                    : "text-muted-foreground"
+            }`}
             selectable={selectable}
         >
           {displayValue}

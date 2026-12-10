@@ -145,12 +145,13 @@ export default function RemindersScreen({
               programsRefreshing
           }
           onRefresh={() => void handleRefresh()}
+          header={
+            <ScreenHeader
+                title={t("reminders.title")}
+                onBack={onBack}
+            />
+          }
       >
-        <ScreenHeader
-            title={t("reminders.title")}
-            onBack={onBack}
-            className="mb-6"
-        />
 
         {initialLoading ? (
             <LoadingState

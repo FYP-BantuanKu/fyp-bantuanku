@@ -39,7 +39,7 @@ interface ApplicationRow {
   external_application_submissions?: ExternalSubmissionRow[] | null;
 }
 
-// Validate supported JKM application programmes
+// Validate supported JKM application programs
 function isJkmProgramCode(
     value: unknown,
 ): value is JkmProgramCode {
@@ -51,7 +51,7 @@ function isJkmProgramCode(
   );
 }
 
-// Identify the external provider for a supported programme
+// Identify the external provider for a supported program
 function getExternalProvider(
     programCode: string,
 ): ExternalApplicationProvider | null {
@@ -269,133 +269,14 @@ export async function getApplicationById(
   };
 }
 
-// Retrieve or create an STR application
-export async function getOrCreateStrApplication(): Promise<ApplicationSummary> {
-  const profileId = await getCurrentProfileId();
-
-  // Retrieve the active STR aid program
-  const { data: program, error: programError } = await supabase
-      .from("aid_programs")
-      .select("id, code, name, agency, is_active")
-      .ilike("code", "STR")
-      .eq("is_active", true)
-      .maybeSingle();
-
-  if (programError) {
-    throw new Error(
-        `Unable to retrieve STR program: ${programError.message}`,
-    );
-  }
-
-  if (!program) {
-    throw new Error(
-        "The STR aid program is unavailable or inactive.",
-    );
-  }
-
-  // Convert a db application row into ApplicationSummary
-  const toApplicationSummary = (
-      application: Omit<ApplicationRow, "aid_programs">,
-  ): ApplicationSummary => ({
-    id: application.id,
-    profileId: application.profile_id,
-    programId: application.program_id,
-    programCode: program.code,
-    programName: program.name,
-    agency: program.agency ?? "",
-    status: application.status,
-    currentStep: application.current_step,
-    simulatedSubmittedAt: application.simulated_submitted_at,
-    createdAt: application.created_at,
-    updatedAt: application.updated_at,
-  });
-
-  // Look for an existing unfinished STR application
-  const { data: existing, error: existingError } = await supabase
-      .from("applications")
-      .select(`
-        id,
-        profile_id,
-        program_id,
-        status,
-        current_step,
-        simulated_submitted_at,
-        created_at,
-        updated_at
-      `)
-      .eq("profile_id", profileId)
-      .eq("program_id", program.id)
-      .in("status", ["draft", "in_progress", "ready_for_review"])
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-  if (existingError) {
-    throw new Error(
-        `Unable to retrieve STR application: ${existingError.message}`,
-    );
-  }
-
-  // Resume the existing application instead of creating a duplicate
-  if (existing) {
-    return toApplicationSummary(existing);
-  }
-
-  // Create a new STR application using db defaults:
-  // id = gen_random_uuid()
-  // status = draft
-  // created_at = now()
-  // updated_at = now()
-  const { data: created, error: createError } = await supabase
-      .from("applications")
-      .insert({
-        profile_id: profileId,
-        program_id: program.id,
-      })
-      .select(`
-        id,
-        profile_id,
-        program_id,
-        status,
-        current_step,
-        simulated_submitted_at,
-        created_at,
-        updated_at
-      `)
-      .single();
-
-  if (createError) {
-    throw new Error(
-        `Unable to create STR application: ${createError.message}`,
-    );
-  }
-
-  if (!created) {
-    throw new Error(
-        "STR application was not created successfully.",
-    );
-  }
-
-  return toApplicationSummary(created);
-}
-
-// Retrieve or create a JKM application
-export async function getOrCreateJkmApplication(
-    programCode: JkmProgramCode,
+// Retrieve an existing application or create a permitted new application
+async function getOrCreateApplication(
+    programCode: JkmProgramCode | "STR",
 ): Promise<ApplicationSummary> {
-  // Validate the requested JKM programme
-  if (!isJkmProgramCode(programCode)) {
-    throw new Error(
-        "Unsupported JKM aid program.",
-    );
-  }
-
-  const profileId = await getCurrentProfileId();
-
-  // Retrieve the requested active JKM aid programme
+  // Retrieve the requested active aid program
   const { data: program, error: programError } = await supabase
       .from("aid_programs")
-      .select("id, code, name, agency, is_active")
+      .select("id")
       .ilike("code", programCode)
       .eq("is_active", true)
       .maybeSingle();
@@ -412,108 +293,50 @@ export async function getOrCreateJkmApplication(
     );
   }
 
-  // Convert a db application row into ApplicationSummary
-  const toApplicationSummary = (
-      application: Omit<ApplicationRow, "aid_programs">,
-  ): ApplicationSummary => ({
-    id: application.id,
-    profileId: application.profile_id,
-    programId: application.program_id,
-    programCode: program.code,
-    programName: program.name,
-    agency: program.agency ?? "",
-    status: application.status,
-    currentStep: application.current_step,
-    simulatedSubmittedAt: application.simulated_submitted_at,
-    createdAt: application.created_at,
-    updatedAt: application.updated_at,
-    externalSubmission: getExternalSubmission({
-      ...application,
-      aid_programs: {
-        code: program.code,
-        name: program.name,
-        agency: program.agency ?? "",
-      },
-    }),
-  });
+  // Atomically retrieve or create an application
+  const { data: applicationId, error: applicationError } =
+      await supabase.rpc(
+          "get_or_create_application",
+          {
+            p_program_id: program.id,
+          },
+      );
 
-  // Look for an existing unfinished JKM application
-  const { data: existing, error: existingError } = await supabase
-      .from("applications")
-      .select(`
-        id,
-        profile_id,
-        program_id,
-        status,
-        current_step,
-        simulated_submitted_at,
-        created_at,
-        updated_at,
-        external_application_submissions (
-          provider,
-          submission_state,
-          provider_application_id,
-          reference_no,
-          provider_status,
-          submitted_at,
-          provider_updated_at,
-          last_synced_at
-        )
-      `)
-      .eq("profile_id", profileId)
-      .eq("program_id", program.id)
-      .in("status", ["draft", "in_progress", "ready_for_review"])
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-  if (existingError) {
+  if (applicationError) {
     throw new Error(
-        `Unable to retrieve ${programCode} application: ${existingError.message}`,
+        `Unable to prepare ${programCode} application: ${applicationError.message}`,
     );
   }
 
-  // Resume the existing application instead of creating a duplicate
-  if (existing) {
-    return toApplicationSummary(
-        existing as unknown as Omit<ApplicationRow, "aid_programs">,
-    );
-  }
-
-  // Create a new JKM application using db defaults:
-  // id = gen_random_uuid()
-  // status = draft
-  // created_at = now()
-  // updated_at = now()
-  const { data: created, error: createError } = await supabase
-      .from("applications")
-      .insert({
-        profile_id: profileId,
-        program_id: program.id,
-      })
-      .select(`
-        id,
-        profile_id,
-        program_id,
-        status,
-        current_step,
-        simulated_submitted_at,
-        created_at,
-        updated_at
-      `)
-      .single();
-
-  if (createError) {
+  if (
+      typeof applicationId !== "string" ||
+      !applicationId.trim()
+  ) {
     throw new Error(
-        `Unable to create ${programCode} application: ${createError.message}`,
+        `${programCode} application could not be retrieved.`,
     );
   }
 
-  if (!created) {
+  return getApplicationById(
+      applicationId,
+      programCode,
+  );
+}
+
+// Retrieve or create an STR application
+export async function getOrCreateStrApplication(): Promise<ApplicationSummary> {
+  return getOrCreateApplication("STR");
+}
+
+// Retrieve or create a JKM application
+export async function getOrCreateJkmApplication(
+    programCode: JkmProgramCode,
+): Promise<ApplicationSummary> {
+  if (!isJkmProgramCode(programCode)) {
     throw new Error(
-        `${programCode} application was not created successfully.`,
+        "Unsupported JKM aid program.",
     );
   }
 
-  return toApplicationSummary(created);
+  return getOrCreateApplication(programCode);
 }

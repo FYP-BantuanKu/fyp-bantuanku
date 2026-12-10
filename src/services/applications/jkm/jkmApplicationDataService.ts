@@ -41,7 +41,7 @@ function isRecord(
   );
 }
 
-// Validate supported JKM programmes
+// Validate supported JKM programs
 function isJkmProgramCode(
     value: unknown,
 ): value is JkmProgramCode {
@@ -216,7 +216,7 @@ async function getOwnedApplication(
   return data as unknown as ApplicationOwnershipRow;
 }
 
-// Retrieve and validate the application's JKM programme
+// Retrieve and validate the application's JKM program
 function getApplicationProgramCode(
     application: ApplicationOwnershipRow,
 ): JkmProgramCode {
@@ -259,7 +259,7 @@ function validateApplicationEditable(
   }
 }
 
-// Construct the initial programme-specific application draft
+// Construct the initial program-specific application draft
 export function buildInitialJkmApplicationData(
     programCode: JkmProgramCode,
 ): JkmApplicationDraftData {
@@ -731,7 +731,7 @@ export async function buildPrefilledJkmApplicationData(
   return applicationData;
 }
 
-// Persist programme-specific JKM application declarations
+// Persist program-specific JKM application declarations
 export async function saveJkmApplicationData(
     applicationId: string,
     applicationData: JkmApplicationDraftData,
@@ -746,7 +746,7 @@ export async function saveJkmApplicationData(
   // Verify application ownership
   const application = await getOwnedApplication(applicationId);
 
-  // Verify programme consistency and editability
+  // Verify program consistency and editability
   validateApplicationProgram(
       application,
       applicationData.programCode,
@@ -779,7 +779,7 @@ export async function getJkmApplicationData(
   // Verify application ownership
   const application = await getOwnedApplication(applicationId);
 
-  // Verify supported JKM programme
+  // Verify supported JKM program
   const programCode = getApplicationProgramCode(application);
 
   const { data, error } = await supabase

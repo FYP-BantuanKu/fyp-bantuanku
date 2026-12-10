@@ -76,22 +76,28 @@ export default function RadioGroup<T extends RadioValue>({
                       disabled: isDisabled,
                     }}
                     className={`
-                    min-h-12
-                    flex-row
-                    items-center
-                    rounded-xl
-                    border
-                    px-4
-                    py-3
-                    ${isHorizontal ? "flex-1" : "w-full"}
-                    ${
+                      min-h-12
+                      flex-row
+                      items-center
+                      rounded-xl
+                      border
+                      px-4
+                      py-3
+                      ${isHorizontal ? "flex-1 min-w-0" : "w-full"}
+                      ${
                         selected
-                            ? "border-primary bg-secondary"
+                            ? "border-primary"
                             : error
-                                ? "border-red-600 bg-background"
-                                : "border-border bg-background"
-                    }
-                    ${isDisabled ? "opacity-50" : ""}
+                                ? "border-accent-red"
+                                : "border-border"
+                      }
+                      ${
+                        isDisabled
+                            ? "bg-secondary"
+                            : selected
+                                ? "bg-info-background"
+                                : "bg-background"
+                      }
                   `}
                 >
                   <View
@@ -99,6 +105,7 @@ export default function RadioGroup<T extends RadioValue>({
                       mr-3
                       h-5
                       w-5
+                      shrink-0
                       items-center
                       justify-center
                       rounded-full
@@ -120,9 +127,11 @@ export default function RadioGroup<T extends RadioValue>({
                         className={`
                         text-base
                         ${
-                            selected
-                                ? "font-semibold text-primary"
-                                : "text-foreground"
+                            isDisabled
+                                ? "text-muted-foreground"
+                                : selected
+                                    ? "font-semibold text-primary"
+                                    : "text-foreground"
                         }
                       `}
                     >
@@ -143,12 +152,12 @@ export default function RadioGroup<T extends RadioValue>({
         {error ? (
             <Text
                 accessibilityRole="alert"
-                className="mt-1.5 text-sm text-red-600"
+                className="mt-2 text-sm text-red-600"
             >
               {error}
             </Text>
         ) : helperText ? (
-            <Text className="mt-1.5 text-sm text-muted-foreground">
+            <Text className="mt-2 text-sm text-muted-foreground">
               {helperText}
             </Text>
         ) : null}

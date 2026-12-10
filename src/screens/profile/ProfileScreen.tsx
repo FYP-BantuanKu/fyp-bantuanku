@@ -278,7 +278,15 @@ export default function ProfileScreen({
 
   if (loading) {
     return (
-        <Screen>
+        <Screen
+            scroll={false}
+            header={
+              <ScreenHeader
+                  title={t("profile.title")}
+                  description={t("profile.description")}
+              />
+            }
+        >
           <View className="flex-1 items-center justify-center">
             <ActivityIndicator size="large" color="#0352CE" />
           </View>
@@ -288,33 +296,37 @@ export default function ProfileScreen({
 
   if (error || !profile) {
     return (
-        <Screen>
-          <ScreenHeader
-              title={t("profile.title")}
-              description={t("profile.description")}
-          />
-
+        <Screen
+            header={
+              <ScreenHeader
+                  title={t("profile.title")}
+                  description={t("profile.description")}
+              />
+            }
+        >
           <ErrorState
-            className="mt-8"
-            title={t("profile.errors.loadTitle")}
-            description={t("profile.errors.loadDescription")}
-            onRetry={() => {
-              setLoading(true);
-              void loadProfile();
-            }}
+              className="mt-8"
+              title={t("profile.errors.loadTitle")}
+              description={t("profile.errors.loadDescription")}
+              onRetry={() => {
+                setLoading(true);
+                void loadProfile();
+              }}
           />
         </Screen>
     );
   }
 
   return (
-      <Screen>
-        <ScreenHeader
-            title={t("profile.title")}
-            description={t("profile.description")}
-        />
-
-        <View className="mt-6 items-center">
+      <Screen
+          header={
+            <ScreenHeader
+                title={t("profile.title")}
+                description={t("profile.description")}
+            />
+          }
+      >
+        <View className="mt-2 items-center">
           <View className="h-20 w-20 items-center justify-center rounded-full bg-primary/20">
             <Text className="text-2xl font-semibold text-primary">
               {initials}

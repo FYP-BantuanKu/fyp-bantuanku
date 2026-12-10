@@ -45,6 +45,13 @@ const ms = {
       chinese: "中文",
     },
 
+    navigation: {
+      home: "Utama",
+      programs: "Program",
+      applications: "Permohonan",
+      profile: "Profil",
+    },
+
     auth: {
       common: {
         backToLogin: "Kembali ke Log Masuk",
@@ -299,6 +306,48 @@ const ms = {
       },
     },
 
+    home: {
+      welcome: "Selamat kembali",
+      welcomeWithName: "Selamat kembali, {{name}}",
+      subtitle: "Memudahkan anda memahami, mengakses dan memohon bantuan kerajaan.",
+
+      eligibilityShortcut: {
+        title: "Cari bantuan untuk anda",
+        description: "Ketahui program bantuan kerajaan yang mungkin layak anda mohon.",
+        action: "Semak kelayakan saya",
+      },
+
+      quickActions: {
+        title: "Akses pantas",
+        // applications: "Permohonan",
+      },
+
+      statistics: {
+        title: "Malaysia dalam angka",
+        medianIncome: "Pendapatan bulanan penengah isi rumah",
+        meanIncome: "Purata pendapatan bulanan isi rumah",
+        absolutePoverty: "Kadar kemiskinan mutlak",
+        hardcorePoverty: "Kadar kemiskinan tegar",
+        relativePoverty: "Kadar kemiskinan relatif",
+        reportingYear: "Malaysia · {{year}}",
+        source: "Sumber: DOSM",
+        sourceFull: "Jabatan Perangkaan Malaysia (DOSM)",
+        viewStatistics: "Lihat statistik",
+        detailsTitle: "Statistik Malaysia",
+        householdIncome: "Pendapatan isi rumah",
+        poverty: "Kemiskinan",
+        unavailable: "Tidak tersedia",
+        loading: "Memuatkan statistik...",
+        loadError: "Statistik tidak tersedia buat sementara waktu.",
+        partialError: "Sebahagian statistik tidak tersedia buat sementara waktu.",
+        staleNotice: "Memaparkan statistik yang diperoleh sebelum ini.",
+        incomeSource: "Lihat data rasmi pendapatan isi rumah",
+        povertySource: "Lihat data rasmi kemiskinan",
+        sourceError: "Tidak dapat membuka sumber data rasmi.",
+        disclaimer: "Statistik nasional ini disediakan untuk maklumat umum dan tidak menentukan kelayakan individu untuk menerima bantuan.",
+      },
+    },
+
     profile: {
       title: "Profil",
       description: "Urus maklumat peribadi dan isi rumah anda.",
@@ -506,14 +555,21 @@ const ms = {
     },
 
     applications: {
-      title: "Permohonan Saya",
-      description: "Jejaki permohonan bantuan yang telah dihantar dan status terkini.",
+      title: "Permohonan",
+      description: "Jejaki dan urus permohonan bantuan anda.",
 
       totalApplications: "Jumlah Permohonan",
       myApplications: "Sejarah Permohonan",
 
       status: "Status Permohonan",
       lastUpdated: "Kemas Kini Terakhir",
+
+      filters: {
+        all: "Semua",
+        inProgress: "Dalam proses",
+        submitted: "Dihantar",
+        labelWithCount: "{{label}} ({{count}})",
+      },
 
       statuses: {
         draft: "Draf",
@@ -535,14 +591,18 @@ const ms = {
 
       empty: {
         title: "Belum Ada Permohonan",
-        description:
-            "Anda belum menghantar sebarang permohonan bantuan. Selepas menghantar permohonan, anda boleh menyemak statusnya di sini.",
+        description: "Permohonan yang disimpan dan dihantar akan dipaparkan di sini.",
+        filteredTitle: "Tiada Permohonan Ditemui",
+        noInProgress: "Tiada permohonan anda dalam proses.",
+        noSubmitted: "Anda belum menghantar sebarang permohonan.",
       },
 
       errors: {
         loadTitle: "Tidak Dapat Memuatkan Permohonan",
         loadDescription:
             "Kami tidak dapat mendapatkan senarai permohonan anda. Sila semak sambungan internet dan cuba lagi.",
+        refreshDescription:
+            "Permohonan tidak dapat dikemas kini. Maklumat terdahulu sedang dipaparkan.",
       },
 
       buttons: {
@@ -567,6 +627,16 @@ const ms = {
         notAssessed: "Kelayakan awal anda akan dinilai sebelum permohonan dihantar.",
 
         disclaimer: "Penilaian awal ini disediakan oleh BantuanKu dan tidak mewakili keputusan rasmi permohonan STR.",
+
+        submissionConfirmation: {
+          title: "Notis Kelayakan Awal",
+
+          potentially_ineligible: "Berdasarkan maklumat yang diberikan, anda mungkin tidak memenuhi kriteria kelayakan bagi program ini.",
+          insufficient_information: "Maklumat yang tersedia tidak mencukupi untuk menentukan kelayakan awal anda bagi program ini.",
+          manual_verification: "Kelayakan anda memerlukan pengesahan lanjut oleh agensi kerajaan yang berkaitan.",
+          disclaimer: "Anda masih boleh meneruskan permohonan anda. Keputusan kelayakan akhir akan ditentukan oleh agensi kerajaan yang berkaitan.",
+          proceed: "Teruskan Penghantaran",
+        },
       },
 
       actions: {
@@ -574,6 +644,8 @@ const ms = {
         viewApplication: "Lihat Permohonan",
         checkSubmission: "Semak Penghantaran",
         recoverSubmission: "Pulihkan Penghantaran",
+        browsePrograms: "Lihat Program Bantuan",
+        viewAll: "Lihat Semua Permohonan",
       },
 
       str: {
@@ -1134,6 +1206,34 @@ const ms = {
           loadFailed: "Dokumen tidak dapat dimuatkan. Sila cuba lagi.",
           saveFailed: "Pilihan dokumen tidak dapat disimpan. Sila cuba lagi.",
         },
+      },
+
+      autosave: {
+        pending: "Perubahan belum disimpan",
+        saving: "Menyimpan perubahan...",
+        saved: "Semua perubahan telah disimpan",
+        error: "Perubahan tidak dapat disimpan",
+        retry: "Cuba lagi",
+        saveFailed: "Perubahan anda tidak dapat disimpan. Sila cuba lagi.",
+        leaveTitle: "Perubahan belum disimpan",
+        leaveDescription: "Perubahan anda tidak dapat disimpan. Jika anda keluar sekarang, perubahan yang belum disimpan mungkin akan hilang.",
+        leaveWithoutSaving: "Keluar tanpa menyimpan",
+        keepEditing: "Teruskan penyuntingan",
+        conflictTitle: "Permohonan dikunci",
+        conflictDescription: "Permohonan ini tidak lagi boleh disunting kerana penghantaran kepada agensi telah direkodkan. Memuat semula akan membuang perubahan yang belum disimpan.",
+        discardAndRefresh: "Buang dan muat semula",
+      },
+
+      readinessProgress: "{{completed}} daripada {{total}} keperluan dipenuhi",
+
+      restriction: {
+        title: "Permohonan Sedia Ada",
+        description: "Anda sudah mempunyai permohonan lain untuk program ini. Permohonan ini hanya boleh dilihat sehingga permohonan semula dibenarkan.",
+
+        verifying: "Sedang menyemak ketersediaan permohonan...",
+
+        verificationFailedTitle: "Permohonan Tidak Dapat Disahkan",
+        verificationFailedDescription: "Penyuntingan dan penghantaran permohonan dinyahaktifkan buat sementara waktu. Sila muat semula dan cuba lagi.",
       },
     },
 

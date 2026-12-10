@@ -1,85 +1,118 @@
-import { useCallback, useState } from "react";
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+
 import {
   ActivityIndicator,
-  Pressable,
   Text,
-  View
+  View,
 } from "react-native";
 
 import {
   useFocusEffect,
-  useNavigation
+  useNavigation,
 } from "@react-navigation/native";
 
 import type {
-  NativeStackNavigationProp
+  CompositeNavigationProp,
+} from "@react-navigation/native";
+
+import type {
+  NativeStackNavigationProp,
 } from "@react-navigation/native-stack";
 
+import type {
+  BottomTabNavigationProp,
+} from "@react-navigation/bottom-tabs";
+
 import { useTranslation } from "react-i18next";
-import { ChevronRight, FileText } from "lucide-react-native";
+import { FileText } from "lucide-react-native";
 
 import Screen from "../../components/layout/Screen";
 import ScreenHeader from "../../components/layout/ScreenHeader";
 import Card from "../../components/ui/Card";
 import Button from "../../components/ui/Button";
 
-import {
-  APPLICATION_STATUS_LABELS,
-  EXTERNAL_PROVIDER_STATUS_LABELS,
-  EXTERNAL_SUBMISSION_STATE_LABELS,
-  EDITABLE_APPLICATION_STATUSES,
-} from "../../constants/applications/applications.ts";
+import ApplicationCard from "../../components/applications/ApplicationCard";
+import ApplicationFilters from "../../components/applications/ApplicationFilters";
 
 import {
-  getMyApplications
+  JKM_PROGRAM_CODES,
+} from "../../constants/eligibility/eligibility";
+
+import {
+  getMyApplications,
 } from "../../services/applications/applicationServices";
 
-import { formatDate } from "../../utils/dateUtils";
+import {
+  filterApplications,
+  getApplicationFilterCategory,
+} from "../../utils/applications/applicationUtils";
+
+import type {
+  ApplicationFilter,
+} from "../../utils/applications/applicationUtils";
 
 import type {
   ApplicationSummary,
-  JkmProgramCode
+  JkmProgramCode,
 } from "../../types/applications";
 
 import type {
-  ApplicationsStackParamList
-} from "../../navigation/ApplicationsStackNavigator";
+  ApplicationsStackParamList,
+  MainTabParamList,
+} from "../../types/tabNavigator";
 
-type ApplicationsNavigationProp = NativeStackNavigationProp<
-    ApplicationsStackParamList,
-    "ApplicationsScreen"
+type ApplicationsNavigationProp = CompositeNavigationProp<
+    NativeStackNavigationProp<
+        ApplicationsStackParamList,
+        "ApplicationsScreen"
+    >,
+    BottomTabNavigationProp<MainTabParamList, "Applications">
 >;
 
 function isJkmProgramCode(
     programCode: string
 ): programCode is JkmProgramCode {
-  return (
-      programCode === "BA" ||
-      programCode === "BAT" ||
-      programCode === "BPT" ||
-      programCode === "BWE"
+  return JKM_PROGRAM_CODES.some(
+      code => code === programCode
   );
 }
 
 export default function ApplicationsScreen() {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
 
   const navigation = useNavigation<ApplicationsNavigationProp>();
-
-  const language = i18n.resolvedLanguage ?? i18n.language;
-
-  const [applications, setApplications] =
-      useState<ApplicationSummary[]>([]);
+  const [applications, setApplications] = useState<ApplicationSummary[]>([]);
+  const [selectedFilter, setSelectedFilter] = useState<ApplicationFilter>("all");
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(false);
+  const [hasLoaded, setHasLoaded] = useState(false);
 
-  const loadApplications = useCallback(async (isRefresh = false) => {
+  const requestIdRef = useRef(0);
+  const hasLoadedRef = useRef(false);
+  const requestPendingRef = useRef(false);
+
+  const loadApplications = useCallback(async (
+      isRefresh = false
+  ) => {
+    if (requestPendingRef.current) {
+      return;
+    }
+
+    requestPendingRef.current = true;
+
+    const requestId = ++requestIdRef.current;
+
     try {
       if (isRefresh) {
         setRefreshing(true);
-      } else {
+      } else if (!hasLoadedRef.current) {
         setLoading(true);
       }
 
@@ -87,8 +120,19 @@ export default function ApplicationsScreen() {
 
       const result = await getMyApplications();
 
+      if (requestId !== requestIdRef.current) {
+        return;
+      }
+
       setApplications(result);
+
+      hasLoadedRef.current = true;
+      setHasLoaded(true);
     } catch (loadError) {
+      if (requestId !== requestIdRef.current) {
+        return;
+      }
+
       if (__DEV__) {
         console.error(
             "[APPLICATIONS] Failed to load applications:",
@@ -98,166 +142,66 @@ export default function ApplicationsScreen() {
 
       setError(true);
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (requestId === requestIdRef.current) {
+        requestPendingRef.current = false;
+
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   }, []);
 
   useFocusEffect(
       useCallback(() => {
         void loadApplications();
+
+        return () => {
+          requestIdRef.current += 1;
+          requestPendingRef.current = false;
+        };
       }, [loadApplications]),
+  );
+
+  const applicationCounts = useMemo<
+      Record<ApplicationFilter, number>
+  >(() => {
+    const counts = {
+      all: applications.length,
+      in_progress: 0,
+      submitted: 0,
+    };
+
+    applications.forEach(application => {
+      const category =
+          getApplicationFilterCategory(application);
+
+      counts[category] += 1;
+    });
+
+    return counts;
+  }, [applications]);
+
+  const visibleApplications = useMemo(
+      () => filterApplications(
+          applications,
+          selectedFilter
+      ),
+      [applications, selectedFilter],
   );
 
   const handleRefresh = () => {
     void loadApplications(true);
   };
 
-  // Resolve the application status displayed to the applicant
-  const getApplicationStatusLabel = (
-      application: ApplicationSummary
-  ): string => {
-    const externalSubmission = application.externalSubmission;
-
-    // Applications without external submissions retain their internal status
-    if (!externalSubmission) {
-      return APPLICATION_STATUS_LABELS[application.status];
-    }
-
-    // A confirmed submission should display the latest provider status
-    if (externalSubmission.submissionState === "submitted") {
-      if (externalSubmission.providerStatus) {
-        return EXTERNAL_PROVIDER_STATUS_LABELS[
-            externalSubmission.providerStatus
-            ];
-      }
-
-      return EXTERNAL_SUBMISSION_STATE_LABELS.submitted;
-    }
-
-    // Pending, failed and uncertain submissions are displayed separately
-    return EXTERNAL_SUBMISSION_STATE_LABELS[
-        externalSubmission.submissionState
-        ];
+  const handleBrowsePrograms = () => {
+    navigation.navigate("Programs", {
+      screen: "ProgramsScreen",
+      params: {
+        autoAssess: false,
+      },
+    });
   };
 
-  const getApplicationStatusColor = (
-      application: ApplicationSummary
-  ): string => {
-    const externalSubmission = application.externalSubmission;
-
-    if (!externalSubmission) {
-      switch (application.status) {
-        case "draft":
-          return "text-muted-foreground";
-
-        case "in_progress":
-          return "text-primary";
-
-        case "ready_for_review":
-          return "text-amber-600";
-
-        case "simulated_submitted":
-          return "text-primary";
-      }
-    }
-
-    switch (externalSubmission?.submissionState) {
-      case "pending":
-      case "unknown":
-        return "text-amber-600";
-
-      case "failed":
-        return "text-red-600";
-
-      case "submitted":
-        switch (externalSubmission.providerStatus) {
-          case "approved":
-            return "text-green-600";
-
-          case "rejected":
-            return "text-red-600";
-
-          case "cancelled":
-            return "text-muted-foreground";
-
-          case "additional_information_required":
-            return "text-amber-600";
-
-          case "submitted":
-          case "under_review":
-          default:
-            return "text-primary";
-        }
-
-      default:
-        return "text-muted-foreground";
-    }
-  };
-
-  // Resolve the timestamp associated with the displayed application status
-  const getApplicationUpdatedAt = (
-      application: ApplicationSummary
-  ): string => {
-    const externalSubmission = application.externalSubmission;
-
-    if (externalSubmission?.submissionState === "submitted") {
-      return (
-          externalSubmission.providerUpdatedAt ??
-          externalSubmission.submittedAt ??
-          application.updatedAt
-      );
-    }
-
-    return application.updatedAt;
-  };
-
-  // Determine whether the application has a supported application screen
-  const canOpenApplication = (
-      application: ApplicationSummary
-  ): boolean => {
-    const programCode = application.programCode
-        .trim()
-        .toUpperCase();
-
-    return (
-        programCode === "STR" ||
-        isJkmProgramCode(programCode)
-    );
-  };
-
-  // Resolve the action available for the current application status
-  const getApplicationActionLabel = (
-      application: ApplicationSummary
-  ): string => {
-    const submissionState =
-        application.externalSubmission?.submissionState;
-
-    if (
-        submissionState === "submitted" ||
-        application.status === "simulated_submitted"
-    ) {
-      return "applications.actions.viewApplication";
-    }
-
-    if (submissionState === "pending") {
-      return "applications.actions.checkSubmission";
-    }
-
-    if (submissionState === "unknown") {
-      return "applications.actions.recoverSubmission";
-    }
-
-    if (
-        EDITABLE_APPLICATION_STATUSES.includes(application.status)
-    ) {
-      return "applications.actions.resumeApplication";
-    }
-
-    return "applications.actions.viewApplication";
-  };
-
-  // Open the exact application selected by the applicant
   const handleOpenApplication = (
       application: ApplicationSummary
   ) => {
@@ -281,22 +225,38 @@ export default function ApplicationsScreen() {
     }
   };
 
-  if (loading) {
+  if (loading && !hasLoaded) {
     return (
-        <Screen scroll={false}>
-          <ScreenHeader title={t("applications.title")} />
-
+        <Screen
+            scroll={false}
+            header={
+              <ScreenHeader
+                  title={t("applications.title")}
+                  description={t("applications.description")}
+              />
+            }
+        >
           <View className="flex-1 items-center justify-center">
-            <ActivityIndicator size="large" color="#0352CE" />
+            <ActivityIndicator
+                size="large"
+                color="#0352CE"
+            />
           </View>
         </Screen>
     );
   }
 
-  if (error) {
+  if (error && !hasLoaded) {
     return (
-        <Screen scroll={false}>
-          <ScreenHeader title={t("applications.title")} />
+        <Screen
+            scroll={false}
+            header={
+              <ScreenHeader
+                  title={t("applications.title")}
+                  description={t("applications.description")}
+              />
+            }
+        >
 
           <View className="flex-1 items-center justify-center">
             <Text className="text-center text-base font-semibold text-foreground">
@@ -308,8 +268,10 @@ export default function ApplicationsScreen() {
             </Text>
 
             <View className="mt-5">
-              <Button onPress={() => void loadApplications()}>
-                {t("profile.errors.tryAgain")}
+              <Button
+                  onPress={() => void loadApplications()}
+              >
+                {t("common.retry")}
               </Button>
             </View>
           </View>
@@ -321,113 +283,100 @@ export default function ApplicationsScreen() {
       <Screen
           refreshing={refreshing}
           onRefresh={handleRefresh}
+          header={
+            <ScreenHeader
+                title={t("applications.title")}
+                description={t("applications.description")}
+            />
+          }
       >
-        <ScreenHeader
-            title={t("applications.title")}
-            description={t("applications.description")}
-            className="mb-5"
-        />
+        <View className="gap-4">
+          {error && (
+              <View
+                  accessibilityLiveRegion="polite"
+                  className="gap-3 rounded-xl border border-border bg-warning-background p-3"
+              >
+                <Text className="text-sm leading-5 text-warning-foreground">
+                  {t("applications.errors.refreshDescription")}
+                </Text>
 
-        <View className="gap-3">
-          <View className="flex-row items-center justify-between">
-            <Text className="text-base font-semibold text-foreground">
-              {t("applications.myApplications")}
-            </Text>
+                <View className="self-start">
+                  <Button
+                      variant="outline"
+                      size="sm"
+                      onPress={handleRefresh}
+                  >
+                    {t("common.retry")}
+                  </Button>
+                </View>
+              </View>
+          )}
 
-            <View className="rounded-full bg-muted px-2.5 py-1">
-              <Text className="text-xs font-medium text-muted-foreground">
-                {applications.length}
-              </Text>
-            </View>
-          </View>
+          {applications.length > 0 && (
+              <ApplicationFilters
+                  selectedFilter={selectedFilter}
+                  counts={applicationCounts}
+                  onFilterChange={setSelectedFilter}
+              />
+          )}
 
           {applications.length === 0 ? (
               <Card>
-                <View className="items-center py-8">
-                  <View className="h-12 w-12 items-center justify-center rounded-full bg-primary/10">
+                <View className="items-center py-6">
+                  <View className="h-12 w-12 items-center justify-center rounded-full bg-info-background">
                     <FileText size={24} color="#0352CE" />
                   </View>
 
-                  <Text className="mt-3 text-base font-semibold text-foreground">
+                  <Text className="mt-3 text-center text-base font-semibold text-foreground">
                     {t("applications.empty.title")}
                   </Text>
 
                   <Text className="mt-2 text-center text-sm leading-5 text-muted-foreground">
                     {t("applications.empty.description")}
                   </Text>
+
+                  <View className="mt-4">
+                    <Button
+                        variant="outline"
+                        onPress={handleBrowsePrograms}
+                    >
+                      {t("applications.actions.browsePrograms")}
+                    </Button>
+                  </View>
                 </View>
               </Card>
+          ) : visibleApplications.length === 0 ? (
+              <View className="items-center px-3 py-10">
+                <Text className="text-center text-base font-semibold text-foreground">
+                  {t("applications.empty.filteredTitle")}
+                </Text>
+
+                <Text className="mt-2 text-center text-sm leading-5 text-muted-foreground">
+                  {t(
+                      selectedFilter === "in_progress"
+                          ? "applications.empty.noInProgress"
+                          : "applications.empty.noSubmitted"
+                  )}
+                </Text>
+
+                <View className="mt-4">
+                  <Button
+                      variant="outline"
+                      size="sm"
+                      onPress={() => setSelectedFilter("all")}
+                  >
+                    {t("applications.actions.viewAll")}
+                  </Button>
+                </View>
+              </View>
           ) : (
               <View className="gap-3">
-                {applications.map(application => (
-                    <Card key={application.id}>
-                      <View className="gap-3">
-                        <View className="flex-row items-start gap-3">
-                          <View className="h-10 w-10 items-center justify-center rounded-lg bg-primary/10">
-                            <FileText size={20} color="#0352CE" />
-                          </View>
-
-                          <View className="flex-1 gap-1">
-                            <Text className="text-sm font-semibold text-foreground">
-                              {application.programName}
-                            </Text>
-
-                            <Text className="text-xs text-muted-foreground">
-                              {[
-                                application.programCode.toUpperCase(),
-                                application.agency
-                              ].filter(Boolean).join(" · ")}
-                            </Text>
-                          </View>
-                        </View>
-
-                        <View className="flex-row flex-wrap items-center justify-between gap-2">
-                          <Text
-                              className={`flex-shrink text-xs font-semibold ${
-                                  getApplicationStatusColor(application)
-                              }`}
-                          >
-                            {t(getApplicationStatusLabel(application))}
-                          </Text>
-
-                          <Text className="text-xs text-muted-foreground">
-                            {formatDate(
-                                getApplicationUpdatedAt(application),
-                                language,
-                                t("common.notProvided")
-                            )}
-                          </Text>
-                        </View>
-
-                        {canOpenApplication(application) && (
-                            <>
-                              <View className="h-px bg-border" />
-
-                              <Pressable
-                                  accessibilityRole="button"
-                                  accessibilityLabel={t(
-                                      getApplicationActionLabel(application)
-                                  )}
-                                  onPress={() =>
-                                      handleOpenApplication(application)
-                                  }
-                                  className="min-h-10 flex-row items-center justify-between gap-2 active:opacity-60"
-                              >
-                                <Text className="flex-1 text-sm font-medium text-primary">
-                                  {t(
-                                      getApplicationActionLabel(application)
-                                  )}
-                                </Text>
-
-                                <ChevronRight
-                                    size={18}
-                                    color="#0352CE"
-                                />
-                              </Pressable>
-                            </>
-                        )}
-                      </View>
-                    </Card>
+                {visibleApplications.map(application => (
+                    <ApplicationCard
+                        key={application.id}
+                        application={application}
+                        onPress={handleOpenApplication}
+                    />
                 ))}
               </View>
           )}

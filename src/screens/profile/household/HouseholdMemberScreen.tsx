@@ -152,11 +152,15 @@ export default function HouseholdMemberScreen({
 
   if (loading) {
     return (
-        <Screen scroll={false}>
-          <ScreenHeader
-              title={t("profile.household.members")}
-              onBack={() => navigation.goBack()}
-          />
+        <Screen
+            scroll={false}
+            header={
+              <ScreenHeader
+                  title={t("profile.household.members")}
+                  onBack={() => navigation.goBack()}
+              />
+            }
+        >
 
           <View className="flex-1 items-center justify-center">
             <ActivityIndicator size="large" color="#0352CE" />
@@ -167,11 +171,15 @@ export default function HouseholdMemberScreen({
 
   if (error || !member) {
     return (
-        <Screen scroll={false}>
-          <ScreenHeader
-              title={t("profile.houshold.members")}
-              onBack={() => navigation.goBack()}
-          />
+        <Screen
+            scroll={false}
+            header={
+              <ScreenHeader
+                  title={t("profile.household.members")}
+                  onBack={() => navigation.goBack()}
+              />
+            }
+        >
 
           <View className="flex-1 items-center justify-center">
             <Text className="text-center text-base font-semibold text-foreground">
@@ -193,13 +201,14 @@ export default function HouseholdMemberScreen({
   }
 
   return (
-      <Screen>
-        <ScreenHeader
-            title={member.fullName}
-            onBack={() =>navigation.goBack()}
-            className="mb-8"
-        />
-
+      <Screen
+          header={
+            <ScreenHeader
+                title={member.fullName}
+                onBack={() => navigation.goBack()}
+            />
+          }
+      >
         <View className="gap-8">
           {/* Basic Information */}
           <Section title={t("profile.household.add.sections.basicInformation")}>

@@ -1,5 +1,9 @@
 import type { JkmEligibilityApiResponse } from "../../adapters/jkmEligibilityAdapter";
 import { JKM_PROGRAM_CODES, REQUEST_TIMEOUT_MS } from "../../constants/eligibility/eligibility";
+import type { SupportedLanguage } from "../../i18n/types";
+import type { ProgramDetails } from "../../types/programs";
+
+import { fetchProgramDetails } from "./programDetailsApi";
 
 const JKM_API_BASE_URL = process.env.EXPO_PUBLIC_JKM_API_BASE_URL
     ?.trim()
@@ -329,4 +333,20 @@ export async function getAllJkmEligibilityCriteria():
   }
 
   return data;
+}
+
+// Retrieve localized JKM program information
+export async function getJkmProgramDetails(
+    programCode: JkmProgramCode,
+    language: SupportedLanguage
+): Promise<ProgramDetails> {
+  if (!JKM_PROGRAM_CODES.includes(programCode)) {
+    throw new Error("Unsupported JKM program");
+  }
+
+  return fetchProgramDetails(
+      getJkmApiBaseUrl(),
+      programCode,
+      language
+  );
 }

@@ -602,11 +602,15 @@ export default function PersonalInfoScreen({
 
   if (loading) {
     return (
-        <Screen scroll={false}>
-          <ScreenHeader
-              title={t("profile.personalInformation.title")}
-              onBack={() => navigation.goBack()}
-          />
+        <Screen
+            scroll={false}
+            header={
+              <ScreenHeader
+                  title={t("profile.personalInformation.title")}
+                  onBack={() => navigation.goBack()}
+              />
+            }
+        >
 
           <View className="flex-1 items-center justify-center">
             <ActivityIndicator size="large" color="#0352CE" />
@@ -617,11 +621,15 @@ export default function PersonalInfoScreen({
 
   if (error || !personalInformation) {
     return (
-        <Screen scroll={false}>
-          <ScreenHeader
-              title={t("profile.personalInformation.title")}
-              onBack={() => navigation.goBack()}
-          />
+        <Screen
+            scroll={false}
+            header={
+              <ScreenHeader
+                  title={t("profile.personalInformation.title")}
+                  onBack={() => navigation.goBack()}
+              />
+            }
+        >
 
           <View className="flex-1 items-center justify-center">
             <Text className="text-center text-base font-semibold text-foreground">
@@ -645,13 +653,14 @@ export default function PersonalInfoScreen({
   }
 
   return (
-      <Screen>
-        <ScreenHeader
-            title={t("profile.personalInformation.title")}
-            onBack={() => navigation.goBack()}
-            className="mb-6"
-        />
-
+      <Screen
+          header={
+            <ScreenHeader
+                title={t("profile.personalInformation.title")}
+                onBack={() => navigation.goBack()}
+            />
+          }
+      >
         <View className="gap-6">
           {/* Personal Details */}
           <Section title={t("profile.personalInformation.personalDetails")}>

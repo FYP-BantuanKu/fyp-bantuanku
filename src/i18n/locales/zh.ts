@@ -45,6 +45,13 @@ const zh = {
       chinese: "中文",
     },
 
+    navigation: {
+      home: "首页",
+      programs: "援助计划",
+      applications: "申请记录",
+      profile: "个人资料",
+    },
+
     auth: {
       common: {
         backToLogin: "返回登录",
@@ -303,6 +310,48 @@ const zh = {
       },
     },
 
+    home: {
+      welcome: "欢迎回来",
+      welcomeWithName: "欢迎回来，{{name}}",
+      subtitle: "让您更轻松地了解、获取和申请政府援助。",
+
+      eligibilityShortcut: {
+        title: "寻找适合您的援助",
+        description: "了解您可能符合申请资格的政府援助计划。",
+        action: "查看我的申请资格",
+      },
+
+      quickActions: {
+        title: "快捷访问",
+        // applications: "申请记录",
+      },
+
+      statistics: {
+        title: "马来西亚数据概览",
+        medianIncome: "家庭月收入中位数",
+        meanIncome: "家庭平均月收入",
+        absolutePoverty: "绝对贫困率",
+        hardcorePoverty: "赤贫率",
+        relativePoverty: "相对贫困率",
+        reportingYear: "马来西亚 · {{year}}年",
+        source: "来源：DOSM",
+        sourceFull: "马来西亚统计局（DOSM）",
+        viewStatistics: "查看统计数据",
+        detailsTitle: "马来西亚统计数据",
+        householdIncome: "家庭收入",
+        poverty: "贫困情况",
+        unavailable: "暂无数据",
+        loading: "正在加载统计数据...",
+        loadError: "统计数据暂时无法获取。",
+        partialError: "部分统计数据暂时无法获取。",
+        staleNotice: "当前显示先前获取的统计数据。",
+        incomeSource: "查看官方家庭收入数据",
+        povertySource: "查看官方贫困数据",
+        sourceError: "无法打开官方数据来源。",
+        disclaimer: "这些全国统计数据仅供一般参考，不作为个人援助申请资格的判定依据。",
+      },
+    },
+
     profile: {
       title: "个人资料",
       description: "管理您的个人及家庭资料。",
@@ -511,14 +560,21 @@ const zh = {
     },
 
     applications: {
-      title: "我的申请",
-      description: "查看已提交的援助申请及其最新状态。",
+      title: "申请记录",
+      description: "查看和管理您的援助申请。",
 
       totalApplications: "申请总数",
       myApplications: "申请记录",
 
       status: "申请状态",
       lastUpdated: "最后更新",
+
+      filters: {
+        all: "全部",
+        inProgress: "进行中",
+        submitted: "已提交",
+        labelWithCount: "{{label}} ({{count}})",
+      },
 
       statuses: {
         draft: "草稿",
@@ -540,14 +596,18 @@ const zh = {
 
       empty: {
         title: "暂无申请记录",
-        description:
-            "您尚未提交任何援助申请。提交申请后，您可以在这里查看申请状态。",
+        description: "您保存和提交的申请将显示在这里。",
+        filteredTitle: "暂无相关申请",
+        noInProgress: "您目前没有进行中的申请。",
+        noSubmitted: "您目前没有已提交的申请。",
       },
 
       errors: {
         loadTitle: "无法加载申请记录",
         loadDescription:
             "无法获取您的申请记录。请检查网络连接后重试。",
+        refreshDescription:
+            "暂时无法刷新申请记录，当前显示先前加载的资料。",
       },
 
       buttons: {
@@ -572,6 +632,16 @@ const zh = {
         notAssessed: "系统将在提交申请前进行初步资格评估。",
 
         disclaimer: "此初步资格评估由 BantuanKu 提供，并不代表 STR 的正式申请结果。",
+
+        submissionConfirmation: {
+          title: "初步资格评估提示",
+
+          potentially_ineligible: "根据您提供的资料，您可能不符合此援助计划的资格条件。",
+          insufficient_information: "现有资料不足以确定您是否符合此援助计划的初步资格条件。",
+          manual_verification: "您的申请资格需要由相关政府机构进一步审核。",
+          disclaimer: "您仍可继续提交申请。最终资格审核结果将由相关政府机构决定。",
+          proceed: "继续提交申请",
+        },
       },
 
       actions: {
@@ -579,6 +649,8 @@ const zh = {
         viewApplication: "查看申请",
         checkSubmission: "检查提交状态",
         recoverSubmission: "恢复提交",
+        browsePrograms: "浏览援助计划",
+        viewAll: "查看全部申请",
       },
 
       str: {
@@ -1139,6 +1211,34 @@ const zh = {
           loadFailed: "无法加载您的文件，请重试。",
           saveFailed: "无法保存您的文件选择，请重试。",
         },
+      },
+
+      autosave: {
+        pending: "有未保存的更改",
+        saving: "正在保存更改...",
+        saved: "所有更改已保存",
+        error: "无法保存更改",
+        retry: "重试",
+        saveFailed: "无法保存您的更改，请重试。",
+        leaveTitle: "未保存的更改",
+        leaveDescription: "无法保存您的更改。如果现在离开，未保存的更改可能会丢失。",
+        leaveWithoutSaving: "不保存并离开",
+        keepEditing: "继续编辑",
+        conflictTitle: "申请已锁定",
+        conflictDescription: "由于此申请已存在外部提交记录，因此无法继续编辑。刷新将丢弃尚未保存的更改。",
+        discardAndRefresh: "丢弃更改并刷新",
+      },
+
+      readinessProgress: "已完成 {{completed}}/{{total}} 项要求",
+
+      restriction: {
+        title: "已有申请",
+        description: "您已有此援助计划的其他申请。在允许重新申请之前，此申请仅供查看。",
+
+        verifying: "正在检查是否可以申请...",
+
+        verificationFailedTitle: "无法验证申请",
+        verificationFailedDescription: "申请编辑及提交功能暂时停用。请刷新后重试。",
       },
     },
 

@@ -94,13 +94,14 @@ export default function AddHouseholdMemberScreen({
   };
 
   return (
-      <Screen>
-        <ScreenHeader
-            title={t("profile.household.addMember")}
-            onBack={() => navigation.goBack()}
-            className="mb-8"
-        />
-
+      <Screen
+          header={
+            <ScreenHeader
+                title={t("profile.household.addMember")}
+                onBack={() => navigation.goBack()}
+            />
+          }
+      >
         <View className="gap-8">
           {/* Household Member Form */}
           <HouseholdMemberForm

@@ -5,7 +5,6 @@ import { Check, FileText } from "lucide-react-native";
 import CollapsibleSection from "../../layout/CollapsibleSection";
 import Button from "../../ui/Button";
 import Alert from "../../ui/Alert";
-import Badge from "../../ui/Badge";
 
 import { DOCUMENT_TYPE_LABELS } from "../../../constants/profile/documents";
 import { MAX_SUPPORTING_DOCUMENTS } from "../../../constants/applications/supportingDocuments";
@@ -29,11 +28,8 @@ export type SupportingDocumentsSectionProps = {
 
   canEdit: boolean;
   busy?: boolean;
-  hasUnsavedChanges: boolean;
 
   onToggleDocument: (documentId: string) => void;
-  onSave: () => void | Promise<void>;
-  onDiscard: () => void;
   onRetry: () => void | Promise<void>;
 
   defaultExpanded?: boolean;
@@ -52,10 +48,7 @@ export default function SupportingDocumentsSection({
     error,
     canEdit,
     busy = false,
-    hasUnsavedChanges,
     onToggleDocument,
-    onSave,
-    onDiscard,
     onRetry,
     defaultExpanded = false,
     expanded,
@@ -75,14 +68,14 @@ export default function SupportingDocumentsSection({
 
   const selectedCount = selectedIds.size;
 
-  const limitReached =
-      selectedCount >= MAX_SUPPORTING_DOCUMENTS;
+  const limitReached = selectedCount >= MAX_SUPPORTING_DOCUMENTS;
 
   const selectionDisabled =
-      !canEdit || !loaded || isBusy || applicationLocked;
-
-  const showUnsavedChanges =
-      loaded && !applicationLocked && hasUnsavedChanges;
+      !canEdit ||
+      !loaded ||
+      busy ||
+      loading ||
+      applicationLocked;
 
   // Only display attached docs in read-only mode
   const visibleDocuments = applicationLocked
@@ -94,9 +87,7 @@ export default function SupportingDocumentsSection({
   const errorMessage =
       error === "load_failed"
           ? t(`${translationKey}.errors.loadFailed`)
-          : error === "save_failed"
-              ? t(`${translationKey}.errors.saveFailed`)
-              : null;
+          : null;
 
   return (
       <CollapsibleSection
@@ -104,7 +95,7 @@ export default function SupportingDocumentsSection({
           defaultExpanded={defaultExpanded}
           expanded={expanded}
           onExpandedChange={onExpandedChange}
-          hasError={!!error}
+          hasError={error === "load_failed"}
           summaryAlwaysVisible
           summary={
             <View className="gap-2">
@@ -121,16 +112,10 @@ export default function SupportingDocumentsSection({
                     {t(`${translationKey}.loading`)}
                   </Text>
               )}
-
-              {showUnsavedChanges && (
-                  <Badge variant="warning">
-                    {t(`${translationKey}.unsavedChanges`)}
-                  </Badge>
-              )}
             </View>
           }
       >
-        <View className="gap-3">
+        <View className="gap-2">
           {!applicationLocked && (
               <View className="gap-1">
                 <Text className="text-sm leading-5 text-foreground">
@@ -143,7 +128,7 @@ export default function SupportingDocumentsSection({
               </View>
           )}
 
-          {loading && (
+          {loading && !expanded && (
               <View
                   className="items-center gap-2 py-4"
                   accessibilityState={{ busy: true }}
@@ -183,7 +168,7 @@ export default function SupportingDocumentsSection({
                 )}
 
                 {visibleDocuments.length === 0 && (
-                    <View className="rounded-lg bg-muted px-4 py-4">
+                    <View className="rounded-lg bg-secondary px-4 py-4">
                       <Text className="text-center text-sm text-muted-foreground">
                         {!applicationLocked
                             ? t(`${translationKey}.empty`)
@@ -215,7 +200,7 @@ export default function SupportingDocumentsSection({
 
                   const documentContent = (
                       <>
-                        <View className="mr-3 h-10 w-10 items-center justify-center rounded-lg bg-muted">
+                        <View className="mr-3 h-8 w-8 shrink-0 items-center justify-center">
                           <FileText
                               size={20}
                               color="#626775"
@@ -223,11 +208,11 @@ export default function SupportingDocumentsSection({
                         </View>
 
                         <View className="flex-1 gap-1">
-                          <Text className="text-sm font-semibold text-foreground">
+                          <Text className="text-sm font-medium text-foreground">
                             {documentTypeLabel}
                           </Text>
 
-                          <Text className="text-sm text-muted-foreground">
+                          <Text className="text-xs text-muted-foreground">
                             {document.original_filename}
                           </Text>
 
@@ -299,41 +284,6 @@ export default function SupportingDocumentsSection({
                         count: MAX_SUPPORTING_DOCUMENTS,
                       })}
                     </Alert>
-                )}
-
-                {!applicationLocked && documents.length > 0 && (
-                    <View className="gap-2">
-                      {!showUnsavedChanges && !error && (
-                          <Text className="text-xs text-muted-foreground">
-                            {t(`${translationKey}.saved`)}
-                          </Text>
-                      )}
-
-                      <Button
-                          size="sm"
-                          fullWidth
-                          loading={saving}
-                          disabled={
-                              selectionDisabled ||
-                              !hasUnsavedChanges
-                          }
-                          onPress={() => void onSave()}
-                      >
-                        {t(`${translationKey}.save`)}
-                      </Button>
-
-                      {showUnsavedChanges && (
-                          <Button
-                              variant="outline"
-                              size="sm"
-                              fullWidth
-                              disabled={selectionDisabled}
-                              onPress={onDiscard}
-                          >
-                            {t(`${translationKey}.discard`)}
-                          </Button>
-                      )}
-                    </View>
                 )}
               </>
           )}

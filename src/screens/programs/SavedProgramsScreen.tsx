@@ -19,6 +19,8 @@ import { getProgramEligibilityStatus } from "../../utils/programs/programUtils";
 import { useSavedProgramsContext } from "../../contexts/SavedProgramsContext";
 import { useEligibilityContext } from "../../contexts/EligibilityContext";
 
+import { useProgramDetails } from "../../hooks/programs/useProgramDetails";
+
 import Screen from "../../components/layout/Screen";
 import ScreenHeader from "../../components/layout/ScreenHeader";
 import LoadingState from "../../components/feedback/LoadingState";
@@ -143,15 +145,30 @@ export default function SavedProgramsScreen({
         });
   }, [programs, savedPrograms]);
 
+  const {
+    details: programDetails,
+    loading: detailsLoading,
+    refreshing: detailsRefreshing,
+    error: detailsError,
+    refreshDetails,
+  } = useProgramDetails(
+      visiblePrograms.map((program) => program.code)
+  );
+
   // Refresh program information and bookmarks
   const handleRefresh = useCallback(async () => {
     await Promise.all([
       loadPrograms(true),
+      refreshDetails(),
       refreshSavedPrograms(),
     ]);
-  }, [loadPrograms, refreshSavedPrograms]);
+  }, [
+    loadPrograms,
+    refreshDetails,
+    refreshSavedPrograms,
+  ]);
 
-  // Retry failed requests
+  // Retry failed program or bookmark requests
   const handleRetry = useCallback(async () => {
     await Promise.all([
       loadError
@@ -197,15 +214,19 @@ export default function SavedProgramsScreen({
 
   return (
       <Screen
-          refreshing={refreshing || bookmarksRefreshing}
+          refreshing={
+              refreshing ||
+              detailsRefreshing ||
+              bookmarksRefreshing
+          }
           onRefresh={() => void handleRefresh()}
+          header={
+            <ScreenHeader
+                title={t("programs.bookmarks.title")}
+                onBack={onBack}
+            />
+          }
       >
-        <ScreenHeader
-            title={t("programs.bookmarks.title")}
-            // description={t("programs.bookmarks.subtitle")}
-            onBack={onBack}
-            className="mb-6"
-        />
 
         {initialLoading ? (
             <LoadingState
@@ -253,6 +274,27 @@ export default function SavedProgramsScreen({
                   </Card>
               )}
 
+              {detailsError && (
+                  <Card>
+                    <Text
+                        accessibilityRole="alert"
+                        className="text-sm leading-5 text-accent-red"
+                    >
+                      {t("programs.errors.partialProgramDetails")}
+                    </Text>
+
+                    <Button
+                        variant="outline"
+                        size="sm"
+                        className="mt-3"
+                        disabled={detailsLoading || detailsRefreshing}
+                        onPress={() => void refreshDetails()}
+                    >
+                      {t("common.retry")}
+                    </Button>
+                  </Card>
+              )}
+
               {visiblePrograms.length === 0 ? (
                   <View className="gap-4">
                     <EmptyState
@@ -272,16 +314,17 @@ export default function SavedProgramsScreen({
                   </View>
               ) : (
                   visiblePrograms.map((program) => {
-                    const contentKey =
-                        `programs.content.${program.code}`;
+                    const content = programDetails[program.code]?.content;
 
-                    const description = t(
-                        `${contentKey}.description`,
-                        {
-                          defaultValue:
-                              program.description ?? "",
-                        }
-                    );
+                    const description =
+                        content?.description ??
+                        t(
+                            detailsLoading
+                                ? "programs.loading"
+                                : "programs.details.informationUnavailable"
+                        );
+
+                    const benefitSummary = content?.benefitSummary ?? "";
 
                     const category = program.category
                         ? t(
@@ -291,14 +334,6 @@ export default function SavedProgramsScreen({
                             }
                         )
                         : t("programs.category.other");
-
-                    const benefitSummary = t(
-                        `${contentKey}.benefitSummary`,
-                        {
-                          defaultValue:
-                              program.benefits ?? "",
-                        }
-                    );
 
                     const status =
                         getProgramEligibilityStatus(

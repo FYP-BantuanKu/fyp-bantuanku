@@ -13,12 +13,7 @@ interface AidProgramRow {
   name: string;
   agency: string;
   category: string | null;
-  description: string | null;
-  benefits: string | null;
-  application_method: string | null;
-  official_url: string | null;
   is_active: boolean;
-  last_reviewed_at: string | null;
 }
 
 // Check whether a program is supported
@@ -46,12 +41,7 @@ const mapAidProgram = (
     name: row.name,
     agency: row.agency,
     category: row.category,
-    description: row.description,
-    benefits: row.benefits,
-    applicationMethod: row.application_method,
-    officialUrl: row.official_url,
     isActive: row.is_active,
-    lastReviewedAt: row.last_reviewed_at
   };
 };
 
@@ -65,12 +55,7 @@ export const getAidPrograms = async (): Promise<AidProgram[]> => {
         name,
         agency,
         category,
-        description,
-        benefits,
-        application_method,
-        official_url,
-        is_active,
-        last_reviewed_at
+        is_active
       `)
       .eq("is_active", true)
       .in("code", SUPPORTED_DATABASE_PROGRAM_CODES)
@@ -95,12 +80,7 @@ export const getAidProgramByCode = async (
         name,
         agency,
         category,
-        description,
-        benefits,
-        application_method,
-        official_url,
-        is_active,
-        last_reviewed_at
+        is_active
       `)
       .eq("code", programCode.toLowerCase())
       .eq("is_active", true)

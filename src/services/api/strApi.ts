@@ -1,4 +1,12 @@
-import { REQUEST_TIMEOUT_MS } from "../../constants/eligibility/eligibility";
+import type { SupportedLanguage } from "../../i18n/types";
+import type { ProgramDetails } from "../../types/programs";
+
+import {
+  STR_SCHEME_YEAR,
+} from "../../constants/programs/programDetails";
+
+import { fetchProgramDetails } from "./programDetailsApi";
+import {REQUEST_TIMEOUT_MS} from "../../constants/eligibility/eligibility";
 
 const STR_API_BASE_URL = process.env.EXPO_PUBLIC_STR_API_BASE_URL
     ?.trim()
@@ -80,7 +88,9 @@ function isStrEligibilityResponse(value: unknown): value is StrEligibilityApiRes
   );
 }
 
-export async function getStrEligibilityCriteria(year: number = 2026): Promise<StrEligibilityApiResponse> {
+export async function getStrEligibilityCriteria(
+    year: number = STR_SCHEME_YEAR
+): Promise<StrEligibilityApiResponse> {
   if (!Number.isInteger(year) || year < 2020) {
     throw new Error("Invalid STR scheme year");
   }
@@ -145,4 +155,17 @@ export async function getStrEligibilityCriteria(year: number = 2026): Promise<St
   }
 
   return data;
+}
+
+// Retrieve localized STR program information
+export async function getStrProgramDetails(
+    language: SupportedLanguage,
+    year: number = STR_SCHEME_YEAR
+): Promise<ProgramDetails> {
+  return fetchProgramDetails(
+      getStrApiBaseUrl(),
+      "STR",
+      language,
+      year
+  );
 }

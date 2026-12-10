@@ -53,16 +53,15 @@ export const getProgramEligibilityStatus = (
 };
 
 // Filter programs by search query
-// Can search by:
-// - Program code
-// - Program name
+// Searchable information includes:
+// - Program code and name
 // - Government agency
-// - Original DB category
-// - Original DB description
-// - Original DB benefits
-// - Localized description
-// - Localized category
-// - Localized benefit summary
+// - Original and localized categories
+// - Localized description and benefit summary
+// - Eligibility requirements
+// - Benefits and required documents
+// - Application procedures and period
+// - Additional program notes
 export const filterPrograms = (
     programs: ProgramDisplayItem[],
     query: string
@@ -82,8 +81,6 @@ export const filterPrograms = (
           item.program.name,
           item.program.agency,
           item.program.category,
-          item.program.description,
-          item.program.benefits,
           item.description,
           item.category,
           item.benefitSummary,

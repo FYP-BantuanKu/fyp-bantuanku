@@ -866,6 +866,41 @@ function JkmApplicationContent({
       bptCaregiverComplete &&
       bptMedicalConfirmationComplete;
 
+  // Temporary BPT patient information diagnostics
+  if (__DEV__ && bptData && !loading) {
+    console.log("[BPT Patient Information]", {
+      pathway: bptApplicationPathway,
+
+      patientExists: !!bptPatient,
+
+      fullNameValid: !!bptPatient?.fullName?.trim(),
+
+      identificationProvided:
+          !!bptPatientIdentificationNormalized,
+
+      identificationLength:
+      bptPatientIdentificationNormalized.length,
+
+      identificationMatchesApplicant:
+          bptPatientIdentificationNormalized ===
+          bptApplicantIdentificationNormalized,
+
+      identificationValid:
+      bptPatientIdentificationValid,
+
+      citizenshipValid:
+      bptPatientCitizenshipValid,
+
+      residenceValid:
+      bptPatientResidenceValid,
+
+      relationshipValid:
+      bptPatientRelationshipValid,
+
+      complete:
+      bptPatientInformationComplete,
+    });
+  }
 
 // BWE children declaration validation
   const bweChildrenDeclarationComplete =

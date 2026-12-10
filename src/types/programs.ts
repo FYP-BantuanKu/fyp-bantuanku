@@ -1,19 +1,15 @@
 import type { SupportedProgramCode } from "../services/eligibility/eligibility";
 import type { EligibilityStatus } from "./eligibility";
+import type { SupportedLanguage } from "../i18n/types";
 
-// Government assistance program
+// Government assistance program catalogue entry
 export interface AidProgram {
   id: string;
   code: SupportedProgramCode;
   name: string;
   agency: string;
   category: string | null;
-  description: string | null;
-  benefits: string | null;
-  applicationMethod: string | null;
-  officialUrl: string | null;
   isActive: boolean;
-  lastReviewedAt: string | null;
 }
 
 // Eligibility status displayed on program cards
@@ -54,5 +50,14 @@ export interface ProgramSource {
   url: string;
 }
 
-// Localized content for supported programs
-export type ProgramContentMap = Record<SupportedProgramCode, ProgramContent>;
+// Localized program information retrieved from a government portal
+export interface ProgramDetails {
+  programCode: SupportedProgramCode;
+  language: SupportedLanguage;
+  schemeYear?: number;
+  officialUrl: string;
+  lastReviewedAt: string | null;
+  updatedAt: string;
+  content: ProgramContent;
+  sources: ProgramSource[];
+}

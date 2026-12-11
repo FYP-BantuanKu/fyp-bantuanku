@@ -1,0 +1,234 @@
+@startuml SD02_2_Household_Member_Management
+
+skinparam backgroundColor White
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam defaultFontStyle plain
+skinparam roundcorner 0
+skinparam monochrome true
+
+skinparam sequence {
+    ArrowColor Black
+    ArrowThickness 1
+    ArrowFontSize 12
+    ArrowFontStyle plain
+
+    LifeLineBorderColor #888888
+    LifeLineBackgroundColor #D9D9D9
+
+    ParticipantBackgroundColor White
+    ParticipantBorderColor Black
+    ParticipantBorderThickness 1
+    ParticipantFontColor Black
+    ParticipantFontSize 12
+    ParticipantFontStyle plain
+
+    GroupBorderColor #888888
+    GroupBackgroundColor White
+    GroupHeaderFontColor Black
+    GroupHeaderFontStyle plain
+    GroupFontSize 11
+    GroupFontStyle plain
+    GroupBorderThickness 1
+
+    MessageAlign center
+    ResponseMessageBelowArrow false
+}
+
+skinparam ParticipantPadding 25
+skinparam BoxPadding 15
+skinparam maxMessageSize 45
+
+hide footbox
+autonumber
+
+participant "Applicant" as A
+participant "BantuanKu Mobile\nApplication" as BK
+participant "Supabase\nAuth" as AUTH
+participant "Supabase\nDatabase" as DB
+
+A -> BK: Access household information
+activate BK
+
+BK -> AUTH: Retrieve authenticated user
+activate AUTH
+AUTH --> BK: Return user identity
+deactivate AUTH
+
+BK -> DB: Retrieve household members\nand confirmation status
+activate DB
+DB --> BK: Return retrieval result
+deactivate DB
+
+alt Retrieval failed
+    ||15||
+
+    BK --> A: Display retrieval error
+
+    ||10||
+
+else Retrieval successful
+    ||15||
+
+    BK -> BK: Identify missing member information
+
+    BK --> A: Display household information
+
+    alt View existing member
+        ||15||
+
+        A -> BK: Select household member
+
+        BK -> DB: Retrieve owned member details
+        activate DB
+        DB --> BK: Return retrieval result
+        deactivate DB
+
+        alt Member retrieved
+            ||15||
+
+            BK --> A: Display member details
+
+            ||10||
+
+        else Retrieval failed
+            ||15||
+
+            BK --> A: Display retrieval error
+
+            ||10||
+        end
+
+        ||10||
+
+    else Add or edit member
+        ||15||
+
+        A -> BK: Request to add or edit member
+
+        opt Editing existing member
+            ||15||
+
+            BK -> DB: Retrieve owned member details
+            activate DB
+            DB --> BK: Return member details
+            deactivate DB
+
+            BK -> BK: Prefill existing information
+
+            ||10||
+        end
+
+        A -> BK: Enter or modify member information
+
+        A -> BK: Save member information
+
+        BK -> BK: Validate and normalize input
+
+        alt Invalid input
+            ||15||
+
+            BK --> A: Display validation error
+
+            ||10||
+
+        else Valid input
+            ||15||
+
+            BK -> AUTH: Verify authenticated user
+            activate AUTH
+            AUTH --> BK: Return user identity
+            deactivate AUTH
+
+            alt Adding new member
+                ||15||
+
+                BK -> DB: Insert household member
+                activate DB
+                DB --> BK: Return insertion result
+                deactivate DB
+
+                ||10||
+
+            else Editing existing member
+                ||15||
+
+                BK -> DB: Update owned household member
+                activate DB
+                DB --> BK: Return update result
+                deactivate DB
+
+                ||10||
+            end
+
+            ||15||
+
+            alt Save successful
+                ||15||
+
+                BK -> BK: Invalidate eligibility assessments
+
+                BK -> DB: Reload household information
+                activate DB
+                DB --> BK: Return retrieval result
+                deactivate DB
+
+                BK --> A: Present refreshed information\nor retrieval error
+
+                ||10||
+
+            else Save failed
+                ||15||
+
+                BK --> A: Display save error
+
+                ||10||
+            end
+
+            ||10||
+        end
+
+        ||10||
+
+    else Confirm household information
+        ||15||
+
+        A -> BK: Confirm all members are listed
+
+        BK -> AUTH: Verify authenticated user
+        activate AUTH
+        AUTH --> BK: Return user identity
+        deactivate AUTH
+
+        BK -> DB: Save household confirmation
+        activate DB
+        DB --> BK: Return update result
+        deactivate DB
+
+        alt Confirmation successful
+            ||15||
+
+            BK -> BK: Invalidate eligibility assessments
+
+            BK --> A: Display confirmed status
+
+            ||10||
+
+        else Confirmation failed
+            ||15||
+
+            BK -> BK: Preserve confirmation status
+
+            ||10||
+        end
+
+        ||10||
+    end
+
+    ||10||
+end
+
+deactivate BK
+
+@enduml

@@ -1,0 +1,165 @@
+@startuml SD03_Personalized_Aid_Recommendation
+
+skinparam backgroundColor White
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam defaultFontStyle plain
+skinparam roundcorner 0
+skinparam monochrome true
+
+skinparam sequence {
+    ArrowColor Black
+    ArrowThickness 1
+    ArrowFontSize 12
+    ArrowFontStyle plain
+
+    LifeLineBorderColor #888888
+    LifeLineBackgroundColor #D9D9D9
+
+    ParticipantBackgroundColor White
+    ParticipantBorderColor Black
+    ParticipantBorderThickness 1
+    ParticipantFontColor Black
+    ParticipantFontSize 12
+    ParticipantFontStyle plain
+
+    GroupBorderColor #888888
+    GroupBackgroundColor White
+    GroupHeaderFontColor Black
+    GroupHeaderFontStyle plain
+    GroupFontSize 11
+    GroupFontStyle plain
+    GroupBorderThickness 1
+
+    MessageAlign center
+    ResponseMessageBelowArrow false
+}
+
+skinparam ParticipantPadding 25
+skinparam BoxPadding 15
+skinparam maxMessageSize 45
+
+hide footbox
+autonumber
+
+participant "Applicant" as A
+participant "BantuanKu Mobile\nApplication" as BK
+participant "Supabase\nAuth" as AUTH
+participant "Supabase\nDatabase" as DB
+participant "Government Aid\nMock Portal" as GP
+
+A -> BK: Access aid programs
+activate BK
+
+BK -> DB: Retrieve available aid programs
+activate DB
+DB --> BK: Return retrieval result
+deactivate DB
+
+alt Program retrieval failed
+    ||15||
+
+    BK --> A: Display retrieval error
+
+    ||10||
+
+else Programs retrieved
+    ||15||
+
+    BK -> BK: Retrieve existing assessment results
+
+    BK -> BK: Prepare and rank program list
+
+    BK --> A: Display available aid programs
+
+    opt Eligibility assessment requested
+        ||15||
+
+        alt Automatic request with complete valid results
+            ||15||
+
+            BK -> BK: Reuse existing assessments
+
+            ||10||
+
+        else Fresh assessment required
+            ||15||
+
+            BK -> AUTH: Retrieve authenticated user
+            activate AUTH
+            AUTH --> BK: Return authentication result
+            deactivate AUTH
+
+            BK -> DB: Retrieve applicant eligibility data
+            activate DB
+            DB --> BK: Return retrieval result
+            deactivate DB
+
+            alt Applicant data retrieval failed
+                ||15||
+
+                BK --> A: Display assessment error
+
+                ||10||
+
+            else Applicant data retrieved
+                ||15||
+
+                BK -> BK: Construct shared eligibility facts
+
+                ref over BK, GP
+                    SD04 - Concurrent rule-based
+                    assessment of five aid programs
+                end ref
+
+                ||15||
+
+                BK -> BK: Consolidate assessment results
+
+                BK -> BK: Store current assessment results
+
+                opt Individual assessment failures
+                    ||15||
+
+                    BK -> BK: Identify failed program assessments
+
+                    ||10||
+                end
+
+            end
+
+            ||10||
+        end
+
+        ||15||
+
+        BK -> BK: Resolve program eligibility statuses
+
+        BK -> BK: Rank programs by selected sort option
+
+        BK --> A: Present personalized recommendations\nand assessment summary
+
+        ||10||
+    end
+
+    ||15||
+
+    opt Applicant searches or changes sorting
+        ||15||
+
+        A -> BK: Provide search or sorting preference
+
+        BK -> BK: Filter and sort aid programs
+
+        BK --> A: Display matching aid programs
+
+        ||10||
+    end
+
+    ||10||
+end
+
+deactivate BK
+
+@enduml

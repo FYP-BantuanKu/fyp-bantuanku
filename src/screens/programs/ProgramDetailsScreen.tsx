@@ -434,6 +434,47 @@ export default function ProgramDetailsScreen({
     programCode,
   ]);
 
+  // Handle one-time reassessment requests after saving questionnaire answers
+  useEffect(() => {
+    if (!route.params.refreshEligibility) {
+      refreshEligibilityHandledRef.current = false;
+      return;
+    }
+
+    if (
+        !isFocused ||
+        loading ||
+        refreshing ||
+        loadError ||
+        !program ||
+        program.code !== programCode ||
+        eligibilityLoading ||
+        refreshEligibilityHandledRef.current
+    ) {
+      return;
+    }
+
+    refreshEligibilityHandledRef.current = true;
+
+    // Consume the navigation request
+    navigation.setParams({
+      refreshEligibility: false,
+    });
+
+    void handleCheckEligibility();
+  }, [
+    route.params.refreshEligibility,
+    isFocused,
+    loading,
+    refreshing,
+    loadError,
+    program,
+    programCode,
+    eligibilityLoading,
+    navigation,
+    handleCheckEligibility,
+  ]);
+
   // Open the eligibility questionnaire
   const handleOpenQuestionnaire = useCallback(() => {
     if (

@@ -107,8 +107,7 @@ const zh = {
         resetPassword: "重置密码",
 
         success: "密码重置成功",
-        successDescription:
-            "您的密码已更新。现在您可以使用新密码登录。",
+        successDescription: "您的密码已更新。现在您可以使用新密码登录。",
 
         unableToReset: "无法重置密码",
 
@@ -541,6 +540,68 @@ const zh = {
       },
 
       documents: {
+        title: "证明文件",
+        description: "管理并重复使用援助申请所需的证明文件。",
+        myDocuments: "我的文件",
+        count_one: "{{count}} 份文件",
+        count_other: "{{count}} 份文件",
+        attached: "已附加至申请",
+
+        privacy:
+            "您的文件将以私人方式存储。获授权的政府人员可以查看已提交申请中附加的文件。",
+
+        categories: {
+          identityAndFamily: "身份与家庭",
+          financial: "财务",
+          residence: "居住证明",
+          medicalAndDisability: "医疗与残疾",
+          other: "其他",
+        },
+
+        upload: {
+          title: "上传文件",
+          description: "请选择文件类型及相关证明文件。",
+          category: "类别",
+          selectCategory: "请选择类别",
+          documentType: "文件类型",
+          selectType: "请选择文件类型",
+          file: "证明文件",
+          chooseFile: "选择文件",
+          action: "上传",
+        },
+
+        actions: {
+          preview: "查看文件",
+          opening: "正在打开文件...",
+          delete: "删除",
+        },
+
+        delete: {
+          title: "删除文件？",
+          description: "此文件将被永久删除，且无法恢复。",
+          attached: "此文件已附加至申请。请先从所有可编辑的申请中移除该文件。已锁定申请中的文件无法删除。",
+        },
+
+        empty: {
+          title: "暂无文件",
+          description: "上传证明文件，以便在援助申请中使用。",
+        },
+
+        messages: {
+          uploaded: "文件上传成功。",
+          deleted: "文件删除成功。",
+          cleanupPending: "文件已从您的列表中移除，系统将自动完成存储清理。",
+        },
+
+        errors: {
+          loadTitle: "无法加载文件",
+          loadDescription: "暂时无法获取您的文件，请重试。",
+          refresh: "无法刷新文件，当前显示之前加载的文件。",
+          upload: "文件上传失败，请重试。",
+          preview: "无法打开文件，请重试。",
+          delete: "无法确认文件是否已删除。请刷新文件列表，并检查该文件是否已附加至申请。",
+        },
+
         types: {
           birthCertificate: "出生证明",
           marriageCertificate: "结婚证书",

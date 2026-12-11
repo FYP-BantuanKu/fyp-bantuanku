@@ -1,0 +1,379 @@
+@startuml SD08_Aid_Application_Submission
+
+skinparam backgroundColor White
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam defaultFontStyle plain
+skinparam roundcorner 0
+skinparam monochrome true
+
+skinparam sequence {
+    ArrowColor Black
+    ArrowThickness 1
+    ArrowFontSize 12
+    ArrowFontStyle plain
+
+    LifeLineBorderColor #888888
+    LifeLineBackgroundColor #D9D9D9
+
+    ParticipantBackgroundColor White
+    ParticipantBorderColor Black
+    ParticipantBorderThickness 1
+    ParticipantFontColor Black
+    ParticipantFontSize 12
+    ParticipantFontStyle plain
+
+    GroupBorderColor #888888
+    GroupBackgroundColor White
+    GroupHeaderFontColor Black
+    GroupHeaderFontStyle plain
+    GroupFontSize 11
+    GroupFontStyle plain
+    GroupBorderThickness 1
+
+    MessageAlign center
+    ResponseMessageBelowArrow false
+}
+
+skinparam ParticipantPadding 25
+skinparam BoxPadding 15
+skinparam maxMessageSize 45
+
+hide footbox
+autonumber
+
+participant "Applicant" as A
+participant "BantuanKu Mobile\nApplication" as BK
+participant "Supabase\nAuth" as AUTH
+participant "Supabase\nEdge Function" as EF
+participant "Supabase\nDatabase" as DB
+participant "Government Aid\nMock Portal" as GP
+
+A -> BK: Request submission or recovery
+activate BK
+
+BK -> DB: Retrieve latest submission state
+activate DB
+DB --> BK: Return submission state
+deactivate DB
+
+alt New or previously failed submission
+    ||15||
+
+    BK -> BK: Verify restrictions and readiness
+
+    BK -> BK: Flush outstanding application changes
+
+    BK -> DB: Retrieve eligibility-related information
+    activate DB
+    DB --> BK: Return applicant data
+    deactivate DB
+
+    BK -> BK: Construct latest eligibility facts
+
+    ref over BK, GP
+        SD04 - Rule-Based Eligibility Assessment
+    end ref
+
+    ||15||
+
+    BK -> DB: Persist preliminary eligibility snapshot
+    activate DB
+    DB --> BK: Return persistence result
+    deactivate DB
+
+    BK --> A: Present assessment and\nrequest submission confirmation
+
+    A -> BK: Confirm or cancel submission
+
+    ||10||
+
+else Existing submission recovery
+    ||15||
+
+    BK -> BK: Check for conflicting unsaved changes
+
+    BK -> DB: Retrieve saved eligibility snapshot
+    activate DB
+    DB --> BK: Return saved snapshot
+    deactivate DB
+
+    ||10||
+end
+
+||15||
+
+alt Preparation failed
+    ||15||
+
+    BK --> A: Display preparation error
+
+    ||10||
+
+else Submission cancelled
+    ||15||
+
+    BK --> A: Retain existing application
+
+    ||10||
+
+else Submission or recovery proceeds
+    ||15||
+
+    BK -> EF: Submit application identifier
+    activate EF
+
+    EF -> AUTH: Authenticate applicant
+    activate AUTH
+    AUTH --> EF: Return authentication result
+    deactivate AUTH
+
+    EF -> DB: Retrieve application, owner,\nprogram and submission tracking
+    activate DB
+    DB --> EF: Return application records
+    deactivate DB
+
+    EF -> EF: Validate request and ownership
+
+    alt Request invalid or unauthorized
+        ||15||
+
+        EF -> EF: Reject submission request
+
+        ||10||
+
+    else Request authorized
+        ||15||
+
+        opt New or previously failed submission
+            ||15||
+
+            EF -> DB: Retrieve application payload data
+            activate DB
+            DB --> EF: Return saved application information
+            deactivate DB
+
+            EF -> EF: Validate and map submission payload
+
+            EF -> DB: Atomically claim external submission
+            activate DB
+
+            DB -> DB: Enforce submission restrictions
+
+            DB --> EF: Return claim result
+            deactivate DB
+
+            opt Claim acquired by another request
+                ||15||
+
+                EF -> DB: Retrieve current tracking record
+                activate DB
+                DB --> EF: Return latest tracking state
+                deactivate DB
+
+                ||10||
+            end
+
+            ||10||
+        end
+
+        ||15||
+
+        alt Existing confirmed submission
+            ||15||
+
+            EF -> EF: Reuse saved confirmation
+
+            ||10||
+
+        else Recent pending submission
+            ||15||
+
+            EF -> EF: Report submission still processing
+
+            ||10||
+
+        else Unknown or stale pending submission
+            ||15||
+
+            EF -> GP: Find application by external identifier
+            activate GP
+            GP --> EF: Return recovery result
+            deactivate GP
+
+            alt Existing application found
+                ||15||
+
+                EF -> EF: Validate recovered confirmation
+
+                ||10||
+
+            else Application not confirmed
+                ||15||
+
+                opt Stale pending submission
+                    ||15||
+
+                    EF -> DB: Mark submission as unknown
+                    activate DB
+                    DB --> EF: Return update result
+                    deactivate DB
+
+                    ||10||
+                end
+
+                EF -> EF: Preserve uncertain submission state
+
+                ||10||
+            end
+
+            ||10||
+
+        else New submission claim acquired
+            ||15||
+
+            EF -> DB: Reload required submission data
+            activate DB
+            DB --> EF: Return latest data
+            deactivate DB
+
+            EF -> EF: Construct final submission payload
+
+            alt Payload preparation failed
+                ||15||
+
+                EF -> DB: Mark submission as failed
+                activate DB
+                DB --> EF: Return update result
+                deactivate DB
+
+                ||10||
+
+            else Payload prepared
+                ||15||
+
+                EF -> GP: Submit validated application
+                activate GP
+
+                ref over GP
+                    SD09 - Application Reception
+                end ref
+
+                GP --> EF: Return submission outcome
+                deactivate GP
+
+                alt Definitive request rejection
+                    ||15||
+
+                    EF -> DB: Mark submission as failed
+                    activate DB
+                    DB --> EF: Return update result
+                    deactivate DB
+
+                    ||10||
+
+                else Submission outcome uncertain
+                    ||15||
+
+                    EF -> DB: Mark submission as unknown
+                    activate DB
+                    DB --> EF: Return update result
+                    deactivate DB
+
+                    ||10||
+
+                else Valid external confirmation
+                    ||15||
+
+                    EF -> EF: Prepare submission confirmation
+
+                    ||10||
+                end
+
+                ||10||
+            end
+
+            ||10||
+        end
+
+        ||15||
+
+        opt New or recovered confirmation available
+            ||15||
+
+            EF -> DB: Persist external confirmation
+            activate DB
+            DB --> EF: Return persistence result
+            deactivate DB
+
+            opt Confirmation could not be saved
+                ||15||
+
+                EF -> DB: Preserve uncertain tracking state\nor retrieve concurrent confirmation
+                activate DB
+                DB --> EF: Return tracking result
+                deactivate DB
+
+                ||10||
+            end
+
+            ||10||
+        end
+
+        ||15||
+
+        opt Confirmed submission available
+            ||15||
+
+            EF -> DB: Synchronize internal application status
+            activate DB
+            DB --> EF: Return synchronization result
+            deactivate DB
+
+            ||10||
+        end
+
+        ||10||
+    end
+
+    ||15||
+
+    EF --> BK: Return submission confirmation or error
+    deactivate EF
+
+    BK -> BK: Validate submission response
+
+    alt Submission confirmed
+        ||15||
+
+        BK -> BK: Apply confirmation and lock application
+
+        BK -> DB: Reload saved supporting documents
+        activate DB
+        DB --> BK: Return supporting documents
+        deactivate DB
+
+        BK --> A: Display submission confirmation\nand reference number
+
+        ||10||
+
+    else Submission failed or unconfirmed
+        ||15||
+
+        BK -> DB: Refresh latest submission state
+        activate DB
+        DB --> BK: Return submission state
+        deactivate DB
+
+        BK --> A: Display submission error\nor recovery information
+
+        ||10||
+    end
+
+    ||10||
+end
+
+deactivate BK
+
+@enduml

@@ -1,0 +1,332 @@
+@startuml SD09_Aid_Application_Reception_and_Management
+
+skinparam backgroundColor White
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam defaultFontStyle plain
+skinparam roundcorner 0
+skinparam monochrome true
+
+skinparam sequence {
+    ArrowColor Black
+    ArrowThickness 1
+    ArrowFontSize 12
+    ArrowFontStyle plain
+
+    LifeLineBorderColor #888888
+    LifeLineBackgroundColor #D9D9D9
+
+    ParticipantBackgroundColor White
+    ParticipantBorderColor Black
+    ParticipantBorderThickness 1
+    ParticipantFontColor Black
+    ParticipantFontSize 12
+    ParticipantFontStyle plain
+
+    GroupBorderColor #888888
+    GroupBackgroundColor White
+    GroupHeaderFontColor Black
+    GroupHeaderFontStyle plain
+    GroupFontSize 11
+    GroupFontStyle plain
+    GroupBorderThickness 1
+
+    MessageAlign center
+    ResponseMessageBelowArrow false
+}
+
+skinparam ParticipantPadding 25
+skinparam BoxPadding 15
+skinparam maxMessageSize 45
+
+hide footbox
+autonumber
+
+participant "BantuanKu\nSystem" as BK
+participant "Government Aid\nOfficer" as O
+participant "Government Aid\nMock Portal" as GP
+participant "Cloudflare\nD1" as D1
+participant "Supabase\nEdge Function" as EF
+participant "Supabase\nDatabase" as DB
+participant "Supabase\nStorage" as ST
+
+group Application reception
+    ||15||
+
+    BK -> GP: Submit aid application
+    activate GP
+
+    GP -> GP: Authenticate API client
+
+    GP -> GP: Validate application payload
+
+    alt Request invalid or unauthorized
+        ||15||
+
+        GP --> BK: Return request error
+
+        ||10||
+
+    else Valid application request
+        ||15||
+
+        GP -> D1: Find application by client\nand external identifier
+        activate D1
+        D1 --> GP: Return lookup result
+        deactivate D1
+
+        alt Existing application found
+            ||15||
+
+            GP -> GP: Compare submitted and stored data
+
+            alt Application data matches
+                ||15||
+
+                GP --> BK: Return existing confirmation
+
+                ||10||
+
+            else Application data conflicts
+                ||15||
+
+                GP --> BK: Return duplicate identifier conflict
+
+                ||10||
+            end
+
+            ||10||
+
+        else New application
+            ||15||
+
+            GP -> GP: Generate application identifier\nand reference number
+
+            GP -> D1: Persist submitted application
+            activate D1
+            D1 --> GP: Return persistence result
+            deactivate D1
+
+            alt Persistence successful
+                ||15||
+
+                GP --> BK: Return submission confirmation
+
+                ||10||
+
+            else Concurrent duplicate detected
+                ||15||
+
+                GP -> D1: Retrieve existing application
+                activate D1
+                D1 --> GP: Return existing record
+                deactivate D1
+
+                GP -> GP: Verify matching application data
+
+                GP --> BK: Return confirmation or conflict
+
+                ||10||
+
+            else Persistence failed
+                ||15||
+
+                GP --> BK: Return submission error
+
+                ||10||
+            end
+
+            ||10||
+        end
+
+        ||10||
+    end
+
+    deactivate GP
+
+    ||10||
+end
+
+||25||
+
+group Independent officer application review
+    ||15||
+
+    O -> GP: Access submitted applications
+    activate GP
+
+    GP -> GP: Verify administrator authentication
+
+    alt Administrator unauthorized
+        ||15||
+
+        GP --> O: Deny access
+
+        ||10||
+
+    else Administrator authorized
+        ||15||
+
+        GP -> D1: Retrieve submitted applications
+        activate D1
+        D1 --> GP: Return application records
+        deactivate D1
+
+        alt Retrieval failed
+            ||15||
+
+            GP --> O: Display retrieval error
+
+            ||10||
+
+        else Applications retrieved
+            ||15||
+
+            GP --> O: Display application list
+
+            O -> GP: Select application for review
+
+            opt Additional details required
+                ||15||
+
+                GP -> D1: Retrieve selected application
+                activate D1
+                D1 --> GP: Return application details
+                deactivate D1
+
+                ||10||
+            end
+
+            GP --> O: Display application details,\neligibility and document metadata
+
+            ||10||
+        end
+
+        ||10||
+    end
+
+    deactivate GP
+
+    ||10||
+end
+
+||25||
+
+group Secure supporting document access
+    ||15||
+
+    loop For each requested supporting document
+        ||15||
+
+        O -> GP: Request supporting document access
+        activate GP
+
+        GP -> GP: Verify administrator authentication
+
+        GP -> GP: Enforce document access rate limit
+
+        GP -> D1: Retrieve application record
+        activate D1
+        D1 --> GP: Return application record
+        deactivate D1
+
+        GP -> GP: Verify document association
+
+        alt Portal authorization or validation failed
+            ||15||
+
+            GP --> O: Display document access error
+
+            ||10||
+
+        else Portal access permitted
+            ||15||
+
+            GP -> EF: Request temporary document access
+            activate EF
+
+            EF -> EF: Authenticate government portal
+
+            EF -> DB: Reserve document access quota
+            activate DB
+            DB --> EF: Return quota decision
+            deactivate DB
+
+            alt Authentication or quota verification failed
+                ||15||
+
+                EF --> GP: Return access error
+
+                ||10||
+
+            else Request permitted
+                ||15||
+
+                EF -> DB: Retrieve confirmed submission\nand owned document records
+                activate DB
+                DB --> EF: Return authorization records
+                deactivate DB
+
+                EF -> EF: Verify submission identity,\nassociation and document ownership
+
+                alt Document authorization failed
+                    ||15||
+
+                    EF --> GP: Return access error
+
+                    ||10||
+
+                else Document authorized
+                    ||15||
+
+                    EF -> ST: Generate temporary signed URL
+                    activate ST
+                    ST --> EF: Return signed URL or error
+                    deactivate ST
+
+                    EF --> GP: Return document access result
+
+                    ||10||
+                end
+
+                ||10||
+            end
+
+            deactivate EF
+
+            GP -> GP: Validate document access response
+
+            alt Valid signed URL received
+                ||15||
+
+                GP --> O: Provide temporary signed URL
+
+                O -> ST: Access original document
+                activate ST
+
+                ST --> O: Return document or access error
+                deactivate ST
+
+                ||10||
+
+            else Document access unavailable
+                ||15||
+
+                GP --> O: Display document access error
+
+                ||10||
+            end
+
+            ||10||
+        end
+
+        deactivate GP
+
+        ||10||
+    end
+
+    ||10||
+end
+
+@enduml

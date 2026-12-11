@@ -1,0 +1,130 @@
+@startuml SD01_2_Applicant_Authentication
+
+skinparam backgroundColor White
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam defaultFontStyle plain
+skinparam roundcorner 0
+skinparam monochrome true
+
+skinparam sequence {
+    ArrowColor Black
+    ArrowThickness 1
+    ArrowFontSize 12
+    ArrowFontStyle plain
+
+    LifeLineBorderColor #888888
+    LifeLineBackgroundColor #D9D9D9
+
+    ParticipantBackgroundColor White
+    ParticipantBorderColor Black
+    ParticipantBorderThickness 1
+    ParticipantFontColor Black
+    ParticipantFontSize 12
+    ParticipantFontStyle plain
+
+    GroupBorderColor #888888
+    GroupBackgroundColor White
+    GroupHeaderFontColor Black
+    GroupHeaderFontStyle plain
+    GroupFontSize 11
+    GroupFontStyle plain
+    GroupBorderThickness 1
+
+    MessageAlign center
+    ResponseMessageBelowArrow false
+}
+
+skinparam ParticipantPadding 25
+skinparam BoxPadding 15
+skinparam maxMessageSize 45
+
+hide footbox
+autonumber
+
+participant "Applicant" as A
+participant "BantuanKu Mobile\nApplication" as BK
+participant "Supabase\nAuth" as AUTH
+participant "Supabase\nDatabase" as DB
+
+A -> BK: Enter email and password
+activate BK
+
+A -> BK: Submit login credentials
+
+BK -> BK: Validate login credentials
+
+alt Invalid input
+    ||15||
+
+    BK --> A: Display validation error
+
+    ||10||
+
+else Valid input
+    ||15||
+
+    BK -> AUTH: Authenticate credentials
+    activate AUTH
+
+    AUTH -> AUTH: Verify email and password
+
+    AUTH --> BK: Return authentication result
+    deactivate AUTH
+
+    alt Authentication failed
+        ||15||
+
+        BK --> A: Display authentication error
+
+        ||10||
+
+    else Authentication successful
+        ||15||
+
+        AUTH ->> BK: Notify authentication state change
+
+        BK -> BK: Update authenticated session
+
+        BK -> DB: Retrieve applicant profile
+        activate DB
+
+        DB --> BK: Return profile lookup result
+        deactivate DB
+
+        alt Registration completed
+            ||15||
+
+            BK -> BK: Update registration status
+
+            BK -> BK: Initialize authenticated user session
+
+            BK --> A: Present main application
+
+            ||10||
+
+        else Registration not completed
+            ||15||
+
+            BK --> A: Remain in authentication flow
+
+            ||10||
+
+        else Profile verification failed
+            ||15||
+
+            BK -> BK: Preserve registration state
+
+            ||10||
+        end
+
+        ||10||
+    end
+
+    ||10||
+end
+
+deactivate BK
+
+@enduml

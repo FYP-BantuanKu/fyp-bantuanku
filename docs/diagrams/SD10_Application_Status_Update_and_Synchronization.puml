@@ -1,0 +1,320 @@
+@startuml SD10_Application_Status_Update_and_Synchronization
+
+skinparam backgroundColor White
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam defaultFontStyle plain
+skinparam roundcorner 0
+skinparam monochrome true
+
+skinparam sequence {
+    ArrowColor Black
+    ArrowThickness 1
+    ArrowFontSize 12
+    ArrowFontStyle plain
+
+    LifeLineBorderColor #888888
+    LifeLineBackgroundColor #D9D9D9
+
+    ParticipantBackgroundColor White
+    ParticipantBorderColor Black
+    ParticipantBorderThickness 1
+    ParticipantFontColor Black
+    ParticipantFontSize 12
+    ParticipantFontStyle plain
+
+    GroupBorderColor #888888
+    GroupBackgroundColor White
+    GroupHeaderFontColor Black
+    GroupHeaderFontStyle plain
+    GroupFontSize 11
+    GroupFontStyle plain
+    GroupBorderThickness 1
+
+    MessageAlign center
+    ResponseMessageBelowArrow false
+}
+
+skinparam ParticipantPadding 25
+skinparam BoxPadding 15
+skinparam maxMessageSize 45
+
+hide footbox
+autonumber
+
+participant "Government Aid\nOfficer" as O
+participant "Government Aid\nMock Portal" as GP
+participant "Cloudflare\nD1" as D1
+participant "Supabase\nEdge Function" as EF
+participant "Supabase\nDatabase" as DB
+participant "BantuanKu Mobile\nApplication" as BK
+participant "Applicant" as A
+
+group Application status modification
+    ||15||
+
+    O -> GP: Request application status update
+    activate GP
+
+    GP -> GP: Determine permitted status transitions
+
+    alt No permitted transitions
+        ||15||
+
+        GP --> O: Indicate status update unavailable
+
+        ||10||
+
+    else Status update permitted
+        ||15||
+
+        GP --> O: Present available status options
+
+        O -> GP: Select and confirm new status
+
+        GP -> GP: Authenticate administrator\nand validate request
+
+        GP -> D1: Retrieve current application
+        activate D1
+        D1 --> GP: Return application record
+        deactivate D1
+
+        GP -> GP: Validate requested status transition
+
+        alt Request or transition invalid
+            ||15||
+
+            GP --> O: Display status update error
+
+            ||10||
+
+        else Valid status transition
+            ||15||
+
+            GP -> D1: Conditionally update application status
+            activate D1
+            D1 --> GP: Return update result
+            deactivate D1
+
+            alt Update failed or concurrent conflict
+                ||15||
+
+                GP --> O: Display update error
+
+                ||10||
+
+            else Status successfully updated
+                ||15||
+
+                par Officer confirmation
+                    ||15||
+
+                    GP --> O: Return updated application
+
+                    ||10||
+
+                else Asynchronous status synchronization
+                    ||15||
+
+                    group Webhook delivery and synchronization
+                        ||15||
+
+                        GP -> GP: Construct status update payload
+
+                        GP -> GP: Validate webhook configuration
+
+                        alt Webhook preparation failed
+                            ||15||
+
+                            GP -> GP: Record delivery failure
+
+                            ||10||
+
+                        else Webhook prepared
+                            ||15||
+
+                            GP ->> EF: Send authenticated status webhook
+                            activate EF
+
+                            EF -> EF: Authenticate provider webhook
+
+                            EF -> EF: Validate status update payload
+
+                            alt Invalid or unauthorized webhook
+                                ||15||
+
+                                EF --> GP: Return request error
+
+                                ||10||
+
+                            else Valid webhook
+                                ||15||
+
+                                loop Up to 3 synchronization attempts
+                                    ||15||
+
+                                    EF -> DB: Retrieve external submission tracking
+                                    activate DB
+                                    DB --> EF: Return tracking record
+                                    deactivate DB
+
+                                    EF -> EF: Verify confirmed submission\nand application identity
+
+                                    EF -> EF: Compare incoming status\nand provider timestamp
+
+                                    alt Outdated or regressive update
+                                        ||15||
+
+                                        EF -> EF: Preserve existing status
+
+                                        ||10||
+
+                                    else Updated or unchanged status
+                                        ||15||
+
+                                        EF -> EF: Prepare synchronization values
+
+                                        EF -> DB: Conditionally update tracking record
+                                        activate DB
+                                        DB --> EF: Return update result
+                                        deactivate DB
+
+                                        alt Tracking record updated
+                                            ||15||
+
+                                            EF -> EF: Complete synchronization
+
+                                            ||10||
+
+                                        else Concurrent modification detected
+                                            ||15||
+
+                                            EF -> EF: Re-evaluate latest tracking state
+
+                                            ||10||
+                                        end
+
+                                        ||10||
+
+                                    else Invalid or ambiguous update
+                                        ||15||
+
+                                        EF -> EF: Reject synchronization
+
+                                        ||10||
+                                    end
+
+                                    ||10||
+                                end
+
+                                ||15||
+
+                                alt Synchronization completed
+                                    ||15||
+
+                                    EF --> GP: Return synchronization outcome
+
+                                    ||10||
+
+                                else Synchronization failed
+                                    ||15||
+
+                                    EF --> GP: Return synchronization error
+
+                                    ||10||
+                                end
+
+                                ||10||
+                            end
+
+                            deactivate EF
+
+                            GP -> GP: Process webhook delivery result
+
+                            alt Successful response received
+                                ||15||
+
+                                GP -> GP: Record synchronization success
+
+                                ||10||
+
+                            else Delivery failed or timed out
+                                ||15||
+
+                                GP -> GP: Record synchronization failure
+
+                                ||10||
+                            end
+
+                            ||10||
+                        end
+
+                        ||10||
+                    end
+
+                    ||10||
+                end
+
+                ||10||
+            end
+
+            ||10||
+        end
+
+        ||10||
+    end
+
+    deactivate GP
+
+    ||10||
+end
+
+||25||
+
+group Independent applicant status retrieval
+    ||15||
+
+    loop On screen access, refresh or retry
+        ||15||
+
+        A -> BK: Access or refresh applications
+        activate BK
+
+        BK -> DB: Retrieve owned applications\nand external submission records
+        activate DB
+        DB --> BK: Return application retrieval result
+        deactivate DB
+
+        alt Applications retrieved
+            ||15||
+
+            BK -> BK: Resolve displayed application statuses
+
+            BK -> BK: Resolve status update timestamps
+
+            BK -> BK: Filter and sort applications
+
+            BK --> A: Display latest synchronized statuses
+
+            ||10||
+
+        else Application retrieval failed
+            ||15||
+
+            BK -> BK: Preserve previously loaded records
+
+            BK --> A: Display retrieval or refresh error
+
+            ||10||
+        end
+
+        deactivate BK
+
+        ||10||
+    end
+
+    ||10||
+end
+
+@enduml

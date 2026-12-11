@@ -44,7 +44,7 @@ const USER_ID = "user-001";
 const PROFILE_ID = "profile-001";
 const FILE_ID = "550e8400-e29b-41d4-a716-446655440000";
 
-const STORAGE_PATH = `${USER_ID}/mykad/${FILE_ID}.pdf`;
+const STORAGE_PATH = `${USER_ID}/identity_document/${FILE_ID}.pdf`;
 
 type MockResult = {
   data?: unknown;
@@ -54,13 +54,14 @@ type MockResult = {
 const createDocument = (
     overrides: Partial<SelectedDocument> = {}
 ): SelectedDocument => ({
+  localId: "local-document-001",
   name: "mykad.pdf",
   uri: "file:///documents/mykad.pdf",
   mimeType: "application/pdf",
   size: 1024,
-  documentType: "mykad",
+  documentType: "identity_document",
   ...overrides,
-} as SelectedDocument);
+});
 
 const createMockDatabaseQuery = () => {
   const query = {
@@ -114,7 +115,7 @@ const createDocumentRecord = (
 ) => ({
   id: "document-001",
   profile_id: PROFILE_ID,
-  document_type: "mykad",
+  document_type: "identity_document",
   original_filename: "mykad.pdf",
   storage_path: STORAGE_PATH,
   mime_type: "application/pdf",
@@ -146,7 +147,7 @@ describe("Document Service", () => {
       error: null,
     });
 
-    fileBody = new ArrayBuffer(8);
+    fileBody = new ArrayBuffer(1024);
 
     mockAuthenticatedUser();
 
@@ -265,7 +266,7 @@ describe("Document Service", () => {
       );
 
       expect(storage.upload).toHaveBeenCalledWith(
-          `${USER_ID}/mykad/${FILE_ID}.jpg`,
+          `${USER_ID}/identity_document/${FILE_ID}.jpg`,
           fileBody,
           {
             contentType: "image/jpeg",
@@ -276,7 +277,7 @@ describe("Document Service", () => {
 
     it("should use the document type in the storage path", async () => {
       const document = createDocument({
-        documentType: "income_proof" as SelectedDocument["documentType"],
+        documentType: "income_proof",
       });
 
       await uploadRegistrationDocument(PROFILE_ID, document);
@@ -313,9 +314,13 @@ describe("Document Service", () => {
               })
           )
       ).rejects.toThrow(
-          "Unable to determine file extension for ."
+          "A valid document name and file are required."
       );
 
+      expect(storage.upload).not.toHaveBeenCalled();
+      expect(mockGetUser).not.toHaveBeenCalled();
+      expect(mockRandomUUID).not.toHaveBeenCalled();
+      expect(mockFetch).not.toHaveBeenCalled();
       expect(storage.upload).not.toHaveBeenCalled();
     });
 
@@ -492,11 +497,11 @@ describe("Document Service", () => {
 
       expect(databaseQuery.insert).toHaveBeenCalledWith({
         profile_id: PROFILE_ID,
-        document_type: "mykad",
+        document_type: "identity_document",
         original_filename: "mykad.pdf",
         storage_path: STORAGE_PATH,
         mime_type: "application/pdf",
-        file_size_bytes: 1024,
+        file_size_bytes: fileBody.byteLength,
       });
 
       expect(databaseQuery.select).toHaveBeenCalledTimes(1);
@@ -518,7 +523,7 @@ describe("Document Service", () => {
       );
     });
 
-    it("should preserve the document size", async () => {
+    it("should store the actual file size instead of the reported document size", async () => {
       await uploadRegistrationDocument(
           PROFILE_ID,
           createDocument({
@@ -528,7 +533,7 @@ describe("Document Service", () => {
 
       expect(databaseQuery.insert).toHaveBeenCalledWith(
           expect.objectContaining({
-            file_size_bytes: 2048,
+            file_size_bytes: fileBody.byteLength,
           })
       );
     });
@@ -1008,7 +1013,7 @@ describe("Document Service", () => {
     });
 
     it("should authenticate separately for each document", async () => {
-      await uploadRegistrationDocuments(
+      const result = await uploadRegistrationDocuments(
           PROFILE_ID,
           [
             createDocument({
@@ -1024,6 +1029,9 @@ describe("Document Service", () => {
       );
 
       expect(mockGetUser).toHaveBeenCalledTimes(3);
+      expect(storage.upload).toHaveBeenCalledTimes(3);
+      expect(result.uploadedDocuments).toHaveLength(3);
+      expect(result.failedDocuments).toEqual([]);
     });
 
     it("should return all documents as failed when every upload fails", async () => {

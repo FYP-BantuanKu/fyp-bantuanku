@@ -19,6 +19,7 @@ type SelectProps = {
   required?: boolean;
   disabled?: boolean;
   title?: string;
+  presentation?: "modal" | "inline";
 };
 
 export default function Select({
@@ -31,7 +32,8 @@ export default function Select({
     helperText,
     required = false,
     disabled = false,
-    title
+    title,
+    presentation = "modal"
 }: SelectProps) {
   const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
@@ -46,6 +48,49 @@ export default function Select({
   };
 
   const displayPlaceholder = placeholder ?? t("common.selectOption");
+
+  const renderOptions = () => (
+      options.map((option) => {
+        const selected = option.value === value;
+
+        return (
+            <Pressable
+                key={option.value}
+                onPress={() => handleSelect(option.value)}
+                disabled={disabled}
+                accessibilityRole="button"
+                accessibilityState={{
+                  selected,
+                  disabled,
+                }}
+                className={`
+                min-h-14
+                flex-row
+                items-center
+                justify-between
+                rounded-lg
+                px-3
+                py-4
+                ${selected ? "bg-info-background" : "bg-background"}
+              `}
+            >
+              <Text
+                  className={`flex-1 pr-4 text-base ${
+                      selected
+                          ? "font-semibold text-primary"
+                          : "text-foreground"
+                  }`}
+              >
+                {option.label}
+              </Text>
+
+              {selected && (
+                  <Check size={20} color="#0352CE" />
+              )}
+            </Pressable>
+        );
+      })
+  );
 
   return (
       <View>
@@ -63,7 +108,7 @@ export default function Select({
 
         <Pressable
             disabled={disabled}
-            onPress={() => setVisible(true)}
+            onPress={() => setVisible(previous => !previous)}
             accessibilityRole="button"
             accessibilityLabel={label ?? displayPlaceholder}
             accessibilityValue={{
@@ -112,8 +157,21 @@ export default function Select({
             </Text>
         ) : null}
 
+        {presentation === "inline" && visible && (
+            <View className="mt-2 overflow-hidden rounded-xl border border-border bg-background">
+              <ScrollView
+                  style={{ maxHeight: 200 }}
+                  nestedScrollEnabled
+                  showsVerticalScrollIndicator={false}
+                  keyboardShouldPersistTaps="handled"
+              >
+                {renderOptions()}
+              </ScrollView>
+            </View>
+        )}
+
         <Modal
-          visible={visible}
+          visible={presentation === "modal" && visible}
           transparent
           animationType="fade"
           onRequestClose={() => setVisible(false)}
@@ -147,42 +205,7 @@ export default function Select({
                   showsVerticalScrollIndicator={false}
                   bounces={false}
                 >
-                  {options.map((option) => {
-                    const selected = option.value === value;
-
-                    return (
-                        <Pressable
-                            key={option.value}
-                            onPress={() => handleSelect(option.value)}
-                            accessibilityRole="button"
-                            accessibilityState={{ selected }}
-                            className={`
-                              min-h-14
-                              flex-row
-                              items-center
-                              justify-between
-                              rounded-lg
-                              px-3
-                              py-4
-                              ${selected ? "bg-info-background" : "bg-background"}
-                            `}
-                        >
-                          <Text
-                              className={`flex-1 pr-4 text-base ${
-                                  selected
-                                      ? "font-semibold text-primary"
-                                      : "text-foreground"
-                              }`}
-                          >
-                            {option.label}
-                          </Text>
-
-                          {selected && (
-                              <Check size={20} color="#0352CE" />
-                          )}
-                        </Pressable>
-                    );
-                  })}
+                  {renderOptions()}
                 </ScrollView>
               </View>
           </View>

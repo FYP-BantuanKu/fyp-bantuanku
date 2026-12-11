@@ -78,4 +78,5 @@ export type ProfileStackParamList = {
   ResidentialAddress: undefined;
   SavedPrograms: undefined;
   Reminders: undefined;
+  SupportingDocuments: undefined;
 };

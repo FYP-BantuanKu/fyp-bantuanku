@@ -9,6 +9,7 @@ import AddHouseholdMemberScreen from "../screens/profile/household/AddHouseholdM
 import ResidentialAddressScreen from "../screens/profile/ResidentialAddressScreen";
 import HouseholdMemberScreen from "../screens/profile/household/HouseholdMemberScreen";
 import EditHouseholdMemberScreen from "../screens/profile/household/EditHouseholdMemberScreen";
+import SupportingDocumentsScreen from "../screens/profile/documents/SupportingDocumentsScreen";
 
 import {
   SavedProgramsRoute,
@@ -53,6 +54,11 @@ export default function ProfileStackNavigator() {
         <Stack.Screen
             name="ResidentialAddress"
             component={ResidentialAddressScreen}
+        />
+
+        <Stack.Screen
+            name="SupportingDocuments"
+            component={SupportingDocumentsScreen}
         />
 
         <Stack.Screen

@@ -48,3 +48,60 @@ export const ALLOWED_DOCUMENT_MIME_TYPES = [
     "image/jpeg",
     "image/png",
 ] as const;
+
+export const DOCUMENT_PREVIEW_EXPIRY_SECONDS = 300;
+
+export const ALLOWED_DOCUMENT_EXTENSIONS = [
+  "pdf",
+  "jpg",
+  "jpeg",
+  "png",
+] as const;
+
+export const DOCUMENT_TYPE_GROUPS: {
+  titleKey: string;
+  types: readonly DocumentType[];
+}[] = [
+  {
+    titleKey: "profile.documents.categories.identityAndFamily",
+    types: [
+      "identity_document",
+      "birth_certificate",
+      "marriage_certificate",
+      "divorce_certificate",
+      "spouse_death_certificate",
+      "adoption_certificate",
+    ],
+  },
+  {
+    titleKey: "profile.documents.categories.financial",
+    types: [
+      "income_proof",
+      "income_declaration",
+      "bank_account_proof",
+    ],
+  },
+  {
+    titleKey: "profile.documents.categories.residence",
+    types: [
+      "utility_bill",
+    ],
+  },
+  {
+    titleKey: "profile.documents.categories.medicalAndDisability",
+    types: [
+      "oku_registration",
+      "medical_confirmation",
+      "medical_recommendation",
+      "medical_referral",
+      "equipment_quotation",
+      "medical_cost_document",
+    ],
+  },
+  {
+    titleKey: "profile.documents.categories.other",
+    types: [
+      "other",
+    ],
+  },
+];

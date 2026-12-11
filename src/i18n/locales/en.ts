@@ -534,6 +534,67 @@ const en = {
       },
 
       documents: {
+        title: "Supporting Documents",
+        description: "Manage and reuse documents for your aid applications.",
+        myDocuments: "My Documents",
+        count_one: "{{count}} document",
+        count_other: "{{count}} documents",
+        attached: "Attached to application",
+
+        privacy: "Your documents are stored privately. Authorized officers can access documents attached to submitted applications.",
+
+        categories: {
+          identityAndFamily: "Identity & Family",
+          financial: "Financial",
+          residence: "Residence",
+          medicalAndDisability: "Medical & Disability",
+          other: "Other",
+        },
+
+        upload: {
+          title: "Upload Document",
+          description: "Select a document type and supporting file.",
+          category: "Category",
+          selectCategory: "Select category",
+          documentType: "Document Type",
+          selectType: "Select document type",
+          file: "Supporting File",
+          chooseFile: "Choose File",
+          action: "Upload",
+        },
+
+        actions: {
+          preview: "View Document",
+          opening: "Opening document...",
+          delete: "Delete",
+        },
+
+        delete: {
+          title: "Delete Document?",
+          description: "This document will be permanently removed and cannot be recovered.",
+          attached: "This document is attached to an application. Detach it from all editable applications before deleting it. Documents attached to locked applications cannot be deleted.",
+        },
+
+        empty: {
+          title: "No Documents Yet",
+          description: "Upload supporting documents to use in your aid applications.",
+        },
+
+        messages: {
+          uploaded: "Document uploaded successfully.",
+          deleted: "Document deleted successfully.",
+          cleanupPending: "Document removed from your list. Secure storage cleanup will continue automatically.",
+        },
+
+        errors: {
+          loadTitle: "Unable to Load Documents",
+          loadDescription: "We couldn't retrieve your documents. Please try again.",
+          refresh: "Unable to refresh documents. Previously loaded documents are displayed.",
+          upload: "Unable to upload the document. Please try again.",
+          preview: "Unable to open the document. Please try again.",
+          delete: "Unable to confirm document deletion. Refresh your documents and check whether the document is attached to an application.",
+        },
+
         types: {
           birthCertificate: "Birth Certificate",
           marriageCertificate: "Marriage Certificate",

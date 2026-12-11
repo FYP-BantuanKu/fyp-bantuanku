@@ -1,8 +1,18 @@
-import { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { getProfileOverview, ProfileOverview, updatePreferredLanguage } from "../../services/profile/profileService";
 import { supabase } from "../../lib/supabase";
 import { ActivityIndicator, Pressable, Text, View } from "react-native";
-import { Bell, Bookmark, ChevronRight, Globe2, House, UserRound, UsersRound } from "lucide-react-native";
+import {
+  Bell,
+  Bookmark,
+  ChevronRight,
+  Globe2,
+  House,
+  LogOut,
+  UserRound,
+  UsersRound,
+  type LucideIcon,
+} from "lucide-react-native";
 import { useTranslation } from "react-i18next";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
 import { ProfileStackParamList } from "../../types/tabNavigator";
@@ -13,18 +23,23 @@ import { useFocusEffect } from "@react-navigation/native";
 import Screen from "../../components/layout/Screen";
 import ScreenHeader from "../../components/layout/ScreenHeader";
 import Button from "../../components/ui/Button";
-import Section from "../../components/layout/Section";
 import Card from "../../components/ui/Card";
 import Modal from "../../components/ui/Modal";
 import AlertDialog from "../../components/ui/AlertDialog";
 import ErrorState from "../../components/feedback/ErrorState";
 
 type ProfileRowProps = {
-  icon: typeof UserRound;
+  icon: LucideIcon;
   title: string;
-  description: string;
-  onPress?: () => void;
+  value?: string;
+  onPress: () => void;
   showDivider?: boolean;
+  destructive?: boolean;
+};
+
+type ProfileSectionProps = {
+  title: string;
+  children: React.ReactNode;
 };
 
 type ProfileScreenProps = NativeStackScreenProps<ProfileStackParamList, "ProfileOverview">;
@@ -32,41 +47,69 @@ type ProfileScreenProps = NativeStackScreenProps<ProfileStackParamList, "Profile
 function ProfileRow({
     icon: Icon,
     title,
-    description,
+    value,
     onPress,
-    showDivider = false
+    showDivider = false,
+    destructive = false
 }: ProfileRowProps) {
   return (
       <>
         <Pressable
-          onPress={onPress}
-          disabled={!onPress}
-          accessibilityRole={onPress ? "button" : undefined}
-          className="flex-row items-center px-4 py-4"
+            onPress={onPress}
+            accessibilityRole="button"
+            className="min-h-14 flex-row items-center px-4 py-3 active:bg-muted"
         >
-          <View className="h-11 w-11 items-center justify-center rounded-full bg-primary/20">
-            <Icon size={21} color="#0352CE" />
-          </View>
+          <Icon
+              size={21}
+              color={destructive ? "#F5222D" : "#0352CE"}
+          />
 
-          <View className="ml-3 flex-1">
-            <Text className="text-base font-medium text-foreground">
-              {title}
-            </Text>
+          <Text
+              className={`ml-3 flex-1 text-sm font-medium ${
+                  destructive
+                      ? "text-accent-red"
+                      : "text-foreground"
+              }`}
+          >
+            {title}
+          </Text>
 
-            <Text className="mt-0.5 text-sm leading-5 text-muted-foreground">
-              {description}
-            </Text>
-          </View>
+          {value && (
+              <Text className="ml-2 max-w-[35%] text-xs text-muted-foreground">
+                {value}
+              </Text>
+          )}
 
-          {onPress && (
-              <ChevronRight size={20} color="#9CA3AF" />
+          {!destructive && (
+              <ChevronRight
+                  size={17}
+                  color="#9CA3AF"
+                  style={{ marginLeft: 8 }}
+              />
           )}
         </Pressable>
 
         {showDivider && (
-            <View className="ml-[68px] h-px bg-border" />
+            <View className="ml-12 h-px bg-border" />
         )}
       </>
+  );
+}
+
+function ProfileSection({
+    title,
+    children
+}: ProfileSectionProps) {
+  return (
+      <View className="mt-5">
+        <Text className="mb-2 text-sm font-medium text-muted-foreground">
+          {title}
+        </Text>
+
+        <Card padding="none">
+          {children}
+        </Card>
+      </View>
   );
 }
 
@@ -148,27 +191,6 @@ export default function ProfileScreen({
               : "",
       [profile]
   );
-
-  const getHouseholdDescription = () => {
-    if (!profile) {
-      return "";
-    }
-
-    if (profile.householdMemberCount === 0) {
-      return t("profile.household.youOnly");
-    }
-
-    if (profile.householdMemberCount === 1) {
-      return t("profile.household.oneMember");
-    }
-
-    return t(
-        "profile.household.multipleMembers",
-        {
-          count: profile.householdMemberCount
-        }
-    );
-  };
 
   const getLanguageLabel = () => {
     switch (profile?.preferredLanguage) {
@@ -283,12 +305,14 @@ export default function ProfileScreen({
             header={
               <ScreenHeader
                   title={t("profile.title")}
-                  description={t("profile.description")}
               />
             }
         >
           <View className="flex-1 items-center justify-center">
-            <ActivityIndicator size="large" color="#0352CE" />
+            <ActivityIndicator
+                size="large"
+                color="#0352CE"
+            />
           </View>
         </Screen>
     );
@@ -300,7 +324,6 @@ export default function ProfileScreen({
             header={
               <ScreenHeader
                   title={t("profile.title")}
-                  description={t("profile.description")}
               />
             }
         >
@@ -322,125 +345,105 @@ export default function ProfileScreen({
           header={
             <ScreenHeader
                 title={t("profile.title")}
-                description={t("profile.description")}
             />
           }
       >
-        <View className="mt-2 items-center">
-          <View className="h-20 w-20 items-center justify-center rounded-full bg-primary/20">
-            <Text className="text-2xl font-semibold text-primary">
+        {/* Profile identity */}
+        <View className="mt-2 flex-row items-center">
+          <View className="h-14 w-14 items-center justify-center rounded-full bg-primary/10">
+            <Text className="text-xl font-semibold text-primary">
               {initials}
             </Text>
           </View>
 
-          <Text className="mt-3 text-xl font-semibold text-foreground">
-            {profile.fullName}
-          </Text>
+          <View className="ml-4 flex-1">
+            <Text className="text-lg font-semibold text-foreground">
+              {profile.fullName}
+            </Text>
 
-          <Text className="mt-1 text-sm text-muted-foreground">
-            {maskIdentificationNumber(profile.identificationNumber)}
-          </Text>
+            <Text className="mt-1 text-sm text-muted-foreground">
+              {maskIdentificationNumber(
+                  profile.identificationNumber
+              )}
+            </Text>
+          </View>
         </View>
 
-        {/* Personal */}
-        <Section
+        {/* Personal profile */}
+        <ProfileSection
             title={t("profile.sections.personal")}
-            className="mt-8"
         >
-          <Card padding="none">
-            <ProfileRow
-                icon={UserRound}
-                title={t("profile.personalInformation.title")}
-                description={t("profile.personalInformation.description")}
-                onPress={() => navigation.navigate("PersonalInformation")}
-            />
-          </Card>
-        </Section>
+          <ProfileRow
+              icon={UserRound}
+              title={t("profile.personalInformation.title")}
+              onPress={() =>
+                  navigation.navigate("PersonalInformation")
+              }
+              showDivider
+          />
 
-        {/* Household */}
-        <Section
-            title={t("profile.sections.household")}
-            className="mt-8"
-        >
-          <Card padding="none">
-            <ProfileRow
+          <ProfileRow
               icon={UsersRound}
               title={t("profile.household.title")}
-              description={getHouseholdDescription()}
-              onPress={() => navigation.navigate("Household")}
-            />
-          </Card>
-        </Section>
+              value={String(profile.householdMemberCount)}
+              onPress={() =>
+                  navigation.navigate("Household")
+              }
+              showDivider
+          />
 
-        {/* Residence */}
-        <Section
-            title={t("profile.sections.residence")}
-            className="mt-8"
-        >
-          <Card padding="none">
-            <ProfileRow
+          <ProfileRow
               icon={House}
               title={t("profile.residentialAddress.title")}
-              description={
-                profile.address
-                    ? `${profile.address.city}, ${profile.address.stateTerritory}`
-                    : t("profile.residentialAddress.noAddress")
+              onPress={() =>
+                  navigation.navigate("ResidentialAddress")
               }
-              onPress={() => navigation.navigate("ResidentialAddress")}
-            />
-          </Card>
-        </Section>
+          />
+        </ProfileSection>
 
         {/* Aid programs */}
-        <Section
+        <ProfileSection
             title={t("profile.sections.programs")}
-            className="mt-8"
         >
-          <Card padding="none">
-            <ProfileRow
-                icon={Bookmark}
-                title={t("programs.bookmarks.title")}
-                description={t("programs.bookmarks.subtitle")}
-                onPress={() => navigation.navigate("SavedPrograms")}
-                showDivider
-            />
+          <ProfileRow
+              icon={Bookmark}
+              title={t("programs.bookmarks.title")}
+              onPress={() =>
+                  navigation.navigate("SavedPrograms")
+              }
+              showDivider
+          />
 
-            <ProfileRow
-                icon={Bell}
-                title={t("reminders.title")}
-                description={t("reminders.subtitle")}
-                onPress={() => navigation.navigate("Reminders")}
-            />
-          </Card>
-        </Section>
+          <ProfileRow
+              icon={Bell}
+              title={t("reminders.title")}
+              onPress={() =>
+                  navigation.navigate("Reminders")
+              }
+          />
+        </ProfileSection>
 
-        {/* Preferences */}
-        <Section
+        {/* Settings */}
+        <ProfileSection
             title={t("profile.sections.preferences")}
-            className="mt-8"
         >
-          <Card padding="none">
-            <ProfileRow
+          <ProfileRow
               icon={Globe2}
               title={t("profile.language.title")}
-              description={getLanguageLabel()}
+              value={getLanguageLabel()}
               onPress={handleOpenLanguageModal}
-            />
-          </Card>
-        </Section>
+              showDivider
+          />
 
-        {/* Account */}
-        <Section
-            title={t("profile.sections.account")}
-            className="mt-8"
-        >
-          <Button
-              variant="destructive"
-              onPress={() => setSignOutDialogVisible(true)}
-          >
-            {t("profile.account.signOut")}
-          </Button>
-        </Section>
+          <ProfileRow
+              icon={LogOut}
+              title={t("profile.account.signOut")}
+              onPress={() =>
+                  setSignOutDialogVisible(true)
+              }
+              destructive
+          />
+        </ProfileSection>
 
         <Modal
             visible={languageModalVisible}

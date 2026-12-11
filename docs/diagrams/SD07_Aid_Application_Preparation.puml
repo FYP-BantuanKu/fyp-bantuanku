@@ -1,0 +1,262 @@
+@startuml SD07_Aid_Application_Preparation
+
+skinparam backgroundColor White
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam defaultFontStyle plain
+skinparam roundcorner 0
+skinparam monochrome true
+
+skinparam sequence {
+    ArrowColor Black
+    ArrowThickness 1
+    ArrowFontSize 12
+    ArrowFontStyle plain
+
+    LifeLineBorderColor #888888
+    LifeLineBackgroundColor #D9D9D9
+
+    ParticipantBackgroundColor White
+    ParticipantBorderColor Black
+    ParticipantBorderThickness 1
+    ParticipantFontColor Black
+    ParticipantFontSize 12
+    ParticipantFontStyle plain
+
+    GroupBorderColor #888888
+    GroupBackgroundColor White
+    GroupHeaderFontColor Black
+    GroupHeaderFontStyle plain
+    GroupFontSize 11
+    GroupFontStyle plain
+    GroupBorderThickness 1
+
+    MessageAlign center
+    ResponseMessageBelowArrow false
+}
+
+skinparam ParticipantPadding 25
+skinparam BoxPadding 15
+skinparam maxMessageSize 45
+
+hide footbox
+autonumber
+
+participant "Applicant" as A
+participant "BantuanKu Mobile\nApplication" as BK
+participant "Supabase\nAuth" as AUTH
+participant "Supabase\nDatabase" as DB
+
+A -> BK: Access aid application
+activate BK
+
+BK -> AUTH: Retrieve authenticated user
+activate AUTH
+AUTH --> BK: Return user identity
+deactivate AUTH
+
+alt Existing application selected
+    ||15||
+
+    BK -> DB: Retrieve owned application
+    activate DB
+    DB --> BK: Return application result
+    deactivate DB
+
+    ||10||
+
+else Application requested by program
+    ||15||
+
+    BK -> DB: Retrieve active aid program
+    activate DB
+    DB --> BK: Return program information
+    deactivate DB
+
+    BK -> DB: Request existing or new application
+    activate DB
+
+    DB -> DB: Enforce reapplication policy
+
+    DB -> DB: Retrieve existing application\nor create permitted draft
+
+    DB --> BK: Return application result
+    deactivate DB
+
+    ||10||
+end
+
+||15||
+
+alt Application initialization failed
+    ||15||
+
+    BK --> A: Display application error
+
+    ||10||
+
+else Application initialized
+    ||15||
+
+    BK -> DB: Retrieve applicant information,\nsaved data and submission state
+    activate DB
+    DB --> BK: Return application data
+    deactivate DB
+
+    BK -> BK: Verify application restrictions
+
+    opt Editable JKM application without saved data
+        ||15||
+
+        BK -> BK: Build prefilled application data
+
+        ||10||
+    end
+
+    ||15||
+
+    BK -> DB: Retrieve available documents\nand saved document selections
+    activate DB
+    DB --> BK: Return document retrieval result
+    deactivate DB
+
+    BK -> BK: Initialize application state
+
+    BK --> A: Present application information
+
+    alt Application editing restricted
+        ||15||
+
+        BK --> A: Present restricted application state
+
+        ||10||
+
+    else Application editable
+        ||15||
+
+        loop While preparing application
+            ||15||
+
+            alt Edit JKM application data
+                ||15||
+
+                A -> BK: Modify program-specific information
+
+                BK -> BK: Update application data
+
+                ||10||
+
+            else Modify supporting documents
+                ||15||
+
+                A -> BK: Select or deselect document
+
+                BK -> BK: Validate document selection
+
+                ||10||
+            end
+
+            ||15||
+
+            opt Unsaved changes pending
+                ||15||
+
+                BK -> BK: Schedule automatic persistence
+
+                BK -> DB: Save draft or document selections
+                activate DB
+
+                DB -> DB: Verify ownership and editability
+
+                DB --> BK: Return persistence result
+                deactivate DB
+
+                alt Persistence successful
+                    ||15||
+
+                    BK -> BK: Update saved baseline
+
+                    ||10||
+
+                else Persistence failed
+                    ||15||
+
+                    BK -> BK: Preserve unsaved changes
+
+                    BK --> A: Display save failure
+
+                    ||10||
+                end
+
+                ||10||
+            end
+
+            ||15||
+
+            BK -> BK: Evaluate application readiness
+
+            BK --> A: Present readiness and save status
+
+            ||10||
+        end
+
+        ||10||
+    end
+
+    ||15||
+
+    alt Applicant requests submission
+        ||15||
+
+        A -> BK: Request application submission
+
+        BK -> BK: Verify submission availability
+
+        opt Submission or recovery permitted
+            ||15||
+
+            ref over BK, DB
+                SD08 - Aid Application Submission
+            end ref
+
+            ||10||
+        end
+
+        ||10||
+
+    else Applicant leaves application
+        ||15||
+
+        A -> BK: Request to leave application
+
+        BK -> BK: Flush pending saves
+
+        alt Changes saved or no pending changes
+            ||15||
+
+            BK --> A: Allow navigation
+
+            ||10||
+
+        else Persistence failed
+            ||15||
+
+            BK --> A: Request decision on unsaved changes
+
+            A -> BK: Keep editing or leave without saving
+
+            BK -> BK: Process selected action
+
+            ||10||
+        end
+
+        ||10||
+    end
+
+    ||10||
+end
+
+deactivate BK
+
+@enduml

@@ -1,0 +1,147 @@
+@startuml SD04_Rule_Based_Eligibility_Assessment
+
+skinparam backgroundColor White
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam defaultFontStyle plain
+skinparam roundcorner 0
+skinparam monochrome true
+
+skinparam sequence {
+    ArrowColor Black
+    ArrowThickness 1
+    ArrowFontSize 12
+    ArrowFontStyle plain
+
+    LifeLineBorderColor #888888
+    LifeLineBackgroundColor #D9D9D9
+
+    ParticipantBackgroundColor White
+    ParticipantBorderColor Black
+    ParticipantBorderThickness 1
+    ParticipantFontColor Black
+    ParticipantFontSize 12
+    ParticipantFontStyle plain
+
+    GroupBorderColor #888888
+    GroupBackgroundColor White
+    GroupHeaderFontColor Black
+    GroupHeaderFontStyle plain
+    GroupFontSize 11
+    GroupFontStyle plain
+    GroupBorderThickness 1
+
+    MessageAlign center
+    ResponseMessageBelowArrow false
+}
+
+skinparam ParticipantPadding 25
+skinparam BoxPadding 15
+skinparam maxMessageSize 45
+
+hide footbox
+autonumber
+
+participant "BantuanKu Mobile\nApplication" as BK
+participant "Government Aid\nMock Portal" as GP
+participant "Eligibility\nEngine" as EE
+
+BK -> BK: Initiate program assessment
+activate BK
+
+BK -> GP: Request program eligibility criteria
+activate GP
+
+GP --> BK: Return criteria and version
+deactivate GP
+
+BK -> BK: Validate and adapt eligibility criteria
+
+alt Criteria retrieval or adaptation failed
+    ||15||
+
+    BK -> BK: Record assessment failure
+
+    ||10||
+
+else Valid eligibility rules available
+    ||15||
+
+    BK -> BK: Prepare eligibility thresholds
+
+    BK -> EE: Evaluate rules using applicant facts\nand thresholds
+    activate EE
+
+    EE -> EE: Filter rules by program
+
+    EE -> EE: Validate rule dependencies
+
+    EE -> EE: Initialize working memory
+
+    loop While unevaluated rules remain
+        ||15||
+
+        EE -> EE: Identify rules with resolved dependencies
+
+        alt Dependencies resolved
+            ||15||
+
+            EE -> EE: Evaluate rule expressions
+
+            EE -> EE: Resolve comparison values\nand dynamic thresholds
+
+            EE -> EE: Evaluate conditions and logical operators
+
+            EE -> EE: Store derived rule results\nin working memory
+
+            ||10||
+
+        else No evaluation progress
+            ||15||
+
+            EE -> EE: Detect circular dependencies
+
+            ||10||
+        end
+
+        ||10||
+    end
+
+    ||15||
+
+    alt Rule evaluation failed
+        ||15||
+
+        EE --> BK: Return evaluation error
+
+        BK -> BK: Record assessment failure
+
+        ||10||
+
+    else Rule evaluation completed
+        ||15||
+
+        EE -> EE: Determine final eligibility status
+
+        EE -> EE: Consolidate matched and unmet conditions
+
+        EE -> EE: Identify relevant missing information
+
+        EE -> EE: Identify manual verification requirements
+
+        EE --> BK: Return eligibility result
+
+        BK -> BK: Construct complete assessment
+
+        ||10||
+    end
+
+    deactivate EE
+
+    ||10||
+end
+
+deactivate BK
+
+@enduml

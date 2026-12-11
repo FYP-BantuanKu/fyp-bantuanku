@@ -1,0 +1,213 @@
+@startuml SD06_AI_Eligibility_Explanation
+
+skinparam backgroundColor White
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam defaultFontStyle plain
+skinparam roundcorner 0
+skinparam monochrome true
+
+skinparam sequence {
+    ArrowColor Black
+    ArrowThickness 1
+    ArrowFontSize 12
+    ArrowFontStyle plain
+
+    LifeLineBorderColor #888888
+    LifeLineBackgroundColor #D9D9D9
+
+    ParticipantBackgroundColor White
+    ParticipantBorderColor Black
+    ParticipantBorderThickness 1
+    ParticipantFontColor Black
+    ParticipantFontSize 12
+    ParticipantFontStyle plain
+
+    GroupBorderColor #888888
+    GroupBackgroundColor White
+    GroupHeaderFontColor Black
+    GroupHeaderFontStyle plain
+    GroupFontSize 11
+    GroupFontStyle plain
+    GroupBorderThickness 1
+
+    MessageAlign center
+    ResponseMessageBelowArrow false
+}
+
+skinparam ParticipantPadding 25
+skinparam BoxPadding 15
+skinparam maxMessageSize 45
+
+hide footbox
+autonumber
+
+participant "Applicant" as A
+participant "BantuanKu Mobile\nApplication" as BK
+participant "Supabase\nAuth" as AUTH
+participant "Supabase\nEdge Function" as EF
+participant "Supabase\nDatabase" as DB
+participant "Gemini API" as AI
+
+A -> BK: Request eligibility explanation
+activate BK
+
+BK -> BK: Resolve preferred language
+
+loop Initial request or permitted retry
+    ||15||
+
+    BK -> AUTH: Retrieve authenticated session
+    activate AUTH
+    AUTH --> BK: Return session result
+    deactivate AUTH
+
+    alt Authentication unavailable
+        ||15||
+
+        BK -> BK: Generate local fallback explanation
+
+        BK -> BK: Disable retry allowance
+
+        ||10||
+
+    else Authenticated session available
+        ||15||
+
+        BK -> BK: Prepare assessment summary
+
+        BK -> BK: Generate explanation cache key
+
+        BK -> BK: Check cache and retry restrictions
+
+        alt Existing result reusable or retry restricted
+            ||15||
+
+            BK -> BK: Reuse existing explanation result
+
+            ||10||
+
+        else New generation permitted
+            ||15||
+
+            BK -> EF: Request eligibility explanation
+            activate EF
+
+            EF -> AUTH: Verify authenticated user
+            activate AUTH
+            AUTH --> EF: Return authentication result
+            deactivate AUTH
+
+            EF -> EF: Validate explanation request
+
+            alt Authentication or validation failed
+                ||15||
+
+                EF --> BK: Return request error
+
+                ||10||
+
+            else Valid request
+                ||15||
+
+                EF -> DB: Reserve explanation quota
+                activate DB
+                DB --> EF: Return quota decision
+                deactivate DB
+
+                alt Quota denied or unavailable
+                    ||15||
+
+                    EF -> EF: Generate fallback explanation
+
+                    EF -> EF: Attach rate limit information
+
+                    ||10||
+
+                else Quota granted
+                    ||15||
+
+                    EF -> EF: Construct explanation prompt
+
+                    EF -> AI: Generate explanation and next steps
+                    activate AI
+
+                    AI --> EF: Return generation result
+                    deactivate AI
+
+                    EF -> EF: Validate generated response
+
+                    alt Valid AI response
+                        ||15||
+
+                        EF -> EF: Prepare AI explanation
+
+                        ||10||
+
+                    else Generation or validation failed
+                        ||15||
+
+                        EF -> EF: Generate fallback explanation
+
+                        ||10||
+                    end
+
+                    ||10||
+                end
+
+                ||15||
+
+                EF --> BK: Return explanation result
+
+                ||10||
+            end
+
+            deactivate EF
+
+            BK -> BK: Validate explanation response
+
+            opt Request failed or response invalid
+                ||15||
+
+                BK -> BK: Generate local fallback explanation
+
+                ||10||
+            end
+
+            BK -> BK: Update cache and attempt count
+
+            BK -> BK: Determine retry availability
+
+            ||10||
+        end
+
+        ||10||
+    end
+
+    ||15||
+
+    BK --> A: Present explanation, next steps\nand explanation source
+
+    opt Fallback explanation with retry allowance
+        ||15||
+
+        BK --> A: Present cooldown and remaining attempts
+
+        opt Applicant retries after cooldown
+            ||15||
+
+            A -> BK: Retry AI explanation
+
+            ||10||
+        end
+
+        ||10||
+    end
+
+    ||10||
+end
+
+deactivate BK
+
+@enduml

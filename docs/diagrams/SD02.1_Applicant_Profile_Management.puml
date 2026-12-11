@@ -1,0 +1,171 @@
+ @startuml SD02_1_Applicant_Profile_Management
+
+skinparam backgroundColor White
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam defaultFontStyle plain
+skinparam roundcorner 0
+skinparam monochrome true
+
+skinparam sequence {
+    ArrowColor Black
+    ArrowThickness 1
+    ArrowFontSize 12
+    ArrowFontStyle plain
+
+    LifeLineBorderColor #888888
+    LifeLineBackgroundColor #D9D9D9
+
+    ParticipantBackgroundColor White
+    ParticipantBorderColor Black
+    ParticipantBorderThickness 1
+    ParticipantFontColor Black
+    ParticipantFontSize 12
+    ParticipantFontStyle plain
+
+    GroupBorderColor #888888
+    GroupBackgroundColor White
+    GroupHeaderFontColor Black
+    GroupHeaderFontStyle plain
+    GroupFontSize 11
+    GroupFontStyle plain
+    GroupBorderThickness 1
+
+    MessageAlign center
+    ResponseMessageBelowArrow false
+}
+
+skinparam ParticipantPadding 25
+skinparam BoxPadding 15
+skinparam maxMessageSize 45
+
+hide footbox
+autonumber
+
+participant "Applicant" as A
+participant "BantuanKu Mobile\nApplication" as BK
+participant "Supabase\nAuth" as AUTH
+participant "Supabase\nDatabase" as DB
+
+A -> BK: Access applicant profile
+activate BK
+
+BK -> AUTH: Retrieve authenticated user
+activate AUTH
+AUTH --> BK: Return user identity
+deactivate AUTH
+
+BK -> DB: Retrieve profile overview
+activate DB
+DB --> BK: Return profile information
+deactivate DB
+
+BK --> A: Display profile overview
+
+A -> BK: Select profile section
+
+BK -> AUTH: Verify authenticated user
+activate AUTH
+AUTH --> BK: Return user identity
+deactivate AUTH
+
+BK -> DB: Retrieve selected profile information
+activate DB
+DB --> BK: Return retrieval result
+deactivate DB
+
+alt Retrieval failed
+    ||15||
+
+    BK --> A: Display retrieval error
+
+    ||10||
+
+else Retrieval successful
+    ||15||
+
+    BK --> A: Display profile information
+
+    opt Applicant edits information
+        ||15||
+
+        A -> BK: Modify selected information
+
+        A -> BK: Save changes
+
+        BK -> BK: Validate and normalize input
+
+        alt Invalid input
+            ||15||
+
+            BK --> A: Display validation error
+
+            ||10||
+
+        else Valid input
+            ||15||
+
+            BK -> AUTH: Verify authenticated user
+            activate AUTH
+            AUTH --> BK: Return user identity
+            deactivate AUTH
+
+            BK -> DB: Update selected profile information
+            activate DB
+            DB --> BK: Return update result
+            deactivate DB
+
+            alt Update failed
+                ||15||
+
+                BK --> A: Display update error
+
+                ||10||
+
+            else Update successful
+                ||15||
+
+                opt Eligibility-related information changed
+                    ||15||
+
+                    BK -> BK: Invalidate eligibility assessments
+
+                    ||10||
+                end
+
+                ||15||
+
+                BK -> DB: Retrieve updated information
+                activate DB
+                DB --> BK: Return retrieval result
+                deactivate DB
+
+                alt Refresh successful
+                    ||15||
+
+                    BK --> A: Display updated information
+
+                    ||10||
+                else Refresh failed
+                    ||15||
+
+                    BK --> A: Display update error
+
+                    ||10||
+                end
+
+            end
+
+            ||10||
+        end
+
+        ||10||
+    end
+
+    ||10||
+end
+
+deactivate BK
+
+@enduml

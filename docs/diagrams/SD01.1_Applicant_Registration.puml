@@ -1,0 +1,150 @@
+@startuml SD01_1_Applicant_Registration
+
+skinparam backgroundColor White
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam defaultFontStyle plain
+skinparam roundcorner 0
+skinparam monochrome true
+
+skinparam sequence {
+    ArrowColor Black
+    ArrowThickness 1
+    ArrowFontSize 12
+    ArrowFontStyle plain
+
+    LifeLineBorderColor #888888
+    LifeLineBackgroundColor #D9D9D9
+
+    ParticipantBackgroundColor White
+    ParticipantBorderColor Black
+    ParticipantBorderThickness 1
+    ParticipantFontColor Black
+    ParticipantFontSize 12
+    ParticipantFontStyle plain
+
+    GroupBorderColor #888888
+    GroupBackgroundColor White
+    GroupHeaderFontColor Black
+    GroupHeaderFontStyle plain
+    GroupFontSize 11
+    GroupFontStyle plain
+    GroupBorderThickness 1
+
+    MessageAlign center
+    ResponseMessageBelowArrow false
+}
+
+skinparam ParticipantPadding 25
+skinparam BoxPadding 15
+skinparam maxMessageSize 45
+
+hide footbox
+autonumber
+
+participant "Applicant" as A
+participant "BantuanKu Mobile\nApplication" as BK
+participant "Supabase\nAuth" as AUTH
+participant "Supabase\nDatabase" as DB
+participant "Supabase\nStorage" as ST
+
+A -> BK: Enter registration information
+activate BK
+
+BK -> BK: Validate registration information
+
+A -> BK: Select documents (optional)
+A -> BK: Confirm registration
+
+BK -> AUTH: Check existing session
+activate AUTH
+AUTH --> BK: Return session information
+deactivate AUTH
+
+opt No existing session
+    ||15||
+    BK -> AUTH: Create user account
+    activate AUTH
+    AUTH --> BK: Return authentication result
+    deactivate AUTH
+    ||10||
+end
+
+||15||
+
+alt Authentication failed
+    ||15||
+    BK --> A: Display authentication error
+    ||10||
+
+else Valid authenticated session
+    ||15||
+
+    BK -> DB: Submit registration information
+    activate DB
+    DB -> DB: Persist registration data
+    DB --> BK: Return profile ID or error
+    deactivate DB
+
+    alt Registration failed
+        ||15||
+        BK --> A: Display registration error
+        ||10||
+
+    else Registration successful
+        ||15||
+
+        opt Supporting documents selected
+            ||15||
+
+            loop Each selected document
+                ||15||
+
+                BK -> ST: Upload document
+                activate ST
+                ST --> BK: Return upload result
+                deactivate ST
+
+                opt Upload successful
+                    ||15||
+                    BK -> DB: Store document metadata
+                    activate DB
+                    DB --> BK: Return insertion result
+                    deactivate DB
+                    ||10||
+                end
+
+                ||10||
+            end
+
+            ||10||
+        end
+
+        ||15||
+
+        BK -> AUTH: Retrieve current session
+        activate AUTH
+        AUTH --> BK: Return current session
+        deactivate AUTH
+
+        BK -> DB: Verify applicant profile
+        activate DB
+        DB --> BK: Return profile record
+        deactivate DB
+
+        opt Registration completion verified
+            ||15||
+            BK --> A: Present main application
+            ||10||
+        end
+
+        ||10||
+    end
+
+    ||10||
+end
+
+deactivate BK
+
+@enduml

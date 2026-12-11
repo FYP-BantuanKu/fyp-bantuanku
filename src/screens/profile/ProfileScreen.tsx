@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, Text, View } from "react-native";
 import {
   Bell,
   Bookmark,
+  FolderOpen,
   ChevronRight,
   Globe2,
   House,
@@ -397,6 +398,15 @@ export default function ProfileScreen({
               title={t("profile.residentialAddress.title")}
               onPress={() =>
                   navigation.navigate("ResidentialAddress")
+              }
+              showDivider
+          />
+
+          <ProfileRow
+              icon={FolderOpen}
+              title={t("profile.documents.title")}
+              onPress={() =>
+                  navigation.navigate("SupportingDocuments")
               }
           />
         </ProfileSection>

@@ -37,3 +37,20 @@ export type ApplicationSupportingDocument = {
   requirement_type: string;
   created_at: string;
 };
+
+export type ManagedSupportingDocument = SupportingDocument & {
+  isAttached: boolean;
+};
+
+export type DocumentDeletionResult = {
+  documentId: string;
+  deleted: boolean;
+  cleanupPending: boolean;
+  alreadyDeleted: boolean;
+};
+
+export type DocumentPreviewResult = {
+  signedUrl: string;
+  mimeType: string;
+  filename: string;
+};

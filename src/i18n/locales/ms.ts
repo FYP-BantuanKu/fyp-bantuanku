@@ -536,6 +536,68 @@ const ms = {
       },
 
       documents: {
+        title: "Dokumen Sokongan",
+        description: "Urus dan gunakan semula dokumen untuk permohonan bantuan anda.",
+        myDocuments: "Dokumen Saya",
+        count_one: "{{count}} dokumen",
+        count_other: "{{count}} dokumen",
+        attached: "Dilampirkan pada permohonan",
+
+        privacy:
+            "Dokumen anda disimpan secara peribadi. Pegawai yang diberi kuasa boleh mengakses dokumen yang dilampirkan pada permohonan yang telah dihantar.",
+
+        categories: {
+          identityAndFamily: "Identiti & Keluarga",
+          financial: "Kewangan",
+          residence: "Tempat Tinggal",
+          medicalAndDisability: "Perubatan & Ketidakupayaan",
+          other: "Lain-lain",
+        },
+
+        upload: {
+          title: "Muat Naik Dokumen",
+          description: "Pilih jenis dokumen dan fail sokongan.",
+          category: "Kategori",
+          selectCategory: "Pilih kategori",
+          documentType: "Jenis Dokumen",
+          selectType: "Pilih jenis dokumen",
+          file: "Fail Sokongan",
+          chooseFile: "Pilih Fail",
+          action: "Muat Naik",
+        },
+
+        actions: {
+          preview: "Lihat Dokumen",
+          opening: "Membuka dokumen...",
+          delete: "Padam",
+        },
+
+        delete: {
+          title: "Padam Dokumen?",
+          description: "Dokumen ini akan dipadam secara kekal dan tidak boleh dipulihkan.",
+          attached: "Dokumen ini dilampirkan pada permohonan. Keluarkan dokumen daripada semua permohonan yang boleh disunting sebelum memadamkannya. Dokumen dalam permohonan yang dikunci tidak boleh dipadam.",
+        },
+
+        empty: {
+          title: "Tiada Dokumen",
+          description: "Muat naik dokumen sokongan untuk digunakan dalam permohonan bantuan anda.",
+        },
+
+        messages: {
+          uploaded: "Dokumen berjaya dimuat naik.",
+          deleted: "Dokumen berjaya dipadam.",
+          cleanupPending: "Dokumen telah dikeluarkan daripada senarai anda. Pembersihan storan akan diteruskan secara automatik.",
+        },
+
+        errors: {
+          loadTitle: "Tidak Dapat Memuatkan Dokumen",
+          loadDescription: "Dokumen anda tidak dapat diperoleh. Sila cuba lagi.",
+          refresh: "Dokumen tidak dapat dikemas kini. Dokumen yang dimuatkan sebelum ini dipaparkan.",
+          upload: "Dokumen tidak dapat dimuat naik. Sila cuba lagi.",
+          preview: "Dokumen tidak dapat dibuka. Sila cuba lagi.",
+          delete: "Pemadaman dokumen tidak dapat disahkan. Kemas kini senarai dokumen dan semak sama ada dokumen dilampirkan pada permohonan.",
+        },
+
         types: {
           birthCertificate: "Sijil Kelahiran",
           marriageCertificate: "Sijil Perkahwinan",

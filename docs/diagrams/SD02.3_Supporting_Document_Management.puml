@@ -1,0 +1,522 @@
+@startuml SD02_3_Supporting_Document_Management
+
+skinparam backgroundColor White
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam defaultFontStyle plain
+skinparam roundcorner 0
+skinparam monochrome true
+
+skinparam sequence {
+    ArrowColor Black
+    ArrowThickness 1
+    ArrowFontSize 12
+    ArrowFontStyle plain
+
+    LifeLineBorderColor #888888
+    LifeLineBackgroundColor #D9D9D9
+
+    ParticipantBackgroundColor White
+    ParticipantBorderColor Black
+    ParticipantBorderThickness 1
+    ParticipantFontColor Black
+    ParticipantFontSize 12
+    ParticipantFontStyle plain
+
+    GroupBorderColor #888888
+    GroupBackgroundColor White
+    GroupHeaderFontColor Black
+    GroupHeaderFontStyle plain
+    GroupFontSize 11
+    GroupFontStyle plain
+    GroupBorderThickness 1
+
+    MessageAlign center
+    ResponseMessageBelowArrow false
+}
+
+skinparam ParticipantPadding 25
+skinparam BoxPadding 15
+skinparam maxMessageSize 45
+
+hide footbox
+autonumber
+
+participant "Applicant" as A
+participant "BantuanKu Mobile\nApplication" as BK
+participant "Supabase\nAuth" as AUTH
+participant "Supabase\nDatabase" as DB
+participant "Supabase\nStorage" as ST
+participant "Supabase\nEdge Function" as EF
+
+A -> BK: Access supporting documents
+activate BK
+
+BK -> AUTH: Retrieve authenticated user
+activate AUTH
+AUTH --> BK: Return user identity
+deactivate AUTH
+
+BK -> DB: Retrieve applicant profile ID
+activate DB
+DB --> BK: Return profile ID
+deactivate DB
+
+BK -> DB: Retrieve owned documents and application associations
+activate DB
+DB --> BK: Return retrieval result
+deactivate DB
+
+alt Retrieval failed
+    ||15||
+
+    BK --> A: Display retrieval error
+
+    ||10||
+
+else Retrieval successful
+    ||15||
+
+    BK -> BK: Determine document attachment status
+
+    BK --> A: Display supporting documents
+
+    loop Applicant manages supporting documents
+        ||15||
+
+        alt Upload supporting document
+            ||15||
+
+            A -> BK: Select document type and file
+
+            A -> BK: Confirm document upload
+
+            BK -> AUTH: Retrieve authenticated user
+            activate AUTH
+            AUTH --> BK: Return user identity
+            deactivate AUTH
+
+            BK -> DB: Retrieve applicant profile ID
+            activate DB
+            DB --> BK: Return profile ID
+            deactivate DB
+
+            BK -> BK: Validate document information
+
+            alt Invalid document information
+                ||15||
+
+                BK --> A: Display validation error
+
+                ||10||
+
+            else Valid document information
+                ||15||
+
+                BK -> AUTH: Verify authenticated user
+                activate AUTH
+                AUTH --> BK: Return authentication result
+                deactivate AUTH
+
+                BK -> BK: Validate extension, read file and verify actual file size
+
+                alt Authentication or file validation failed
+                    ||15||
+
+                    BK --> A: Display upload error
+
+                    ||10||
+
+                else Document ready for upload
+                    ||15||
+
+                    BK -> ST: Upload supporting document
+                    activate ST
+                    ST --> BK: Return upload result
+                    deactivate ST
+
+                    alt Upload failed
+                        ||15||
+
+                        BK --> A: Display upload error
+
+                        ||10||
+
+                    else Upload successful
+                        ||15||
+
+                        BK -> DB: Store document metadata
+                        activate DB
+                        DB --> BK: Return insertion result
+                        deactivate DB
+
+                        alt Metadata insertion failed
+                            ||15||
+
+                            BK -> EF: Request orphan document cleanup
+                            activate EF
+                            EF --> BK: Return cleanup result
+                            deactivate EF
+
+                            BK --> A: Display upload error
+
+                            ||10||
+
+                        else Metadata insertion successful
+                            ||15||
+
+                            BK --> A: Display upload success message
+
+                            BK -> DB: Retrieve updated supporting documents
+                            activate DB
+                            DB --> BK: Return updated documents
+                            deactivate DB
+
+                            BK --> A: Display updated document list
+
+                            ||10||
+                        end
+
+                        ||10||
+                    end
+
+                    ||10||
+                end
+
+                ||10||
+            end
+
+            ||10||
+
+        else Preview supporting document
+            ||15||
+
+            A -> BK: Select supporting document
+
+            A -> BK: Request document preview
+
+            BK -> AUTH: Retrieve authenticated user
+            activate AUTH
+            AUTH --> BK: Return user identity
+            deactivate AUTH
+
+            BK -> DB: Retrieve applicant profile ID
+            activate DB
+            DB --> BK: Return profile ID
+            deactivate DB
+
+            BK -> DB: Retrieve owned document metadata
+            activate DB
+            DB --> BK: Return document metadata or error
+            deactivate DB
+
+            alt Document unavailable or access denied
+                ||15||
+
+                BK --> A: Display preview error
+
+                ||10||
+
+            else Document available
+                ||15||
+
+                BK -> ST: Request temporary signed URL
+                activate ST
+                ST --> BK: Return signed URL or error
+                deactivate ST
+
+                alt Signed URL generation failed
+                    ||15||
+
+                    BK --> A: Display preview error
+
+                    ||10||
+
+                else Signed URL generated
+                    ||15||
+
+                    BK -> BK: Validate secure preview URL
+
+                    alt Preview URL invalid
+                        ||15||
+
+                        BK --> A: Display preview error
+
+                        ||10||
+
+                    else Preview URL valid
+                        ||15||
+
+                        BK -> BK: Open document using signed URL
+
+                        alt Document opening failed
+                            ||15||
+
+                            BK --> A: Display preview error
+
+                            ||10||
+
+                        else Document opening successful
+                            ||15||
+
+                            BK --> A: Open document preview
+
+                            ||10||
+                        end
+
+                        ||10||
+                    end
+
+                    ||10||
+                end
+
+                ||10||
+            end
+
+            ||10||
+
+        else Delete supporting document
+            ||15||
+
+            A -> BK: Select supporting document
+
+            alt Document attached to an application
+                ||15||
+
+                BK --> A: Display deletion restriction
+
+                ||10||
+
+            else Document not attached
+                ||15||
+
+                A -> BK: Request document deletion
+
+                BK --> A: Display deletion confirmation
+
+                opt Applicant confirms deletion
+                    ||15||
+
+                    BK -> EF: Request secure document deletion
+                    activate EF
+
+                    EF -> AUTH: Verify authenticated user
+                    activate AUTH
+                    AUTH --> EF: Return authentication result
+                    deactivate AUTH
+
+                    alt Authentication or request validation failed
+                        ||15||
+
+                        EF --> BK: Return deletion error
+
+                        ||10||
+
+                    else Valid deletion request
+                        ||15||
+
+                        EF -> DB: Reserve registered document deletion
+                        activate DB
+
+                        DB -> DB: Verify ownership and attachment restrictions
+
+                        alt Deletion not permitted
+                            ||15||
+
+                            DB --> EF: Return reservation error
+
+                            ||10||
+
+                        else Deletion permitted or previously reserved
+                            ||15||
+
+                            DB -> DB: Reserve cleanup and remove metadata if not already reserved
+
+                            DB --> EF: Return reserved storage path
+
+                            ||10||
+                        end
+
+                        deactivate DB
+
+                        alt Reservation failed
+                            ||15||
+
+                            EF --> BK: Return deletion error
+
+                            ||10||
+
+                        else Reservation available
+                            ||15||
+
+                            EF -> EF: Validate reserved storage path
+
+                            EF -> DB: Retrieve cleanup reservation status
+                            activate DB
+                            DB --> EF: Return reservation status
+                            deactivate DB
+
+                            alt Reservation verification failed
+                                ||15||
+
+                                EF --> BK: Return deletion error
+
+                                ||10||
+
+                            else Cleanup already completed
+                                ||15||
+
+                                EF --> BK: Return already deleted result
+
+                                ||10||
+
+                            else Storage cleanup required
+                                ||15||
+
+                                EF -> ST: Remove reserved storage object
+                                activate ST
+                                ST --> EF: Return removal result
+                                deactivate ST
+
+                                alt Storage removal failed
+                                    ||15||
+
+                                    EF --> BK: Return cleanup pending result
+
+                                    ||10||
+
+                                else Storage removal successful
+                                    ||15||
+
+                                    EF -> DB: Record cleanup completion
+                                    activate DB
+                                    DB --> EF: Return update result
+                                    deactivate DB
+
+                                    alt Completion recording failed
+                                        ||15||
+
+                                        EF --> BK: Return cleanup pending result
+
+                                        ||10||
+
+                                    else Completion recorded
+                                        ||15||
+
+                                        EF --> BK: Return successful deletion result
+
+                                        ||10||
+                                    end
+
+                                    ||10||
+                                end
+
+                                ||10||
+                            end
+
+                            ||10||
+                        end
+
+                        ||10||
+                    end
+
+                    deactivate EF
+
+                    alt Deletion failed
+                        ||15||
+
+                        BK --> A: Display deletion error
+
+                        ||10||
+
+                    else Metadata removed
+                        ||15||
+
+                        BK -> BK: Remove document from local list
+
+                        alt Storage cleanup pending
+                            ||15||
+
+                            BK --> A: Display cleanup pending message
+
+                            ||10||
+
+                        else Cleanup completed
+                            ||15||
+
+                            BK --> A: Display deletion success message
+
+                            ||10||
+                        end
+
+                        ||10||
+                    end
+
+                    BK -> DB: Refresh supporting documents and attachment status
+                    activate DB
+                    DB --> BK: Return retrieval result
+                    deactivate DB
+
+                    alt Refresh successful
+                        ||15||
+
+                        BK --> A: Display updated document list
+
+                        ||10||
+
+                    else Refresh failed
+                        ||15||
+
+                        BK --> A: Display refresh error
+
+                        ||10||
+                    end
+
+                    ||10||
+                end
+
+                ||10||
+            end
+
+            ||10||
+
+        else Refresh supporting documents
+            ||15||
+
+            A -> BK: Refresh document list
+
+            BK -> DB: Retrieve owned documents and application associations
+            activate DB
+            DB --> BK: Return retrieval result
+            deactivate DB
+
+            alt Retrieval failed
+                ||15||
+
+                BK --> A: Display refresh error
+
+                ||10||
+
+            else Retrieval successful
+                ||15||
+
+                BK -> BK: Update document attachment status
+
+                BK --> A: Display updated document list
+
+                ||10||
+            end
+
+            ||10||
+        end
+
+        ||10||
+    end
+
+    ||10||
+end
+
+deactivate BK
+
+@enduml

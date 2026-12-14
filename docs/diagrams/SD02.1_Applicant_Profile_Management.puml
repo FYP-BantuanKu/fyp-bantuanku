@@ -1,4 +1,4 @@
- @startuml SD02_1_Applicant_Profile_Management
+@startuml SD02_1_Applicant_Profile_Management
 
 skinparam backgroundColor White
 skinparam shadowing false
@@ -63,14 +63,14 @@ deactivate DB
 
 BK --> A: Display profile overview
 
-A -> BK: Select profile section
+A -> BK: Select personal information or residential address
 
 BK -> AUTH: Verify authenticated user
 activate AUTH
 AUTH --> BK: Return user identity
 deactivate AUTH
 
-BK -> DB: Retrieve selected profile information
+BK -> DB: Retrieve selected personal or residential information
 activate DB
 DB --> BK: Return retrieval result
 deactivate DB
@@ -90,7 +90,7 @@ else Retrieval successful
     opt Applicant edits information
         ||15||
 
-        A -> BK: Modify selected information
+        A -> BK: Modify personal or residential information
 
         A -> BK: Save changes
 
@@ -111,7 +111,7 @@ else Retrieval successful
             AUTH --> BK: Return user identity
             deactivate AUTH
 
-            BK -> DB: Update selected profile information
+            BK -> DB: Update personal or residential information
             activate DB
             DB --> BK: Return update result
             deactivate DB

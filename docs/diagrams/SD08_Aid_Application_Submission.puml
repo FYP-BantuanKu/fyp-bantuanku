@@ -63,7 +63,7 @@ alt New or previously failed submission
 
     BK -> BK: Verify restrictions and readiness
 
-    BK -> BK: Flush outstanding application changes
+    BK -> BK: Flush outstanding application data\nand supporting document changes
 
     BK -> DB: Retrieve eligibility-related information
     activate DB
@@ -347,7 +347,7 @@ else Submission or recovery proceeds
     alt Submission confirmed
         ||15||
 
-        BK -> BK: Apply confirmation and lock application
+        BK -> BK: Apply confirmation and lock\napplication editing
 
         BK -> DB: Reload saved supporting documents
         activate DB

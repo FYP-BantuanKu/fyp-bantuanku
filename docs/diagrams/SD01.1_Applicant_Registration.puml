@@ -48,6 +48,7 @@ participant "BantuanKu Mobile\nApplication" as BK
 participant "Supabase\nAuth" as AUTH
 participant "Supabase\nDatabase" as DB
 participant "Supabase\nStorage" as ST
+participant "Supabase\nEdge Function" as EF
 
 A -> BK: Enter registration information
 activate BK
@@ -101,19 +102,89 @@ else Valid authenticated session
             loop Each selected document
                 ||15||
 
-                BK -> ST: Upload document
-                activate ST
-                ST --> BK: Return upload result
-                deactivate ST
+                BK -> BK: Validate document information
 
-                opt Upload successful
+                opt Document information valid
                     ||15||
-                    BK -> DB: Store document metadata
-                    activate DB
-                    DB --> BK: Return insertion result
-                    deactivate DB
+
+                    BK -> AUTH: Retrieve authenticated user
+                    activate AUTH
+                    AUTH --> BK: Return authentication result
+                    deactivate AUTH
+
+                    opt Authenticated user available
+                        ||15||
+
+                        BK -> BK: Read file and validate actual file size
+
+                        opt File valid
+                            ||15||
+
+                            BK -> ST: Upload document
+                            activate ST
+                            ST --> BK: Return upload result
+                            deactivate ST
+
+                            opt Upload successful
+                                ||15||
+
+                                BK -> DB: Store document metadata
+                                activate DB
+                                DB --> BK: Return insertion result
+                                deactivate DB
+
+                                opt Metadata insertion failed
+                                    ||15||
+
+                                    BK -> EF: Request orphan document cleanup
+                                    activate EF
+
+                                    EF -> DB: Verify and reserve orphan cleanup
+                                    activate DB
+                                    DB --> EF: Return reservation result
+                                    deactivate DB
+
+                                    opt Cleanup permitted
+                                        ||15||
+
+                                        EF -> ST: Remove orphan document
+                                        activate ST
+                                        ST --> EF: Return removal result
+                                        deactivate ST
+
+                                        opt Removal successful
+                                            ||15||
+
+                                            EF -> DB: Record cleanup completion
+                                            activate DB
+                                            DB --> EF: Return update result
+                                            deactivate DB
+
+                                            ||10||
+                                        end
+
+                                        ||10||
+                                    end
+
+                                    EF --> BK: Return cleanup result
+                                    deactivate EF
+
+                                    ||10||
+                                end
+
+                                ||10||
+                            end
+
+                            ||10||
+                        end
+
+                        ||10||
+                    end
+
                     ||10||
                 end
+
+                BK -> BK: Record document upload outcome
 
                 ||10||
             end

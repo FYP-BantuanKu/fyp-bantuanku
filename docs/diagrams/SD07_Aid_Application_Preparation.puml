@@ -116,7 +116,7 @@ else Application initialized
 
     ||15||
 
-    BK -> DB: Retrieve available documents\nand saved document selections
+    BK -> DB: Retrieve available supporting documents\nand saved document selections
     activate DB
     DB --> BK: Return document retrieval result
     deactivate DB
@@ -150,9 +150,9 @@ else Application initialized
             else Modify supporting documents
                 ||15||
 
-                A -> BK: Select or deselect document
+                A -> BK: Select or deselect supporting document
 
-                BK -> BK: Validate document selection
+                BK -> BK: Update document selection
 
                 ||10||
             end
@@ -162,27 +162,75 @@ else Application initialized
             opt Unsaved changes pending
                 ||15||
 
-                BK -> BK: Schedule automatic persistence
+                BK -> BK: Schedule debounced automatic persistence
 
-                BK -> DB: Save draft or document selections
-                activate DB
+                opt Application data changes pending
+                    ||15||
 
-                DB -> DB: Verify ownership and editability
+                    BK -> DB: Save application draft
+                    activate DB
 
-                DB --> BK: Return persistence result
-                deactivate DB
+                    DB -> DB: Verify ownership and editability
+
+                    DB --> BK: Return draft persistence result
+                    deactivate DB
+
+                    ||10||
+                end
+
+                ||15||
+
+                opt Document changes pending and autosave permitted
+                    ||15||
+
+                    BK -> BK: Deduplicate document IDs and\nvalidate selection limit
+
+                    BK -> DB: Save supporting document selections
+                    activate DB
+
+                    DB -> DB: Verify application ownership,\nprogramme and editability
+
+                    DB -> DB: Check external submission restrictions
+
+                    DB -> DB: Validate supporting document selection
+
+                    DB -> DB: Verify document ownership and\nlock against concurrent deletion
+
+                    alt Application or document validation failed
+                        ||15||
+
+                        DB --> BK: Return document persistence error
+
+                        ||10||
+
+                    else Document selection permitted
+                        ||15||
+
+                        DB -> DB: Replace existing document associations\ntransactionally
+
+                        DB --> BK: Return document persistence result
+
+                        ||10||
+                    end
+
+                    deactivate DB
+
+                    ||10||
+                end
+
+                ||15||
 
                 alt Persistence successful
                     ||15||
 
-                    BK -> BK: Update saved baseline
+                    BK -> BK: Acknowledge confirmed persistence\nand update saved baseline
 
                     ||10||
 
                 else Persistence failed
                     ||15||
 
-                    BK -> BK: Preserve unsaved changes
+                    BK -> BK: Preserve unsaved changes\nand mark persistence as uncertain
 
                     BK --> A: Display save failure
 

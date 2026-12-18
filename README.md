@@ -12,6 +12,13 @@
   <img src="https://img.shields.io/badge/Platform-Android%20%7C%20iOS-lightgrey" alt="Platform" />
   <img src="https://img.shields.io/badge/SDG-9-orange" alt="SDG 9" />
   <img src="https://img.shields.io/badge/Project-Final%20Year%20Project-navy" alt="Final Year Project" />
+
+  <br /><br />
+
+  <a href="https://github.com/FYP-BantuanKu/fyp-bantuanku/releases/tag/v1.0.0">
+    <img src="https://img.shields.io/badge/Download-Android%20APK-3DDC84?style=for-the-badge&logo=android&logoColor=white"
+         alt="Download BantuanKu APK" />
+  </a>
 </div>
 
 ---
@@ -198,16 +205,54 @@ configuration and accessible backend services.
 
 ## Android Application Distribution
 
-A standalone Android installation package (APK) is planned for academic
-evaluation and demonstration purposes.
+A standalone Android installation package (APK) has been prepared
+for academic evaluation and demonstration purposes.
 
-The download link will be provided when the application build is available
-and has been verified.
+**Latest Release:** v1.0.0
+
+[Download BantuanKu for Android](https://github.com/FYP-BantuanKu/fyp-bantuanku/releases/tag/v1.0.0)
+
+### System Requirements
+
+| Requirement         | Specification                |
+|---------------------|------------------------------|
+| Operating System    | Android 10 (API 29) or later |
+| Connectivity        | Wi-Fi or mobile data         |
+| Distribution        | Standalone APK               |
+| Backend Environment | Hosted testing environment   |
+
+### Installation Instructions
+
+1. Visit the GitHub release page using an Android device.
+2. Download `BantuanKu-v1.0.0.apk` from the release assets.
+3. Open the downloaded APK file.
+4. Allow installation from the selected source if prompted.
+5. Complete the installation and launch BantuanKu.
+6. Register an account using fictional applicant information.
+
+The distributed application is preconfigured with the hosted testing
+environment. No local development tools, Expo development server,
+or additional environment configuration are required.
+
+The Android build has been installed and smoke-tested using an
+Android emulator running Android 10 (API 29).
+
+Application functionality remains dependent on the availability of
+Supabase, the STR and JKM mock portals, and external AI services.
+Service interruptions, usage limits or inactive hosted environments
+may temporarily affect certain features.
+
+The iOS application remains available through the development
+environment. A standalone iOS installation package is not currently
+provided.
 
 ## Academic Submission Note
 
 The complete project consists of the BantuanKu mobile application,
 STR Mock Portal and JKM Mock Portal.
+
+All three project repositories are maintained under the
+[FYP-BantuanKu GitHub Organization](https://github.com/FYP-BantuanKu).
 
 Due to the combined source code size and limitations of the academic
 submission platform, the GitHub organization link containing all three
